@@ -1,16 +1,40 @@
 --!strict
 -- Configurações gerais da partida. Ajuste os valores aqui durante os testes.
 local Config = {
-	MIN_PLAYERS = 2,
+	MIN_PLAYERS = 2, -- jogadores reais para iniciar enquanto não houver bots
 	MAX_PLAYERS = 6,
+	BOTS_ENABLED = false, -- quando ligado, bots completam as vagas e basta 1 jogador real
+	QUEUE_WAIT = 15, -- segundos até uma sala incompleta começar
+	-- Quadrados do lobby. Solo começa logo após a contagem (com bots completando as vagas).
+	ROOMS = {
+		{ Name = "Treino", Size = 5, Solo = true, Color = Color3.fromRGB(255, 200, 60) },
+		{ Name = "Sala de 3", Size = 3, Solo = false, Color = Color3.fromRGB(92, 153, 178) },
+		{ Name = "Sala de 4", Size = 4, Solo = false, Color = Color3.fromRGB(120, 190, 110) },
+		{ Name = "Sala de 5", Size = 5, Solo = false, Color = Color3.fromRGB(214, 130, 90) },
+		{ Name = "Sala de 6", Size = 6, Solo = false, Color = Color3.fromRGB(180, 110, 200) },
+	},
 	ROUND_DURATION = 180, -- segundos
-	LOBBY_DURATION = 20, -- segundos antes de começar
+	LOBBY_DURATION = 5, -- segundos de contagem depois que a sala fica pronta
 	ENDING_DURATION = 8, -- segundos mostrando o resultado
 	MAX_STRIKES = 3, -- vezes que um aluno pode ser pego antes de ir pra diretoria
 	TASK_GOAL = 6, -- bolinhas de papel necessárias para os alunos vencerem
 	TASK_DURATION = 3,
 	CATCH_DISTANCE = 50,
 	CATCH_VIEW_DOT = 0.5,
+	ANIMATIONS = {
+		-- Geradas no Studio para avatares R15; podem precisar de permissão ao trocar o dono da experiência.
+		Board = "rbxassetid://127847836598851",
+		Task = "rbxassetid://129912530193505",
+		Caught = "rbxassetid://102620463063613",
+	},
+	SOUNDS = {
+		-- Creator Store: school bell (AleksiakPolice), paper (ProSoundEffects),
+		-- success (0FFZ3TI) e alert (BunnyNabbit). Confira as permissões ao publicar.
+		Bell = "rbxassetid://138704534210583",
+		Paper = "rbxassetid://9125723704",
+		Success = "rbxassetid://135165335432475",
+		Caught = "rbxassetid://3165700530",
+	},
 }
 
 return Config

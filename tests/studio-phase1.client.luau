@@ -9,8 +9,76 @@ until replicated:GetAttribute("TestTaskReady")
 	or replicated:GetAttribute("TestClickUserId")
 	or replicated:GetAttribute("TestHudReady")
 	or replicated:GetAttribute("TestMarathonRound")
+	or replicated:GetAttribute("TestPhase2Mode")
 if replicated:GetAttribute("TestLeaveUserId") == player.UserId then
 	game:GetService("StudioTestService"):LeaveTest()
+	return
+end
+if replicated:GetAttribute("TestPhase2Mode") then
+	if player:GetAttribute("Role") ~= "Aluno" then
+		return
+	end
+	local response = replicated:WaitForChild("TestPhase2Response")
+	local ok, err = pcall(function()
+		local gui = player:WaitForChild("PlayerGui"):WaitForChild("WorstStudentsHUD")
+		if replicated:GetAttribute("TestPhase2Mode") == "WorstStudents:warning" then
+			local alert = gui:WaitForChild("AlertaProfessor")
+			local deadline = os.clock() + 6
+			repeat
+				task.wait(0.1)
+			until alert.Visible or os.clock() > deadline
+			assert(alert.Visible, "Aviso não apareceu")
+			response:FireServer("SEEN")
+			deadline = os.clock() + 6
+			repeat
+				task.wait(0.1)
+			until not alert.Visible or os.clock() > deadline
+			assert(not alert.Visible, "Aviso não desapareceu")
+		elseif replicated:GetAttribute("TestPhase2Mode") == "WorstStudents:media" then
+			local soundService = game:GetService("SoundService")
+			local missing = {}
+			for _, name in { "Bell", "Paper", "Success", "Caught" } do
+				local source = soundService:WaitForChild("WorstStudents" .. name)
+				local deadline = os.clock() + 2
+				repeat
+					task.wait(0.1)
+				until source.IsReady or os.clock() > deadline
+				if not source.IsReady then
+					table.insert(missing, name)
+				end
+			end
+			assert(#missing == 0, "Áudios não carregaram: " .. table.concat(missing, ", "))
+		else
+			local input = game:GetService("UserInputService"):CreateVirtualInput()
+			local function click(button)
+				local inset = game:GetService("GuiService"):GetGuiInset()
+				local pos = button.AbsolutePosition + button.AbsoluteSize / 2 + inset
+				input:SendMousePosition(pos)
+				task.wait(0.5)
+				input:SendMouseButton(pos, Enum.UserInputType.MouseButton1, true)
+				task.wait(0.1)
+				input:SendMouseButton(pos, Enum.UserInputType.MouseButton1, false)
+				task.wait(0.3)
+			end
+			-- O clique virtual pode se perder sob carga; repete só enquanto o menu está fechado.
+			for _ = 1, 3 do
+				click(gui.Configuracoes)
+				if gui.Volume.Visible then
+					break
+				end
+			end
+			assert(gui.Volume.Visible and gui.Dicas.Visible, "Menu não abriu")
+			click(gui.Volume)
+			assert(gui.Volume.Text == "Volume: 50%", "Volume não alterou")
+			assert(
+				game:GetService("SoundService").WorstStudentsBell.Volume == 0.5,
+				"Volume do áudio não alterou"
+			)
+			click(gui.Dicas)
+			assert(not gui.Painel.Instrucoes.Visible, "Dicas não foram ocultadas")
+		end
+	end)
+	response:FireServer(if ok then "PASS" else tostring(err))
 	return
 end
 if replicated:GetAttribute("TestMarathonRound") then
@@ -51,11 +119,16 @@ if replicated:GetAttribute("TestClickUserId") and player:GetAttribute("Role") ==
 		local root = target.Character:WaitForChild("HumanoidRootPart")
 		local camera = workspace.CurrentCamera
 		camera.CameraType = Enum.CameraType.Scriptable
-		camera.CFrame = CFrame.lookAt(Vector3.new(0, 8, 40), root.Position)
+		camera.CFrame = CFrame.lookAt(Vector3.new(0, 8, -70), root.Position)
 		task.wait(1)
 		local screen = camera:WorldToScreenPoint(root.Position)
 		local input = game:GetService("UserInputService"):CreateVirtualInput()
 		local position = Vector2.new(screen.X, screen.Y)
+		if replicated:GetAttribute("TestClickMode") == "button" then
+			local button = player.PlayerGui.WorstStudentsHUD.Flagrar
+			local inset = game:GetService("GuiService"):GetGuiInset()
+			position = button.AbsolutePosition + button.AbsoluteSize / 2 + inset
+		end
 		input:SendMousePosition(position)
 		task.wait(0.5)
 		local hit = player:GetMouse().Target
@@ -79,9 +152,11 @@ if replicated:GetAttribute("TestBoardReady") and player:GetAttribute("Role") == 
 	return
 end
 if player:GetAttribute("Role") == "Aluno" then
-	local prompt = workspace:WaitForChild("MapaAtivo"):FindFirstChild("TarefaBolinha", true)
+	local prompt = workspace
+		:WaitForChild("MapaAtivo")
+		:FindFirstChild(replicated:GetAttribute("TestTaskName") or "TarefaBolinha", true)
 	task.wait(1)
 	prompt:InputHoldBegin()
-	task.wait(4)
+	task.wait(prompt.HoldDuration + 1)
 	prompt:InputHoldEnd()
 end

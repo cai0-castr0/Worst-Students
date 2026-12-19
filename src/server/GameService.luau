@@ -3,12 +3,19 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Teams = game:GetService("Teams")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local TaskDefinitions = require(ReplicatedStorage.Shared.TaskDefinitions)
 local MapService = require(script.Parent.MapService)
 
 local GameService = {}
+local feedback = Instance.new("RemoteEvent")
+feedback.Name = "GameFeedback"
+feedback.Parent = ReplicatedStorage
+local catchRequest = Instance.new("RemoteEvent")
+catchRequest.Name = "RequestCatch"
+catchRequest.Parent = ReplicatedStorage
 local participants = {}
 local connections = {}
 local active = false
@@ -16,6 +23,61 @@ local teacher = nil
 local score = 0
 local catches = 0
 local started = {}
+local requests = {}
+local animations = {}
+
+local function stopAnimation(player, kind)
+	local tracks = animations[player]
+	local track = tracks and tracks[kind]
+	if track then
+		track:Stop(0.1)
+		track:Destroy()
+		tracks[kind] = nil
+	end
+end
+
+local function playAnimation(player, kind, looped)
+	stopAnimation(player, kind)
+	local animationId = Config.ANIMATIONS[kind]
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+	if
+		not animationId
+		or animationId == ""
+		or not animator
+		or humanoid.RigType ~= Enum.HumanoidRigType.R15
+	then
+		return
+	end
+	local animation = Instance.new("Animation")
+	animation.AnimationId = animationId
+	local ok, track = pcall(function()
+		return animator:LoadAnimation(animation)
+	end)
+	animation:Destroy()
+	if not ok then
+		warn(`[Animação] {kind}: {track}`)
+		return
+	end
+	track.Looped = looped
+	track.Priority = Enum.AnimationPriority.Action
+	animations[player] = animations[player] or {}
+	animations[player][kind] = track
+	track:Play(0.1)
+end
+
+-- Limita pedidos por jogador sem interferir em quem tenta interagir normalmente.
+local function allowRequest(player, action)
+	local now = os.clock()
+	local key = tostring(player.UserId) .. ":" .. action
+	local bucket = requests[key]
+	if not bucket or now - bucket.start >= 1 then
+		bucket = { start = now, count = 0 }
+		requests[key] = bucket
+	end
+	bucket.count += 1
+	return bucket.count <= 8
+end
 
 local function connect(signal, callback)
 	local connection = signal:Connect(callback)
@@ -84,6 +146,9 @@ local function handleCatch(catcher, target)
 	if not eligible(catcher, "Professor") or not eligible(target, "Aluno") then
 		return
 	end
+	if not allowRequest(catcher, "flagras") then
+		return
+	end
 	if catcher:GetAttribute("DeCostas") or not target:GetAttribute("FazendoTarefa") then
 		return
 	end
@@ -107,6 +172,8 @@ local function handleCatch(catcher, target)
 	end
 	target:SetAttribute("FazendoTarefa", false)
 	started[target] = nil
+	stopAnimation(target, "Task")
+	playAnimation(target, "Caught", false)
 	local strikes = (target:GetAttribute("Advertencias") or 0) + 1
 	target:SetAttribute("Advertencias", strikes)
 	catches += 1
@@ -114,11 +181,18 @@ local function handleCatch(catcher, target)
 		target:SetAttribute("Eliminado", true)
 		MapService.office(target)
 	end
+	feedback:FireClient(catcher, "Caught")
+	feedback:FireClient(target, "Caught")
 	setScore()
 end
 
 -- API interna do servidor; não aceita pedidos diretos de clientes.
 GameService.tryCatch = handleCatch
+catchRequest.OnServerEvent:Connect(function(player, target)
+	if typeof(target) == "Instance" and target:IsA("Player") and target.Parent == Players then
+		handleCatch(player, target)
+	end
+end)
 
 local function attachCatch(player)
 	local character = player.Character
@@ -155,8 +229,7 @@ local function attachCatch(player)
 	end)
 end
 
-local function setupTask(part)
-	local definition = TaskDefinitions.Bolinha
+local function setupTask(part, definition)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = definition.Name
 	prompt.ActionText = definition.ActionText
@@ -164,13 +237,27 @@ local function setupTask(part)
 	prompt.HoldDuration = definition.Duration
 	prompt.MaxActivationDistance = 8
 	prompt.RequiresLineOfSight = false
+	prompt:SetAttribute("RequiredRole", "Aluno")
 	prompt.Parent = part
 	connect(prompt.PromptButtonHoldBegan, function(player)
-		if not eligible(player, "Aluno") or not near(player, part, 10) or started[player] then
+		if
+			not eligible(player, "Aluno")
+			or not near(player, part, 10)
+			or started[player]
+			or not allowRequest(player, "tarefas")
+		then
 			return
 		end
-		started[player] = { prompt = prompt, at = os.clock() }
+		started[player] = { prompt = prompt, at = os.clock(), part = part, duration = definition.Duration }
 		player:SetAttribute("FazendoTarefa", true)
+		playAnimation(player, "Task", true)
+		if definition == TaskDefinitions.Cola then
+			for _, listener in Players:GetPlayers() do
+				if near(listener, part, 30) then
+					feedback:FireClient(listener, "Paper")
+				end
+			end
+		end
 	end)
 	connect(prompt.PromptButtonHoldEnded, function(player)
 		local session = started[player]
@@ -182,6 +269,7 @@ local function setupTask(part)
 			if started[player] == session then
 				started[player] = nil
 				player:SetAttribute("FazendoTarefa", false)
+				stopAnimation(player, "Task")
 			end
 		end)
 	end)
@@ -198,7 +286,9 @@ local function setupTask(part)
 		end
 		started[player] = nil
 		player:SetAttribute("FazendoTarefa", false)
+		stopAnimation(player, "Task")
 		score += definition.Points
+		feedback:FireClient(player, "Success")
 		setScore()
 	end)
 end
@@ -215,6 +305,7 @@ local function setupBoard(map)
 	prompt.HoldDuration = 3
 	prompt.MaxActivationDistance = 10
 	prompt.RequiresLineOfSight = false
+	prompt:SetAttribute("RequiredRole", "Professor")
 	prompt.Parent = board
 	connect(prompt.PromptButtonHoldBegan, function(player)
 		if not eligible(player, "Professor") or not near(player, board, 12) then
@@ -227,10 +318,12 @@ local function setupBoard(map)
 		local pos = characterRoot.Position
 		characterRoot.CFrame = CFrame.lookAt(pos, Vector3.new(board.Position.X, pos.Y, board.Position.Z))
 		player:SetAttribute("DeCostas", true)
+		playAnimation(player, "Board", true)
 	end)
 	local function stop(player)
 		if connected(player) then
 			player:SetAttribute("DeCostas", false)
+			stopAnimation(player, "Board")
 		end
 	end
 	connect(prompt.PromptButtonHoldEnded, stop)
@@ -240,6 +333,8 @@ end
 function GameService.start(players)
 	participants = {}
 	started = {}
+	requests = {}
+	animations = {}
 	score, catches = 0, 0
 	active = true
 	local map = MapService.load()
@@ -269,6 +364,9 @@ function GameService.start(players)
 			player:SetAttribute("FazendoTarefa", false)
 			player:SetAttribute("DeCostas", false)
 			started[player] = nil
+			stopAnimation(player, "Task")
+			stopAnimation(player, "Board")
+			stopAnimation(player, "Caught")
 			if player:GetAttribute("Eliminado") then
 				MapService.office(player)
 			else
@@ -279,14 +377,64 @@ function GameService.start(players)
 	end
 	local desks = map:FindFirstChild("Carteiras", true)
 	if desks then
-		for _, desk in desks:GetChildren() do
+		local available = desks:GetChildren()
+		local random = Random.new()
+		for index = #available, 2, -1 do
+			local other = random:NextInteger(1, index)
+			available[index], available[other] = available[other], available[index]
+		end
+		for index, desk in available do
 			local top = desk:FindFirstChild("Tampo", true)
 			if top and top:IsA("BasePart") then
-				setupTask(top)
+				if index <= 4 then
+					setupTask(top, TaskDefinitions.Bolinha)
+				elseif index <= 7 then
+					setupTask(top, TaskDefinitions.Cola)
+				end
 			end
 		end
 	end
+	local teacherDesk = map:FindFirstChild("MesaDoProfessor", true)
+		or map:FindFirstChild("MesaProfessor", true)
+	local teacherTop = teacherDesk
+		and (if teacherDesk:IsA("BasePart") then teacherDesk else teacherDesk:FindFirstChild("Tampo", true))
+	if teacherTop and teacherTop:IsA("BasePart") then
+		setupTask(teacherTop, TaskDefinitions.Cadeira)
+	end
 	setupBoard(map)
+	local board = map:FindFirstChild("Lousa", true)
+	local elapsed = 0
+	connect(RunService.Heartbeat, function(dt)
+		elapsed += dt
+		if elapsed < 0.2 then
+			return
+		end
+		elapsed = 0
+		for player, session in started do
+			if
+				not eligible(player, "Aluno")
+				or not session.part.Parent
+				or not near(player, session.part, 10)
+				or os.clock() - session.at > session.duration + 1
+			then
+				started[player] = nil
+				if connected(player) then
+					player:SetAttribute("FazendoTarefa", false)
+				end
+				stopAnimation(player, "Task")
+			end
+		end
+		if
+			teacher
+			and teacher:GetAttribute("DeCostas")
+			and (not connected(teacher) or not board or not near(teacher, board, 12))
+		then
+			if connected(teacher) then
+				teacher:SetAttribute("DeCostas", false)
+			end
+			stopAnimation(teacher, "Board")
+		end
+	end)
 	setScore()
 end
 
@@ -314,6 +462,12 @@ end
 
 function GameService.stop()
 	active = false
+	for player, tracks in animations do
+		for kind in tracks do
+			stopAnimation(player, kind)
+		end
+	end
+	animations = {}
 	for _, connection in connections do
 		connection:Disconnect()
 	end

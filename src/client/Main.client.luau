@@ -2,8 +2,12 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local RoundState = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RoundState"))
+local Config = require(ReplicatedStorage.Shared.Config)
+local SoundPlayer = require(script.Parent:WaitForChild("SoundPlayer"))
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
@@ -37,6 +41,7 @@ local function label(name, y, height, size)
 	text.TextColor3 = Color3.new(1, 1, 1)
 	text.TextSize = size
 	text.TextWrapped = true
+	text.TextScaled = true
 	text.Parent = panel
 	return text
 end
@@ -45,16 +50,170 @@ local detail = label("Papel", 35, 38, 16)
 local instructions = label("Instrucoes", 75, 48, 14)
 instructions.Font = Enum.Font.Gotham
 
+local function button(name, text, anchor, position, size)
+	local result = Instance.new("TextButton")
+	result.Name = name
+	result.Text = text
+	result.AnchorPoint = anchor
+	result.Position = position
+	result.Size = size
+	result.BackgroundColor3 = Color3.fromRGB(42, 94, 112)
+	result.TextColor3 = Color3.new(1, 1, 1)
+	result.Font = Enum.Font.GothamBold
+	result.TextScaled = true
+	result.Selectable = true
+	result.Parent = gui
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(0, 10)
+	round.Parent = result
+	return result
+end
+
+local settingsButton = button(
+	"Configuracoes",
+	"⚙ Configurações",
+	Vector2.new(0.5, 1),
+	UDim2.new(0.5, 0, 0.95, 0),
+	UDim2.fromOffset(150, 42)
+)
+local volumeButton = button(
+	"Volume",
+	"Volume: 100%",
+	Vector2.new(0.5, 1),
+	UDim2.new(0.5, 0, 0.95, -92),
+	UDim2.fromOffset(150, 38)
+)
+local tipsButton = button(
+	"Dicas",
+	"Dicas: ligadas",
+	Vector2.new(0.5, 1),
+	UDim2.new(0.5, 0, 0.95, -48),
+	UDim2.fromOffset(150, 38)
+)
+volumeButton.Visible, tipsButton.Visible = false, false
+local settingsOpen, showTips, volume = false, true, 1
+settingsButton.Activated:Connect(function()
+	settingsOpen = not settingsOpen
+	volumeButton.Visible, tipsButton.Visible = settingsOpen, settingsOpen
+end)
+volumeButton.Activated:Connect(function()
+	volume = if volume == 1 then 0.5 elseif volume == 0.5 then 0 else 1
+	volumeButton.Text = `Volume: {math.floor(volume * 100)}%`
+	SoundPlayer.setVolume(volume)
+end)
+tipsButton.Activated:Connect(function()
+	showTips = not showTips
+	tipsButton.Text = if showTips then "Dicas: ligadas" else "Dicas: desligadas"
+	instructions.Visible = showTips
+end)
+
+local alert = Instance.new("TextLabel")
+alert.Name = "AlertaProfessor"
+alert.AnchorPoint = Vector2.new(0.5, 0)
+alert.Position = UDim2.new(0.5, 0, 0.02, 137)
+alert.Size = UDim2.fromOffset(250, 34)
+alert.BackgroundColor3 = Color3.fromRGB(186, 63, 47)
+alert.TextColor3 = Color3.new(1, 1, 1)
+alert.Text = "PROFESSOR OLHANDO!"
+alert.Font = Enum.Font.GothamBold
+alert.TextScaled = true
+alert.Visible = false
+alert.Parent = gui
+
+local catchButton =
+	button("Flagrar", "FLAGRAR", Vector2.new(1, 1), UDim2.new(0.92, 0, 0.95, -88), UDim2.fromOffset(130, 52))
+catchButton.Visible = false
+catchButton.Activated:Connect(function()
+	local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not myRoot then
+		return
+	end
+	local candidate, bestDot = nil, Config.CATCH_VIEW_DOT
+	for _, other in Players:GetPlayers() do
+		local target = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+		if other:GetAttribute("Role") == "Aluno" and other:GetAttribute("FazendoTarefa") and target then
+			local direction = target.Position - myRoot.Position
+			if direction.Magnitude > 0 and direction.Magnitude <= Config.CATCH_DISTANCE then
+				local dot = myRoot.CFrame.LookVector:Dot(direction.Unit)
+				if dot > bestDot then
+					bestDot, candidate = dot, other
+				end
+			end
+		end
+	end
+	if candidate then
+		ReplicatedStorage:WaitForChild("RequestCatch"):FireServer(candidate)
+	end
+end)
+
+ReplicatedStorage:WaitForChild("GameFeedback").OnClientEvent:Connect(SoundPlayer.play)
+ReplicatedStorage:GetAttributeChangedSignal(RoundState.ATTR_STATE):Connect(function()
+	local state = ReplicatedStorage:GetAttribute(RoundState.ATTR_STATE)
+	if state == RoundState.Playing then
+		SoundPlayer.play("Bell")
+	elseif state == RoundState.Ending then
+		SoundPlayer.play("Success")
+	end
+end)
+
+local elapsed = 0
+RunService.Heartbeat:Connect(function(dt)
+	elapsed += dt
+	if elapsed < 0.2 then
+		return
+	end
+	elapsed = 0
+	alert.Visible = false
+	if
+		ReplicatedStorage:GetAttribute(RoundState.ATTR_STATE) ~= RoundState.Playing
+		or player:GetAttribute("Role") ~= "Aluno"
+		or player:GetAttribute("Eliminado")
+	then
+		return
+	end
+	local target = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not target then
+		return
+	end
+	for _, other in Players:GetPlayers() do
+		if other:GetAttribute("Role") == "Professor" and not other:GetAttribute("DeCostas") then
+			local from = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+			if from then
+				local direction = target.Position - from.Position
+				if
+					direction.Magnitude > 0
+					and direction.Magnitude <= Config.CATCH_DISTANCE
+					and from.CFrame.LookVector:Dot(direction.Unit) >= Config.CATCH_VIEW_DOT
+				then
+					local params = RaycastParams.new()
+					params.FilterType = Enum.RaycastFilterType.Exclude
+					params.FilterDescendantsInstances = { other.Character }
+					local hit = Workspace:Raycast(from.Position, direction, params)
+					alert.Visible = not hit or hit.Instance:IsDescendantOf(player.Character)
+				end
+			end
+			break
+		end
+	end
+end)
+
 local function updatePrompt(prompt)
 	if not prompt:IsA("ProximityPrompt") then
 		return
 	end
 	local role = player:GetAttribute("Role")
 	local eliminated = player:GetAttribute("Eliminado")
-	if prompt.Name == "TarefaBolinha" then
-		prompt.Enabled = role == "Aluno" and not eliminated
-	elseif prompt.Name == "EscreverNoQuadro" then
-		prompt.Enabled = role == "Professor"
+	local requiredRole = prompt:GetAttribute("RequiredRole")
+	if requiredRole then
+		prompt.Enabled = role == requiredRole and not eliminated
+	end
+end
+
+local function refreshPrompts()
+	for _, instance in Workspace:GetDescendants() do
+		if instance:IsA("ProximityPrompt") then
+			updatePrompt(instance)
+		end
 	end
 end
 
@@ -64,6 +223,7 @@ local function update()
 	local role = player:GetAttribute("Role") or "Espectador"
 	local done = ReplicatedStorage:GetAttribute("TasksDone") or 0
 	local goal = ReplicatedStorage:GetAttribute("TasksGoal") or 0
+	catchButton.Visible = state == RoundState.Playing and role == "Professor"
 	if state == RoundState.Playing then
 		title.Text = `Aula em andamento — {timeLeft}s`
 		if player:GetAttribute("Eliminado") then
@@ -72,13 +232,21 @@ local function update()
 		elseif role == "Professor" then
 			detail.Text =
 				`Professor • Alunos restantes: {ReplicatedStorage:GetAttribute("StudentsRemaining") or 0}`
-			instructions.Text =
-				"Clique em um aluno fazendo bagunça para flagrar. Segure E no quadro para escrever."
+			local input = UserInputService.PreferredInput
+			if input == Enum.PreferredInput.Touch then
+				instructions.Text = "Toque no aluno ou em FLAGRAR. Use a ação no quadro para escrever."
+			elseif input == Enum.PreferredInput.Gamepad then
+				instructions.Text =
+					"Aponte para o aluno e use o botão de interação. Use a ação exibida no quadro."
+			else
+				instructions.Text =
+					"Clique em um aluno fazendo bagunça para flagrar. Segure E no quadro para escrever."
+			end
 		elseif role == "Aluno" then
 			detail.Text = `Aluno • Tarefas: {done}/{goal} • Advertências: {player:GetAttribute(
 				"Advertencias"
 			) or 0}`
-			instructions.Text = "Segure E em uma carteira para jogar bolinha, mas cuidado com o professor!"
+			instructions.Text = "Faça as tarefas nas carteiras e na mesa, mas cuidado com o professor!"
 		else
 			detail.Text = "Você está no lobby"
 			instructions.Text = "Aguarde a próxima rodada."
@@ -93,16 +261,22 @@ local function update()
 		instructions.Text = `Próxima rodada em breve • {timeLeft}s`
 	elseif state == RoundState.Intermission then
 		title.Text = `A aula começa em {timeLeft}s`
-		detail.Text = "Aguardando o sorteio de papéis"
-		instructions.Text = "Prepare-se para aprontar ou manter a ordem!"
+		if player:GetAttribute("FilaTexto") then
+			detail.Text = "Sua sala vai começar. O professor será sorteado!"
+			instructions.Text = "Fique no quadrado até a contagem terminar."
+		else
+			detail.Text = "Outra sala está começando"
+			instructions.Text = "Pise em um quadrado para entrar na fila da próxima."
+		end
 	else
-		title.Text = "Esperando jogadores"
-		detail.Text = "São necessários pelo menos dois jogadores."
-		instructions.Text = "Convide um amigo ou teste com dois clientes no Studio."
-	end
-	for _, instance in Workspace:GetDescendants() do
-		if instance:IsA("ProximityPrompt") then
-			updatePrompt(instance)
+		title.Text = "Lobby"
+		local queue = player:GetAttribute("FilaTexto")
+		if queue then
+			detail.Text = string.gsub(queue, "\n", " • ")
+			instructions.Text = "Fique no quadrado. O professor será sorteado entre os jogadores da sala."
+		else
+			detail.Text = "Escolha uma sala"
+			instructions.Text = "Pise em um quadrado colorido para entrar na fila da sala."
 		end
 	end
 end
@@ -120,13 +294,20 @@ for _, name in
 do
 	ReplicatedStorage:GetAttributeChangedSignal(name):Connect(update)
 end
-for _, name in { "Role", "Advertencias", "Eliminado" } do
-	player:GetAttributeChangedSignal(name):Connect(update)
+for _, name in { "Role", "Advertencias", "Eliminado", "FilaTexto" } do
+	player:GetAttributeChangedSignal(name):Connect(function()
+		update()
+		if name ~= "Advertencias" then
+			refreshPrompts()
+		end
+	end)
 end
 Workspace.DescendantAdded:Connect(function(instance)
 	if instance:IsA("ProximityPrompt") then
 		task.defer(updatePrompt, instance)
 	end
 end)
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(update)
 update()
+refreshPrompts()
 print(`[Worst-Students] Cliente iniciado para {player.Name}`)

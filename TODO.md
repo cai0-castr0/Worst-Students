@@ -76,20 +76,29 @@ Os cenários automatizados ficam em `tests/` e foram executados no Studio, inclu
 
 **Objetivo:** tornar a partida compreensível, variada e confortável em diferentes dispositivos.
 
-- [ ] **2.1 — Colar na prova:** tarefa mais longa e barulhenta, valendo mais pontos. **Teste:** aparece no lugar correto e soma o valor definido.
-- [ ] **2.2 — Trocar a cadeira do professor:** tarefa arriscada junto à mesa do professor. **Teste:** há um ponto por sala e a recompensa é aplicada corretamente.
-- [ ] **2.3 — Sortear tarefas:** variar os pontos ativos a cada rodada. **Teste:** rodadas podem oferecer tarefas em posições diferentes.
-- [ ] **2.4 — Sons:** tocar sons apropriados para sinal, conclusão de tarefa, flagra e vitória, para os jogadores corretos.
-- [ ] **2.5 — Animações:** criar ou adquirir, publicar quando necessário e integrar animações de tarefa, escrita e flagra.
-- [ ] **2.6 — Alerta ao aluno:** indicar quando o professor está olhando em sua direção. **Teste:** o aviso acompanha a orientação.
-- [ ] **2.7 — Celular e console:** adaptar interação, flagra e interface para toque, controle e tamanhos de tela. **Teste:** completar uma partida em cada controle suportado.
-- [ ] **2.8 — Segurança:** validar no servidor ações, papéis, distância, estado e frequência de pedidos dos clientes. **Teste:** chamadas repetidas ou inválidas são rejeitadas.
-- [ ] **2.9 — Entrada no meio da rodada:** deixar novos jogadores no lobby como espectadores até a rodada seguinte, sem quebrar a partida.
-- [ ] **2.10 — Configurações:** permitir ajustar volume e esconder dicas durante a sessão.
+- [x] **2.1 — Colar na prova:** tarefa mais longa e barulhenta, valendo mais pontos. Testada no cenário `task2`: aparece nas carteiras e soma o valor definido.
+- [x] **2.2 — Trocar a cadeira do professor:** tarefa arriscada junto à mesa do professor. Testada no cenário `chair`: um ponto por sala e recompensa correta.
+- [x] **2.3 — Sortear tarefas:** variar os pontos ativos a cada rodada. Testada no cenário `random`.
+- [x] **2.4 — Sons:** sinal, papel, conclusão, flagra e vitória, tocados para os jogadores corretos. IDs e créditos em `ASSETS.md`; carregamento testado no cenário `media`.
+- [x] **2.5 — Animações:** animações de tarefa, escrita e flagra geradas e integradas (somente R15). Revisar permissões se a experiência mudar de dono; ver `ASSETS.md`.
+- [x] **2.6 — Alerta ao aluno:** indica quando o professor está olhando em sua direção. Testado no cenário `warning`.
+- [ ] **2.7 — Celular e console:** botão FLAGRAR, textos por tipo de entrada e interface escalável implementados e testados com clique virtual (cenário `button`). **Falta:** completar uma partida em celular e em controle reais.
+- [x] **2.8 — Segurança:** validação no servidor de ações, papéis, distância, estado e frequência de pedidos. Testada nos cenários `rate` e `catch`.
+- [x] **2.9 — Entrada no meio da rodada:** novos jogadores ficam no lobby até a rodada seguinte. Testado no cenário `join`.
+- [x] **2.10 — Configurações:** volume e dicas ajustáveis durante a sessão. Testadas no cenário `settings`.
+- [x] **2.11 — Lobby:** lobby maior e fechado, com spawn, cartaz, bancos e os quadrados das salas, construído pelo servidor (`LobbyService`). Jogadores nascem nele e voltam ao fim da rodada (cenário `rooms`). **Falta:** reservar o espaço do placar de vitórias (4.4) e decoração final.
+- [x] **2.12 — Salas com quadrado de entrada:** criar plataformas (quadrados) no lobby, cada uma para uma sala com quantidade de jogadores definida (por exemplo 3, 4, 5 e 6). Quem pisa no quadrado entra na fila daquela sala, com contador de vagas, tempo de espera e opção de sair. Ao completar ou ao fim do tempo (mínimo de jogadores), a partida começa e **um jogador da fila é sorteado como professor**. **Implementado (primeira versão, `RoomQueue`):** cinco quadrados (Treino e salas de 3 a 6), contador na placa de cada sala, início quando a sala enche ou após `QUEUE_WAIT`, sorteio do professor entre quem estava no quadrado e uma partida por vez no servidor; as outras filas esperam e mostram o estado. Testado nos cenários `rooms`, `leave` e `marathon`. **Falta:** teste com várias salas disputando a vez e com a fila aberta durante a partida. O quadrado Treino só se comporta como sala solo quando os bots (2.15) existirem (`BOTS_ENABLED`).
+- [ ] **2.12b — Salas simultâneas:** rodar várias partidas ao mesmo tempo (instâncias separadas do jogo e mapas em posições diferentes) ou usar servidores reservados; decidir antes, ver Decisões. Exige tirar o estado global de `GameService` e dos atributos de `ReplicatedStorage`. **Teste:** duas salas jogando juntas sem interferência de tarefas, relógio, pontos ou papéis.
+- [ ] **2.13 — Entrada do professor:** animação e cena de entrada na sala (porta que abre, passos, câmera ou aviso para os alunos), com sons e um tempo curto de preparação em que os alunos já podem se posicionar. **Teste:** a cena toca para todos da sala, não trava o relógio e é pulada com segurança se o professor sair.
+- [ ] **2.15 — Bots jogadores:** bots (aluno e professor) que completam as vagas da sala quando faltam jogadores, ou que preenchem tudo em uma sala de treino. Alunos-bot escolhem tarefas, andam por caminhos, evitam o professor e podem ser flagrados e eliminados; professor-bot patrulha, escreve no quadro, vira e flagra. Regras de projeto: o sorteio de professor inclui bots; bots usam as mesmas regras e validações do servidor (nenhum atalho de vitória); nome e visual identificáveis como bot; saem quando um jogador real entra e não contam para progresso, moedas, insígnias ou placar. Dificuldade configurável. Exige abstrair jogador e bot em `GameService` (hoje usa `Player` e `ProximityPrompt` diretamente). **Teste:** partida de bots sozinha chega ao fim; 1 humano com bots como professor e como aluno; troca de bot por humano; desempenho com seis participantes.
+- [ ] **2.16 — Alunos do ambiente no lobby:** poucos NPCs andando e conversando no lobby para dar vida (ver 3.14 para a análise completa).
+- [ ] **2.14 — Tensão e clareza:** passos e sombra do professor perto dos alunos, indicador de progresso da turma, avisos curtos de eventos e câmera de espectador para eliminados.
 - [ ] Finalizar a arte da sala, substituir ou melhorar modelos e escolher sons; manter pontos, nomes e tags necessários à jogabilidade. Conferir os scripts e permissões de assets de terceiros.
 - [ ] Fazer teste fechado com até seis jogadores, incluindo dispositivos diferentes; registrar dúvidas, erros e sugestões.
 
-**Pronto quando:** seis pessoas conseguem entender e jogar uma partida, com interface, sons, animações e controles adequados.
+Os cenários de teste ficam em `tests/`; rode `node tests/run-studio-tests.cjs` com um único Studio aberto em modo de edição. Os cliques virtuais podem falhar de forma intermitente sob carga; repita o cenário isolado antes de investigar.
+
+**Pronto quando:** seis pessoas conseguem entender e jogar uma partida, entrando pelo lobby e por uma sala escolhida, com interface, sons, animações e controles adequados.
 
 ## Fase 3 — Conteúdo: mais variedade
 
@@ -104,10 +113,15 @@ Os cenários automatizados ficam em `tests/` e foram executados no Studio, inclu
 - [ ] **3.7 — Laboratório:** criar duas tarefas exclusivas e seus pontos de interação.
 - [ ] **3.8 — Refeitório:** criar duas tarefas exclusivas e seus pontos de interação.
 - [ ] **3.9 — Balanceamento:** ajustar tempo, meta e habilidades conforme a quantidade de jogadores; testar com grupos pequenos e com seis jogadores.
+- [ ] **3.10 — Escola grande:** substituir a sala única por uma escola maior com corredor, sala de aula, banheiro, biblioteca e pátio (a lista final sai da decisão sobre o original). Manter spawns, diretoria, caminhos e pontos de tarefa compatíveis; avaliar desempenho (streaming e quantidade de partes) e o tamanho do mapa para seis jogadores. **Teste:** professor consegue cobrir o mapa, alunos têm rotas e esconderijos, e a rodada carrega sem queda de desempenho.
+- [ ] **3.11 — Minigames de tarefa:** trocar o “segurar E” de algumas tarefas por pequenos desafios curtos (por exemplo sequência de teclas, ritmo, arrastar ou acertar o momento), com dificuldade ligada ao risco e à recompensa. O servidor decide o resultado e valida tempo e distância; a interface funciona em toque e controle. **Teste:** acerto concede pontos, erro faz barulho ou falha, e entradas inválidas são rejeitadas.
+- [ ] **3.12 — Esconder-se:** aluno pode se esconder embaixo da carteira ou da mesa ou atrás de objetos; o professor não o flaga enquanto escondido. Definir limites (tempo, recarga, ruído ao entrar, não conta tarefa enquanto escondido) e animação de entrada e saída. **Depende de 3.3.** **Teste:** não pode ser flagrado escondido, perde o esconderijo ao estourar o limite e não pode abusar de entradas repetidas.
+- [ ] **3.14 — Alunos do ambiente na escola:** NPCs que caminham pelos corredores, pátio e salas, sentam nas carteiras, conversam (balões de fala) e reagem ao professor. **Análise:** (1) são decoração e jogabilidade secundária, separados dos bots da 2.15: não têm papel, não contam como alunos nem como alvo de flagra e têm marcação própria; (2) custo: usar poucos NPCs (meta inicial de 8 a 12 por mapa), caminhos com `PathfindingService` em rotas curtas pré-definidas ou ao longo de waypoints, parar quando não há jogador por perto e usar `SetNetworkOwner(nil)` no servidor para evitar disputa de física; (3) interações candidatas, a escolher: balão de dica para o tutorial, pedir ajuda ou entregar um item, trombar e cair (empurrão), testemunhas que “contam” ao professor se virem uma tarefa (aumenta o risco e dá o que observar), esconderijo atrás de grupos de NPCs e eventos como fila do refeitório ou intervalo no pátio; (4) risco: confundir jogadores e poluir o flagra, então precisam de visual distinto e de uma regra clara; (5) depende da escola grande (3.10) e deve vir depois dos bots (2.15), que fornecem a base de movimento. **Teste:** NPCs circulam sem travar por uma rodada inteira, não afetam tarefas nem vitória, e a taxa de quadros se mantém.
+- [ ] **3.13 — Mais mecânicas:** avaliar e escolher entre: itens para os alunos (por exemplo bilhete passado de mão em mão, fone ou cola), distração a distância (derrubar objeto, abrir janela), ações de equipe (um vigia para o colega), armadilhas e investigação do professor (inspecionar mochila ou carteira, conferir presença), e eventos aleatórios (apagão, sinal antecipado, chamada surpresa). Cada ideia entra como entrega própria com teste e balanceamento antes de ir para o jogo.
 - [ ] Construir `Laboratorio` e `Refeitorio` com estrutura compatível de spawns, diretoria, quadro ou equivalente e pontos de tarefa.
 - [ ] Testar votação, carregamento, caminhos, interações e retorno ao lobby nos três mapas.
 
-**Pronto quando:** sala de aula, laboratório e refeitório funcionam com tarefas próprias e habilidades equilibradas.
+**Pronto quando:** a escola grande, o laboratório e o refeitório funcionam com tarefas, minigames e habilidades equilibrados.
 
 ## Fase 4 — Lançamento: progresso e conteúdo final
 
@@ -123,6 +137,7 @@ Os cenários automatizados ficam em `tests/` e foram executados no Studio, inclu
 - [ ] **4.8 — Tutorial:** ensinar objetivos e controles por papel na primeira partida; registrar a conclusão.
 - [ ] **4.9 — Analytics:** medir entrada, primeira rodada e retorno, com eventos suficientes para identificar abandono e problemas.
 - [ ] **4.10 — Insígnias:** conceder insígnias por primeira vitória, primeiro flagra e 100 tarefas, com IDs e tratamento de falhas.
+- [ ] **4.11 — Fidelidade ao original:** comparar as telas, fluxos e mecânicas do jogo que nos inspira com o nosso e ajustar o que falta, usando identidade própria (nome, arte, sons, textos e código nossos) e sem copiar assets ou marca. Ver Decisões.
 - [ ] Criar ou selecionar cosméticos, animações, sons, ícone e imagens; conferir permissões de uso e publicar os assets necessários.
 - [ ] Preparar nome e descrições em português e inglês, imagens da página, limite de jogadores e classificação etária.
 - [ ] Testar dados, compras com moeda do jogo, cosméticos e insígnias em ambiente apropriado; confirmar que falhas não causam perda ou duplicação de progresso.
@@ -150,6 +165,10 @@ Os cenários automatizados ficam em `tests/` e foram executados no Studio, inclu
 - [ ] Definir números finais de duração, meta de tarefas, advertências, recompensas e recargas após testes.
 - [ ] Definir o funcionamento da diretoria, do modo espectador, de jogadores que saem no meio da rodada e de desconexão do professor.
 - [ ] Decidir se haverá Game Pass, qual benefício terá e como evitar prejudicar o equilíbrio.
+- [ ] Listar quais mecânicas, mapas, tarefas e telas do jogo original queremos igualar e quais teremos de forma própria. Dizer qual é o jogo, para eu usar como referência (não sei qual é pelo repositório e não vou supor as regras dele).
+- [ ] Decidir como as salas funcionam (2.12): várias partidas no mesmo servidor ou servidores reservados por teleporte; tamanhos de sala, mínimo para iniciar e tempo da fila.
+- [ ] Definir como bots e alunos do ambiente aparecem para os jogadores (nome, visual, se contam para a meta) e a dificuldade padrão dos bots.
+- [ ] Escolher quais mecânicas de 3.12 e 3.13 entram na primeira versão e o equilíbrio entre esconder, vigiar e flagrar.
 - [ ] Definir onde guardar cópias recuperáveis dos mapas, já que os arquivos de place estão fora do Git.
 
 ## Ideias para depois do lançamento

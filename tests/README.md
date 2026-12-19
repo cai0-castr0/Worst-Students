@@ -8,7 +8,7 @@ Na raiz do projeto, execute:
 node tests/run-studio-tests.cjs
 ```
 
-O comando inicia sessões locais simuladas com dois ou três jogadores e verifica o ciclo, saída no intervalo, tarefa, quadro, interface, clique de flagrante e condições de vitória. Para rodar apenas alguns cenários, use por exemplo:
+O comando inicia sessões locais simuladas com dois ou três jogadores (levados ao quadrado de uma sala do lobby) e verifica o ciclo, saída no intervalo, tarefa, quadro, interface, clique de flagrante e condições de vitória. Para rodar apenas alguns cenários, use por exemplo:
 
 ```powershell
 node tests/run-studio-tests.cjs task catch

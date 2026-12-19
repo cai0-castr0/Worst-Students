@@ -11,15 +11,42 @@ config.LOBBY_DURATION = 3
 config.ROUND_DURATION = if testName == "WorstStudents:round"
 		or testName == "WorstStudents:round3"
 		or testName == "WorstStudents:hud"
+		or testName == "WorstStudents:rooms"
 	then 6
 	else 25
+if testName == "WorstStudents:join" then
+	config.ROUND_DURATION = 15
+end
 config.ENDING_DURATION = 3
+config.QUEUE_WAIT = 1
+
+-- Leva jogadores simulados ao quadrado da sala de 3 sempre que estão livres no lobby.
+task.spawn(function()
+	local pads = workspace:WaitForChild("Lobby"):WaitForChild("Salas")
+	local pad = pads:WaitForChild("Sala_2")
+	while true do
+		local state = replicated:GetAttribute("RoundState")
+		if testName ~= "WorstStudents:rooms" and (state == "Waiting" or state == "Intermission") then
+			for index, player in players:GetPlayers() do
+				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				if root and not player:GetAttribute("FilaTexto") and player:GetAttribute("Role") == "Espectador" then
+					root.CFrame = pad.CFrame + Vector3.new((index - 2) * 3, 4, 0)
+				end
+			end
+		end
+		task.wait(0.5)
+	end
+end)
 if testName == "WorstStudents:marathon" then
 	config.LOBBY_DURATION = 1
 	config.ENDING_DURATION = 1
 end
 if testName == "WorstStudents:task" or testName == "WorstStudents:marathon" then
 	config.TASK_GOAL = 1
+elseif testName == "WorstStudents:task2" then
+	config.TASK_GOAL = 2
+elseif testName == "WorstStudents:chair" then
+	config.TASK_GOAL = 3
 end
 
 local function waitUntil(condition, seconds, description)
@@ -48,6 +75,38 @@ local function findRoles()
 end
 
 local ok, err = pcall(function()
+	if testName == "WorstStudents:rooms" then
+		local pads = workspace:WaitForChild("Lobby"):WaitForChild("Salas")
+		for index in config.ROOMS do
+			assert(pads:FindFirstChild("Sala_" .. index), "Quadrado ausente: " .. index)
+		end
+		waitUntil(function()
+			return #players:GetPlayers() >= 3
+		end, 30, "três jogadores")
+		local list = players:GetPlayers()
+		local pad = pads.Sala_3
+		for index = 1, 2 do
+			list[index].Character:WaitForChild("HumanoidRootPart").CFrame = pad.CFrame + Vector3.new((index - 1.5) * 3, 4, 0)
+		end
+		waitUntil(function()
+			local text = list[1]:GetAttribute("FilaTexto")
+			return text and string.find(text, "2/4", 1, true) ~= nil
+		end, 5, "fila com 2/4")
+		assert(list[3]:GetAttribute("FilaTexto") == nil, "Jogador fora do quadrado entrou na fila")
+		waitUntil(function()
+			return replicated:GetAttribute("RoundState") == "Playing"
+		end, 20, "início da sala")
+		assert(list[3]:GetAttribute("Role") == "Espectador", "Jogador fora da sala recebeu papel")
+		local roles = { list[1]:GetAttribute("Role"), list[2]:GetAttribute("Role") }
+		table.sort(roles)
+		assert(roles[1] == "Aluno" and roles[2] == "Professor", "Sorteio de papéis na sala")
+		assert(list[3].Character.HumanoidRootPart.Position.Z > 50, "Jogador fora da sala saiu do lobby")
+		waitUntil(function()
+			return replicated:GetAttribute("RoundState") == "Waiting" and list[1]:GetAttribute("Role") == "Espectador"
+		end, 30, "volta ao lobby")
+		assert(list[1].Character.HumanoidRootPart.Position.Z > 50, "Jogador não voltou ao lobby")
+		return
+	end
 	if testName == "WorstStudents:leave" then
 		waitUntil(function()
 			return #players:GetPlayers() >= 2 and replicated:GetAttribute("RoundState") == "Intermission"
@@ -105,13 +164,44 @@ local ok, err = pcall(function()
 		waitUntil(function()
 			return replicated:GetAttribute("RoundState") == "Intermission"
 		end, 15, "próxima rodada")
-	elseif testName == "WorstStudents:task" then
+	elseif
+		testName == "WorstStudents:task"
+		or testName == "WorstStudents:task2"
+		or testName == "WorstStudents:chair"
+	then
+		local taskName = if testName == "WorstStudents:task2"
+			then "TarefaCola"
+			elseif testName == "WorstStudents:chair" then "TarefaCadeira"
+			else "TarefaBolinha"
+		prompt = map:FindFirstChild(taskName, true)
+		assert(prompt, "Tarefa ausente: " .. taskName)
 		students[1].Character:PivotTo(CFrame.new(prompt.Parent.Position + Vector3.new(0, 3, 0)))
+		replicated:SetAttribute("TestTaskName", taskName)
 		replicated:SetAttribute("TestTaskReady", true)
+		waitUntil(function()
+			return students[1]:GetAttribute("FazendoTarefa") == true
+		end, 8, "tarefa iniciada")
+		local humanoid = students[1].Character:FindFirstChildOfClass("Humanoid")
+		if humanoid.RigType == Enum.HumanoidRigType.R15 then
+			local animator = humanoid:FindFirstChildOfClass("Animator")
+			waitUntil(function()
+				for _, track in animator:GetPlayingAnimationTracks() do
+					if
+						track.Animation
+						and track.Animation.AnimationId == config.ANIMATIONS.Task
+						and track.IsPlaying
+						and track.Length > 0
+					then
+						return true
+					end
+				end
+				return false
+			end, 2, "animação da tarefa")
+		end
 		waitUntil(function()
 			return replicated:GetAttribute("RoundState") == "Ending"
 		end, 20, "vitória por tarefa")
-		assert(replicated:GetAttribute("TasksDone") == 1, "Tarefa não contabilizada")
+		assert(replicated:GetAttribute("TasksDone") == config.TASK_GOAL, "Tarefa não contabilizada")
 		assert(replicated:GetAttribute("RoundWinner") == "Students", "Vitória dos alunos")
 	elseif testName == "WorstStudents:board" then
 		local board = map:FindFirstChild("Lousa", true)
@@ -120,9 +210,112 @@ local ok, err = pcall(function()
 		waitUntil(function()
 			return teacher:GetAttribute("DeCostas") == true
 		end, 10, "professor escrevendo")
+		local humanoid = teacher.Character:FindFirstChildOfClass("Humanoid")
+		if humanoid.RigType == Enum.HumanoidRigType.R15 then
+			local animator = humanoid:FindFirstChildOfClass("Animator")
+			waitUntil(function()
+				for _, track in animator:GetPlayingAnimationTracks() do
+					if
+						track.Animation
+						and track.Animation.AnimationId == config.ANIMATIONS.Board
+						and track.IsPlaying
+						and track.Length > 0
+					then
+						return true
+					end
+				end
+				return false
+			end, 2, "animação do quadro")
+		end
 		waitUntil(function()
 			return teacher:GetAttribute("DeCostas") == false
 		end, 10, "professor parou de escrever")
+	elseif testName == "WorstStudents:join" then
+		local initial = {}
+		for _, player in players:GetPlayers() do
+			initial[player] = true
+		end
+		studio:AddPlayers(1)
+		local newcomer
+		waitUntil(function()
+			for _, player in players:GetPlayers() do
+				if not initial[player] then
+					newcomer = player
+				end
+			end
+			return newcomer and newcomer.Character and newcomer.Character:FindFirstChild("HumanoidRootPart")
+		end, 20, "entrada de novo jogador")
+		task.wait(0.5)
+		assert(newcomer:GetAttribute("Role") == "Espectador", "Entrada no meio da partida")
+		assert(
+			(newcomer.Character:GetPivot().Position - Vector3.new(0, 4, 75)).Magnitude < 15,
+			"Entrada no lobby"
+		)
+		waitUntil(function()
+			return replicated:GetAttribute("RoundState") == "Ending"
+		end, 15, "fim da primeira partida")
+		waitUntil(function()
+			return replicated:GetAttribute("RoundState") == "Playing"
+		end, 15, "rodada com novo jogador")
+		assert(newcomer:GetAttribute("Role") ~= "Espectador", "Novo jogador não entrou na rodada seguinte")
+	elseif testName == "WorstStudents:random" then
+		local counts = { TarefaBolinha = 0, TarefaCola = 0, TarefaCadeira = 0 }
+		for _, object in map:GetDescendants() do
+			if object:IsA("ProximityPrompt") and counts[object.Name] then
+				counts[object.Name] += 1
+			end
+		end
+		assert(counts.TarefaBolinha == 4, "Quantidade de bolinhas")
+		assert(counts.TarefaCola == 3, "Quantidade de colas")
+		assert(counts.TarefaCadeira == 1, "Quantidade de cadeiras")
+	elseif testName == "WorstStudents:rate" then
+		local student = students[1]
+		local service = require(game:GetService("ServerScriptService").Server.GameService)
+		config.MAX_STRIKES = 100
+		local from = teacher.Character:WaitForChild("HumanoidRootPart")
+		local to = student.Character:WaitForChild("HumanoidRootPart")
+		from.Anchored, to.Anchored = true, true
+		teacher.Character:PivotTo(CFrame.lookAt(Vector3.new(0, 6, -65), Vector3.new(0, 6, -55)))
+		student.Character:PivotTo(CFrame.new(0, 6, -55))
+		task.wait(0.4)
+		for _ = 1, 50 do
+			student:SetAttribute("FazendoTarefa", true)
+			service.tryCatch(teacher, student)
+		end
+		assert(
+			student:GetAttribute("Advertencias") > 0 and student:GetAttribute("Advertencias") <= 8,
+			"Limite de flagrantes"
+		)
+	elseif
+		testName == "WorstStudents:warning"
+		or testName == "WorstStudents:settings"
+		or testName == "WorstStudents:media"
+	then
+		local response = Instance.new("RemoteEvent")
+		response.Name = "TestPhase2Response"
+		response.Parent = replicated
+		local status
+		response.OnServerEvent:Connect(function(player, message)
+			if player == students[1] then
+				if message == "SEEN" then
+					teacher.Character:PivotTo(CFrame.lookAt(Vector3.new(0, 6, -65), Vector3.new(0, 6, -75)))
+				else
+					status = message
+				end
+			end
+		end)
+		if testName == "WorstStudents:warning" then
+			local from = teacher.Character:WaitForChild("HumanoidRootPart")
+			local to = students[1].Character:WaitForChild("HumanoidRootPart")
+			from.Anchored, to.Anchored = true, true
+			teacher.Character:PivotTo(CFrame.lookAt(Vector3.new(0, 6, -65), Vector3.new(0, 6, -55)))
+			students[1].Character:PivotTo(CFrame.new(0, 6, -55))
+		end
+		replicated:SetAttribute("TestPhase2Mode", testName)
+		waitUntil(function()
+			return status ~= nil
+		end, 15, "resposta do cliente")
+		assert(status == "PASS", tostring(status))
 	elseif testName == "WorstStudents:hud" then
 		local reports = {}
 		local roles = {}
@@ -151,7 +344,7 @@ local ok, err = pcall(function()
 			assert(string.find(playing[2], roles[player], 1, true), "Papel na interface")
 			assert(string.find(ending[1], "professor venceu", 1, true), "Resultado na interface")
 		end
-	elseif testName == "WorstStudents:click" then
+	elseif testName == "WorstStudents:click" or testName == "WorstStudents:button" then
 		local student = students[1]
 		local testResponse = Instance.new("RemoteEvent")
 		testResponse.Name = "TestClickResponse"
@@ -170,9 +363,13 @@ local ok, err = pcall(function()
 		local studentRoot = student.Character:WaitForChild("HumanoidRootPart")
 		teacherRoot.Anchored = true
 		studentRoot.Anchored = true
-		teacher.Character:PivotTo(CFrame.lookAt(Vector3.new(0, 6, 45), Vector3.new(0, 6, 55)))
-		student.Character:PivotTo(CFrame.new(0, 6, 55))
+		teacher.Character:PivotTo(CFrame.lookAt(Vector3.new(0, 6, -65), Vector3.new(0, 6, -55)))
+		student.Character:PivotTo(CFrame.new(0, 6, -55))
 		student:SetAttribute("FazendoTarefa", true)
+		replicated:SetAttribute(
+			"TestClickMode",
+			if testName == "WorstStudents:button" then "button" else "click"
+		)
 		replicated:SetAttribute("TestClickUserId", student.UserId)
 		local deadline = os.clock() + 15
 		repeat
@@ -187,8 +384,8 @@ local ok, err = pcall(function()
 		local studentRoot = student.Character:WaitForChild("HumanoidRootPart")
 		teacherRoot.Anchored = true
 		studentRoot.Anchored = true
-		teacher.Character:PivotTo(CFrame.lookAt(Vector3.new(0, 6, 45), Vector3.new(0, 6, 55)))
-		student.Character:PivotTo(CFrame.new(0, 6, 55))
+		teacher.Character:PivotTo(CFrame.lookAt(Vector3.new(0, 6, -65), Vector3.new(0, 6, -55)))
+		student.Character:PivotTo(CFrame.new(0, 6, -55))
 		task.wait(0.5)
 		student:SetAttribute("FazendoTarefa", false)
 		service.tryCatch(teacher, student)
@@ -198,12 +395,12 @@ local ok, err = pcall(function()
 		service.tryCatch(teacher, student)
 		assert(student:GetAttribute("Advertencias") == 0, "Flagrou enquanto escrevia")
 		teacher:SetAttribute("DeCostas", false)
-		teacher.Character:PivotTo(CFrame.lookAt(Vector3.new(0, 6, 45), Vector3.new(0, 6, 35)))
+		teacher.Character:PivotTo(CFrame.lookAt(Vector3.new(0, 6, -65), Vector3.new(0, 6, -75)))
 		service.tryCatch(teacher, student)
 		assert(student:GetAttribute("Advertencias") == 0, "Flagrou aluno atrás do professor")
-		teacher.Character:PivotTo(CFrame.lookAt(Vector3.new(0, 6, 45), Vector3.new(0, 6, 55)))
+		teacher.Character:PivotTo(CFrame.lookAt(Vector3.new(0, 6, -65), Vector3.new(0, 6, -55)))
 		local wall = Instance.new("Part")
-		wall.Size, wall.Position, wall.Anchored = Vector3.new(8, 10, 1), Vector3.new(0, 6, 50), true
+		wall.Size, wall.Position, wall.Anchored = Vector3.new(8, 10, 1), Vector3.new(0, 6, -60), true
 		wall.Parent = workspace
 		service.tryCatch(teacher, student)
 		assert(student:GetAttribute("Advertencias") == 0, "Flagrou através da parede")
@@ -212,6 +409,22 @@ local ok, err = pcall(function()
 			student:SetAttribute("FazendoTarefa", true)
 			service.tryCatch(teacher, student)
 			assert(student:GetAttribute("Advertencias") == count, "Flagrante válido não contou")
+			if count == 1 then
+				local humanoid = student.Character:FindFirstChildOfClass("Humanoid")
+				if humanoid.RigType == Enum.HumanoidRigType.R15 then
+					local found = false
+					for _, track in humanoid:FindFirstChildOfClass("Animator"):GetPlayingAnimationTracks() do
+						if
+							track.Animation
+							and track.Animation.AnimationId == config.ANIMATIONS.Caught
+							and track.IsPlaying
+						then
+							found = true
+						end
+					end
+					assert(found, "Animação de flagra")
+				end
+			end
 		end
 		assert(student:GetAttribute("Eliminado"), "Aluno não foi à diretoria")
 		waitUntil(function()

@@ -1,5 +1,5 @@
---!strict
--- Ciclo autoritativo: espera, intervalo, aula e resultado.
+--!nonstrict
+-- Ciclo autoritativo: fila do lobby, contagem, aula e resultado.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -7,23 +7,10 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local RoundState = require(ReplicatedStorage.Shared.RoundState)
 local MapService = require(script.Parent.MapService)
 local GameService = require(script.Parent.GameService)
+local RoomQueue = require(script.Parent.RoomQueue)
 
 local RoundManager = {}
 local running = false
-
-local function readyPlayers(): { Player }
-	local result = {}
-	for _, player in Players:GetPlayers() do
-		if
-			player.Presence == Enum.PlayerPresence.Connected
-			and player.Character
-			and player.Character:FindFirstChild("HumanoidRootPart")
-		then
-			table.insert(result, player)
-		end
-	end
-	return result
-end
 
 local function setState(state: string, timeLeft: number)
 	ReplicatedStorage:SetAttribute(RoundState.ATTR_TIME_LEFT, timeLeft)
@@ -31,32 +18,45 @@ local function setState(state: string, timeLeft: number)
 	print(`[Rodada] {state} ({timeLeft}s)`)
 end
 
-local function waitForPlayers()
+local function waitForRoom()
+	ReplicatedStorage:SetAttribute(RoundState.ATTR_WINNER, nil)
 	setState(RoundState.Waiting, 0)
-	while #readyPlayers() < Config.MIN_PLAYERS do
-		task.wait(1)
+	RoomQueue.setBusy(false)
+	while true do
+		local room = RoomQueue.ready()
+		if room then
+			return room
+		end
+		task.wait(0.25)
 	end
 end
 
-local function intermission(): boolean
-	ReplicatedStorage:SetAttribute(RoundState.ATTR_WINNER, nil)
+local function countdown(room): boolean
 	setState(RoundState.Intermission, Config.LOBBY_DURATION)
 	for timeLeft = Config.LOBBY_DURATION, 1, -1 do
-		if #readyPlayers() < Config.MIN_PLAYERS then
+		if #RoomQueue.members(room) < RoomQueue.minPlayers() then
+			RoomQueue.setCountdown(room, nil)
 			return false
 		end
 		ReplicatedStorage:SetAttribute(RoundState.ATTR_TIME_LEFT, timeLeft)
+		RoomQueue.setCountdown(room, timeLeft)
 		task.wait(1)
 	end
-	return #readyPlayers() >= Config.MIN_PLAYERS
+	RoomQueue.setCountdown(room, nil)
+	return #RoomQueue.members(room) >= RoomQueue.minPlayers()
 end
 
-local function play(): string
-	local players = readyPlayers()
-	if #players < Config.MIN_PLAYERS then
+local function play(players: { Player }): string
+	local present = {}
+	for _, player in players do
+		if player.Parent == Players and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+			table.insert(present, player)
+		end
+	end
+	if #present < RoomQueue.minPlayers() then
 		return "None"
 	end
-	GameService.start(players)
+	GameService.start(present)
 	setState(RoundState.Playing, Config.ROUND_DURATION)
 	for timeLeft = Config.ROUND_DURATION, 1, -1 do
 		ReplicatedStorage:SetAttribute(RoundState.ATTR_TIME_LEFT, timeLeft)
@@ -85,20 +85,24 @@ function RoundManager.start()
 	end
 	running = true
 	MapService.prepare()
+	RoomQueue.setup()
 	Players.PlayerAdded:Connect(GameService.preparePlayer)
 	for _, player in Players:GetPlayers() do
 		GameService.preparePlayer(player)
 	end
 	task.spawn(function()
 		while true do
-			waitForPlayers()
-			if intermission() then
-				local ok, winner = pcall(play)
+			local room = waitForRoom()
+			if countdown(room) then
+				local players = RoomQueue.lock(room)
+				RoomQueue.setBusy(true)
+				local ok, winner = pcall(play, players)
 				if not ok then
 					warn(`[Rodada] Erro na partida: {winner}`)
 					winner = "None"
 				end
 				ending(winner)
+				RoomQueue.release(room)
 			end
 		end
 	end)

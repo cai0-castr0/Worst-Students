@@ -2,11 +2,11 @@
 -- Usa a sala existente do Studio ou constrói um mapa simples para novos places.
 local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
+local LobbyService = require(script.Parent.LobbyService)
 
 local MapService = {}
 local template: Model? = nil
 local activeMap: Model? = nil
-local lobbyPosition = Vector3.new(0, 4, 75)
 
 local function makePart(parent: Instance, name: string, size: Vector3, position: Vector3, color: Color3): Part
 	local part = Instance.new("Part")
@@ -151,18 +151,7 @@ function MapService.prepare()
 			Color3.fromRGB(206, 181, 147)
 		)
 	end
-	local lobby = Workspace:FindFirstChild("Lobby") or Instance.new("Model")
-	lobby.Name = "Lobby"
-	lobby.Parent = Workspace
-	if not lobby:FindFirstChild("Piso") then
-		makePart(
-			lobby,
-			"Piso",
-			Vector3.new(34, 1, 24),
-			Vector3.new(0, 0.5, 75),
-			Color3.fromRGB(102, 164, 169)
-		)
-	end
+	LobbyService.build()
 end
 
 function MapService.load(): Model
@@ -189,7 +178,7 @@ function MapService.teleport(player: Player, position: Vector3)
 end
 
 function MapService.lobby(player: Player)
-	MapService.teleport(player, lobbyPosition)
+	MapService.teleport(player, LobbyService.spawnPosition())
 end
 
 function MapService.spawn(player: Player, role: string, index: number)
