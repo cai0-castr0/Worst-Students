@@ -19,6 +19,7 @@ if testName == "WorstStudents:join" then
 end
 config.ENDING_DURATION = 3
 config.QUEUE_WAIT = 1
+config.ENTRANCE_DURATION = if testName == "WorstStudents:entrance" then 3 else 0
 local botTest = testName == "WorstStudents:botstudents" or testName == "WorstStudents:botteacher"
 config.BOTS_ENABLED = botTest
 if botTest then
@@ -82,6 +83,71 @@ local function findRoles()
 end
 
 local ok, err = pcall(function()
+	if testName == "WorstStudents:ambient" then
+		local collection = game:GetService("CollectionService")
+		waitUntil(function()
+			return #collection:GetTagged("AlunoAmbiente") >= config.LOBBY_NPCS
+		end, 30, "alunos do ambiente")
+		local start = {}
+		for _, model in collection:GetTagged("AlunoAmbiente") do
+			assert(model:GetAttribute("Role") == nil, "NPC com papel")
+			assert(not collection:HasTag(model, "BotParticipante"), "NPC marcado como bot de partida")
+			start[model] = model:GetPivot().Position
+		end
+		task.wait(10)
+		local moved = 0
+		for model, position in start do
+			if model.Parent and (model:GetPivot().Position - position).Magnitude > 3 then
+				moved += 1
+			end
+		end
+		assert(moved >= 1, "NPCs não andaram")
+		return
+	end
+	if testName == "WorstStudents:entrance" then
+		local response = Instance.new("RemoteEvent")
+		response.Name = "TestPhase2Response"
+		response.Parent = replicated
+		local results = {}
+		response.OnServerEvent:Connect(function(player, message)
+			results[player] = message
+		end)
+		replicated:SetAttribute("TestEntrance", true)
+		waitUntil(function()
+			return replicated:GetAttribute("Cutscene") == "Entrada"
+		end, 40, "cena de entrada")
+		local teacher
+		for _, player in players:GetPlayers() do
+			if player:GetAttribute("Role") == "Professor" then
+				teacher = player
+			end
+		end
+		assert(teacher, "Professor sem papel na cena")
+		local root = teacher.Character.HumanoidRootPart
+		local before = root.Position
+		assert(root.Anchored, "Professor deveria estar sob controle da cena")
+		task.wait(1)
+		assert((root.Position - before).Magnitude > 2, "Professor não andou na cena")
+		waitUntil(function()
+			return replicated:GetAttribute("RoundState") == "Playing"
+		end, 15, "fim da cena")
+		assert(replicated:GetAttribute("Cutscene") == nil, "Cena não terminou")
+		assert(not root.Anchored, "Professor continuou preso")
+		local spawnPoint = workspace.MapaAtivo.Spawns.Professor
+		local flat = Vector3.new(root.Position.X - spawnPoint.Position.X, 0, root.Position.Z - spawnPoint.Position.Z)
+		assert(flat.Magnitude < 4, "Professor não terminou no ponto inicial")
+		waitUntil(function()
+			local count = 0
+			for _ in results do
+				count += 1
+			end
+			return count >= 2
+		end, 10, "respostas dos clientes")
+		for player, message in results do
+			assert(message == "PASS", player.Name .. ": " .. tostring(message))
+		end
+		return
+	end
 	if botTest then
 		local collection = game:GetService("CollectionService")
 		waitUntil(function()
@@ -335,6 +401,7 @@ local ok, err = pcall(function()
 		testName == "WorstStudents:warning"
 		or testName == "WorstStudents:settings"
 		or testName == "WorstStudents:media"
+		or testName == "WorstStudents:spectate"
 	then
 		local response = Instance.new("RemoteEvent")
 		response.Name = "TestPhase2Response"
@@ -355,6 +422,9 @@ local ok, err = pcall(function()
 			from.Anchored, to.Anchored = true, true
 			teacher.Character:PivotTo(CFrame.lookAt(Vector3.new(0, 6, -65), Vector3.new(0, 6, -55)))
 			students[1].Character:PivotTo(CFrame.new(0, 6, -55))
+		end
+		if testName == "WorstStudents:spectate" then
+			students[1]:SetAttribute("Eliminado", true)
 		end
 		replicated:SetAttribute("TestPhase2Mode", testName)
 		waitUntil(function()

@@ -22,6 +22,11 @@ local participants = {}
 local taskPoints = {}
 local boardPoint = nil
 local activeMap = nil
+local entranceUntil = 0
+
+local function entering()
+	return os.clock() < entranceUntil
+end
 local connections = {}
 local active = false
 local teacher = nil
@@ -185,7 +190,7 @@ local function handleCatch(catcher, target)
 	if not allowRequest(catcher, "flagras") then
 		return
 	end
-	if catcher:GetAttribute("DeCostas") or not target:GetAttribute("FazendoTarefa") then
+	if entering() or catcher:GetAttribute("DeCostas") or not target:GetAttribute("FazendoTarefa") then
 		return
 	end
 	if not canSee(catcher, target) then
@@ -273,6 +278,7 @@ local function setupTask(part, definition)
 			not eligible(player, "Aluno")
 			or not near(player, part, 10)
 			or started[player]
+			or entering()
 			or not allowRequest(player, "tarefas")
 		then
 			return
@@ -543,6 +549,35 @@ function GameService.start(players)
 		end
 	end)
 	setScore()
+end
+
+-- Cena de entrada do professor (se o mapa tiver o ponto Entrada) e início da IA dos bots.
+function GameService.entrance()
+	local duration = Config.ENTRANCE_DURATION
+	local entry = activeMap and activeMap:FindFirstChild("Entrada", true)
+	local teacherRoot = teacher and root(teacher)
+	if duration > 0 and entry and entry:IsA("BasePart") and teacherRoot then
+		entranceUntil = os.clock() + duration
+		local final = teacherRoot.CFrame
+		local start = Vector3.new(entry.Position.X, final.Position.Y, entry.Position.Z)
+		local middle = Vector3.new(entry.Position.X, final.Position.Y, final.Position.Z + 4)
+		teacherRoot.Anchored = true
+		teacherRoot.CFrame = CFrame.lookAt(start, middle)
+		playAnimation(teacher, "Walk", true)
+		ReplicatedStorage:SetAttribute("Cutscene", "Entrada")
+		local TweenService = game:GetService("TweenService")
+		local first = TweenService:Create(teacherRoot, TweenInfo.new(duration * 0.65, Enum.EasingStyle.Linear), { CFrame = CFrame.lookAt(middle, final.Position) })
+		first:Play()
+		first.Completed:Wait()
+		local second = TweenService:Create(teacherRoot, TweenInfo.new(duration * 0.3, Enum.EasingStyle.Linear), { CFrame = final })
+		second:Play()
+		second.Completed:Wait()
+		stopAnimation(teacher, "Walk")
+		teacherRoot.Anchored = false
+		teacherRoot.CFrame = final
+		ReplicatedStorage:SetAttribute("Cutscene", nil)
+		entranceUntil = os.clock() + 0.5
+	end
 	for player in participants do
 		if isBot(player) then
 			BotService.think(player, player:GetAttribute("Role"), botApi)
@@ -574,6 +609,8 @@ end
 
 function GameService.stop()
 	active = false
+	entranceUntil = 0
+	ReplicatedStorage:SetAttribute("Cutscene", nil)
 	for player, tracks in animations do
 		for kind in tracks do
 			stopAnimation(player, kind)

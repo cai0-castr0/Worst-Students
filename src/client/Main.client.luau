@@ -133,6 +133,99 @@ local function actors()
 	return list
 end
 
+-- Barra de progresso das tarefas da turma.
+local progress = Instance.new("Frame")
+progress.Name = "Progresso"
+progress.AnchorPoint = Vector2.new(0.5, 1)
+progress.Position = UDim2.new(0.5, 0, 1, -4)
+progress.Size = UDim2.new(0.94, 0, 0, 6)
+progress.BackgroundColor3 = Color3.fromRGB(20, 27, 36)
+progress.Visible = false
+progress.Parent = panel
+local progressFill = Instance.new("Frame")
+progressFill.Name = "Preenchimento"
+progressFill.Size = UDim2.fromScale(0, 1)
+progressFill.BackgroundColor3 = Color3.fromRGB(120, 190, 110)
+progressFill.BorderSizePixel = 0
+progressFill.Parent = progress
+
+-- Cena de entrada do professor: câmera lateral enquanto ele caminha até o quadro.
+local banner = Instance.new("TextLabel")
+banner.Name = "Cena"
+banner.AnchorPoint = Vector2.new(0.5, 0)
+banner.Position = UDim2.new(0.5, 0, 0.3, 0)
+banner.Size = UDim2.fromOffset(380, 56)
+banner.BackgroundColor3 = Color3.fromRGB(28, 39, 52)
+banner.BackgroundTransparency = 0.2
+banner.TextColor3 = Color3.new(1, 1, 1)
+banner.Font = Enum.Font.GothamBold
+banner.TextScaled = true
+banner.Text = "O professor chegou!"
+banner.Visible = false
+banner.Parent = gui
+local sceneConnection = nil
+local function endScene()
+	if sceneConnection then
+		sceneConnection:Disconnect()
+		sceneConnection = nil
+	end
+	banner.Visible = false
+	Workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+end
+ReplicatedStorage:GetAttributeChangedSignal("Cutscene"):Connect(function()
+	endScene()
+	local role = player:GetAttribute("Role")
+	if ReplicatedStorage:GetAttribute("Cutscene") ~= "Entrada" or (role ~= "Aluno" and role ~= "Professor") then
+		return
+	end
+	banner.Visible = true
+	sceneConnection = RunService.RenderStepped:Connect(function()
+		for _, actor in actors() do
+			if actor.holder:GetAttribute("Role") == "Professor" then
+				local root = actor.character and actor.character:FindFirstChild("HumanoidRootPart")
+				if root then
+					local camera = Workspace.CurrentCamera
+					camera.CameraType = Enum.CameraType.Scriptable
+					local side = if root.Position.X > 0 then -1 else 1
+					local goal = CFrame.lookAt(root.Position + Vector3.new(side * 16, 5, 0), root.Position + Vector3.new(0, 2, 0))
+					camera.CFrame = camera.CFrame:Lerp(goal, 0.15)
+				end
+				break
+			end
+		end
+	end)
+end)
+
+-- Espectador: quem foi eliminado pode assistir aos outros participantes.
+local spectateButton =
+	button("Assistir", "Assistir", Vector2.new(0, 1), UDim2.new(0.03, 0, 0.95, 0), UDim2.fromOffset(130, 42))
+spectateButton.Visible = false
+local spectateIndex = 0
+local function restoreCamera()
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		Workspace.CurrentCamera.CameraSubject = humanoid
+	end
+end
+spectateButton.Activated:Connect(function()
+	local options = {}
+	for _, actor in actors() do
+		local role = actor.holder:GetAttribute("Role")
+		if actor.holder ~= player and (role == "Aluno" or role == "Professor") and not actor.holder:GetAttribute("Eliminado") then
+			table.insert(options, actor)
+		end
+	end
+	if #options == 0 then
+		restoreCamera()
+		return
+	end
+	spectateIndex = spectateIndex % #options + 1
+	local humanoid = options[spectateIndex].character and options[spectateIndex].character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		Workspace.CurrentCamera.CameraSubject = humanoid
+	end
+end)
+
 local catchButton =
 	button("Flagrar", "FLAGRAR", Vector2.new(1, 1), UDim2.new(0.92, 0, 0.95, -88), UDim2.fromOffset(130, 52))
 catchButton.Visible = false
@@ -239,6 +332,13 @@ local function update()
 	local done = ReplicatedStorage:GetAttribute("TasksDone") or 0
 	local goal = ReplicatedStorage:GetAttribute("TasksGoal") or 0
 	catchButton.Visible = state == RoundState.Playing and role == "Professor"
+	local canSpectate = state == RoundState.Playing and player:GetAttribute("Eliminado") == true
+	if spectateButton.Visible and not canSpectate then
+		restoreCamera()
+	end
+	spectateButton.Visible = canSpectate
+	progress.Visible = state == RoundState.Playing and goal > 0
+	progressFill.Size = UDim2.fromScale(math.clamp(done / math.max(goal, 1), 0, 1), 1)
 	if state == RoundState.Playing then
 		title.Text = `Aula em andamento — {timeLeft}s`
 		if player:GetAttribute("Eliminado") then

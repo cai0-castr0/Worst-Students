@@ -75,6 +75,7 @@ local function play(players): string
 		return "None"
 	end
 	GameService.start(present)
+	GameService.entrance()
 	setState(RoundState.Playing, Config.ROUND_DURATION)
 	for timeLeft = Config.ROUND_DURATION, 1, -1 do
 		ReplicatedStorage:SetAttribute(RoundState.ATTR_TIME_LEFT, timeLeft)
@@ -105,6 +106,7 @@ function RoundManager.start()
 	running = true
 	MapService.prepare()
 	RoomQueue.setup()
+	BotService.startAmbient(Config.LOBBY_NPCS)
 	Players.PlayerAdded:Connect(GameService.preparePlayer)
 	for _, player in Players:GetPlayers() do
 		GameService.preparePlayer(player)

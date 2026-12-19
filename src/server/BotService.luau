@@ -83,7 +83,7 @@ local function setupMovementAnimations(model, humanoid)
 	end
 end
 
-function BotService.create()
+local function build(label, tag, startPosition)
 	local random = Random.new()
 	local description = Instance.new("HumanoidDescription")
 	local skin = SKINS[random:NextInteger(1, #SKINS)]
@@ -103,16 +103,16 @@ function BotService.create()
 	local name = NAMES[(counter - 1) % #NAMES + 1]
 	model.Name = `Bot{counter}`
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
-	humanoid.DisplayName = `[BOT] {name}`
+	humanoid.DisplayName = `{label} {name}`
 	humanoid.WalkSpeed = Config.BOT_WALK_SPEED
 	if not folder or not folder.Parent then
 		folder = Instance.new("Folder")
 		folder.Name = "Bots"
 		folder.Parent = Workspace
 	end
-	model:PivotTo(CFrame.new(random:NextNumber(-10, 10), 6, 120))
+	model:PivotTo(CFrame.new(startPosition))
 	model.Parent = folder
-	CollectionService:AddTag(model, TAG)
+	CollectionService:AddTag(model, tag)
 	pcall(function()
 		model.HumanoidRootPart:SetNetworkOwner(nil)
 	end)
@@ -130,7 +130,14 @@ function BotService.create()
 		running = true,
 		CharacterAdded = Instance.new("BindableEvent").Event,
 	}, Bot)
-	table.insert(bots, bot)
+	return bot
+end
+
+function BotService.create()
+	local bot = build("[BOT]", TAG, Vector3.new(Random.new():NextNumber(-10, 10), 6, 120))
+	if bot then
+		table.insert(bots, bot)
+	end
 	return bot
 end
 
@@ -334,6 +341,89 @@ function BotService.think(bot, role, api)
 			warn(`[Bots] {bot.Name}: {err}`)
 		end
 	end)
+end
+
+-- Alunos do ambiente: só dão vida ao lobby. Não têm papel nem entram nas partidas.
+local TIPS = {
+	"Pise em um quadrado colorido para entrar numa sala!",
+	"O professor é sorteado entre os jogadores da sala.",
+	"Dica: o professor não vê quem está atrás dele.",
+	"Treino é a sala para jogar sozinho com bots.",
+}
+local CHATTER = {
+	"Será que hoje tem prova?",
+	"Eu não fiz o dever...",
+	"Vem, vamos jogar bolinha de papel!",
+	"O professor está de olho!",
+	"Já tocou o sinal?",
+}
+
+local function bubble(bot, text)
+	local head = bot.Model:FindFirstChild("Head")
+	if not head then
+		return
+	end
+	local old = head:FindFirstChild("Balao")
+	if old then
+		old:Destroy()
+	end
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Balao"
+	gui.Size = UDim2.fromOffset(190, 44)
+	gui.StudsOffset = Vector3.new(0, 3, 0)
+	gui.MaxDistance = 60
+	gui.Parent = head
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundColor3 = Color3.new(1, 1, 1)
+	label.TextColor3 = Color3.fromRGB(28, 39, 52)
+	label.Font = Enum.Font.GothamMedium
+	label.TextScaled = true
+	label.Text = text
+	label.Parent = gui
+	local round = Instance.new("UICorner")
+	round.Parent = label
+	task.delay(4, function()
+		gui:Destroy()
+	end)
+end
+
+local ambient = {}
+
+function BotService.startAmbient(count)
+	local random = Random.new()
+	for index = 1, count do
+		task.spawn(function()
+			local bot = build("[NPC]", "AlunoAmbiente", Vector3.new(random:NextNumber(-30, 30), 5, random:NextNumber(58, 76)))
+			if not bot then
+				return
+			end
+			table.insert(ambient, bot)
+			local lastTip = 0
+			task.spawn(function()
+				while bot.running do
+					task.wait(0.5)
+					local root = rootOf(bot)
+					for _, player in Players:GetPlayers() do
+						local other = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+						if root and other and (other.Position - root.Position).Magnitude < 9 and os.clock() - lastTip > 20 then
+							lastTip = os.clock()
+							faceTowards(bot, other.Position)
+							bubble(bot, TIPS[random:NextInteger(1, #TIPS)])
+						end
+					end
+				end
+			end)
+			task.wait(random:NextNumber(0, 3))
+			while bot.running do
+				moveTo(bot, Vector3.new(random:NextNumber(-34, 34), 3, random:NextNumber(56, 78)), 12)
+				if random:NextNumber() < 0.4 then
+					bubble(bot, CHATTER[random:NextInteger(1, #CHATTER)])
+				end
+				task.wait(random:NextNumber(2, 6))
+			end
+		end)
+	end
 end
 
 BotService.TAG = TAG

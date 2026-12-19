@@ -10,8 +10,33 @@ until replicated:GetAttribute("TestTaskReady")
 	or replicated:GetAttribute("TestHudReady")
 	or replicated:GetAttribute("TestMarathonRound")
 	or replicated:GetAttribute("TestPhase2Mode")
+	or replicated:GetAttribute("TestEntrance")
 if replicated:GetAttribute("TestLeaveUserId") == player.UserId then
 	game:GetService("StudioTestService"):LeaveTest()
+	return
+end
+if replicated:GetAttribute("TestEntrance") then
+	local response = replicated:WaitForChild("TestPhase2Response")
+	local ok, err = pcall(function()
+		local gui = player:WaitForChild("PlayerGui"):WaitForChild("WorstStudentsHUD")
+		local deadline = os.clock() + 40
+		repeat
+			task.wait(0.1)
+		until (replicated:GetAttribute("Cutscene") == "Entrada" and player:GetAttribute("Role") ~= "Espectador")
+			or os.clock() > deadline
+		task.wait(1)
+		assert(replicated:GetAttribute("Cutscene") == "Entrada", "Cena não começou")
+		assert(workspace.CurrentCamera.CameraType == Enum.CameraType.Scriptable, "Câmera da cena")
+		assert(gui.Cena.Visible, "Aviso da cena")
+		deadline = os.clock() + 10
+		repeat
+			task.wait(0.1)
+		until replicated:GetAttribute("Cutscene") == nil or os.clock() > deadline
+		task.wait(0.5)
+		assert(workspace.CurrentCamera.CameraType == Enum.CameraType.Custom, "Câmera não voltou")
+		assert(not gui.Cena.Visible, "Aviso da cena não sumiu")
+	end)
+	response:FireServer(if ok then "PASS" else tostring(err))
 	return
 end
 if replicated:GetAttribute("TestPhase2Mode") then
@@ -34,6 +59,28 @@ if replicated:GetAttribute("TestPhase2Mode") then
 				task.wait(0.1)
 			until not alert.Visible or os.clock() > deadline
 			assert(not alert.Visible, "Aviso não desapareceu")
+		elseif replicated:GetAttribute("TestPhase2Mode") == "WorstStudents:spectate" then
+			local deadline = os.clock() + 4
+			repeat
+				task.wait(0.1)
+			until gui.Assistir.Visible or os.clock() > deadline
+			assert(gui.Assistir.Visible, "Botão Assistir não apareceu")
+			local input = game:GetService("UserInputService"):CreateVirtualInput()
+			local inset = game:GetService("GuiService"):GetGuiInset()
+			local own = player.Character:FindFirstChildOfClass("Humanoid")
+			for _ = 1, 3 do
+				local position = gui.Assistir.AbsolutePosition + gui.Assistir.AbsoluteSize / 2 + inset
+				input:SendMousePosition(position)
+				task.wait(0.5)
+				input:SendMouseButton(position, Enum.UserInputType.MouseButton1, true)
+				task.wait(0.1)
+				input:SendMouseButton(position, Enum.UserInputType.MouseButton1, false)
+				task.wait(0.4)
+				if workspace.CurrentCamera.CameraSubject ~= own then
+					break
+				end
+			end
+			assert(workspace.CurrentCamera.CameraSubject ~= own, "Câmera não trocou para outro participante")
 		elseif replicated:GetAttribute("TestPhase2Mode") == "WorstStudents:media" then
 			local soundService = game:GetService("SoundService")
 			local missing = {}

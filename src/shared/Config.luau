@@ -4,6 +4,8 @@ local Config = {
 	MIN_PLAYERS = 2, -- jogadores reais para iniciar enquanto não houver bots
 	MAX_PLAYERS = 6,
 	BOTS_ENABLED = true, -- quando ligado, bots completam as vagas e basta 1 jogador real
+	ENTRANCE_DURATION = 5, -- cena de entrada do professor (0 desliga)
+	LOBBY_NPCS = 4, -- alunos do ambiente que passeiam pelo lobby
 	BOT_WALK_SPEED = 12,
 	BOT_REACTION_MIN = 0.5, -- aluno-bot para a tarefa depois de ser visto por esse tempo (sorteado)
 	BOT_REACTION_MAX = 1.6,
@@ -32,6 +34,7 @@ local Config = {
 		Board = "rbxassetid://127847836598851",
 		Task = "rbxassetid://129912530193505",
 		Caught = "rbxassetid://102620463063613",
+		Walk = "rbxassetid://507777826", -- animação padrão de caminhada R15 da Roblox
 	},
 	SOUNDS = {
 		-- Creator Store: school bell (AleksiakPolice), paper (ProSoundEffects),

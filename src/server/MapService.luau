@@ -139,6 +139,10 @@ function MapService.prepare()
 			marker(spawns, `Aluno{index}`, Vector3.new((col - 1) * 12, 4, -1.5 + row * 8))
 		end
 	end
+	if not existing:FindFirstChild("Entrada", true) then
+		local center, size = existing:GetBoundingBox()
+		marker(existing, "Entrada", Vector3.new(center.X + 7, 4, center.Z + size.Z / 2 - 2.5))
+	end
 	if not existing:FindFirstChild("Diretoria") then
 		marker(existing, "Diretoria", Vector3.new(0, 4, 34))
 	end
