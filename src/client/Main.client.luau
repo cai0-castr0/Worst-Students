@@ -326,6 +326,10 @@ local function refreshVotes()
 	if not open then
 		return
 	end
+	local optionCount = 0
+	for _ in string.gmatch(list, "[^,]+") do
+		optionCount += 1
+	end
 	for name in string.gmatch(list, "[^,]+") do
 		local count = ReplicatedStorage:GetAttribute("Votos_" .. name) or 0
 		local choice = UITheme.button(
@@ -334,7 +338,7 @@ local function refreshVotes()
 			`{Config.MAP_NAMES[name] or name} ({count})`,
 			if player:GetAttribute("Voto") == name then UITheme.Colors.Good else UITheme.Colors.Info
 		)
-		choice.Size = UDim2.new(0.31, 0, 1, 0)
+		choice.Size = UDim2.new(1 / optionCount - 0.02, 0, 1, 0)
 		choice.Activated:Connect(function()
 			ReplicatedStorage:WaitForChild("VoteMap"):FireServer(name)
 		end)

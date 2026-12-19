@@ -662,6 +662,15 @@ local botApi = {
 				end
 			end
 		end
+		-- Mapas grandes marcam pontos de patrulha extras (corredor, biblioteca, pátio...).
+		local patrol = activeMap and activeMap:FindFirstChild("Patrulha")
+		if patrol then
+			for _, point in patrol:GetChildren() do
+				if point:IsA("BasePart") then
+					table.insert(list, point.Position)
+				end
+			end
+		end
 		return list
 	end,
 }

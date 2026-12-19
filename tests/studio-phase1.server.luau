@@ -24,10 +24,12 @@ local botTest = testName == "WorstStudents:botstudents"
 	or testName == "WorstStudents:botteacher"
 	or testName == "WorstStudents:botlab"
 	or testName == "WorstStudents:botcafe"
+	or testName == "WorstStudents:botescola"
 local botTeacherTest = testName == "WorstStudents:botteacher"
 config.ALLOWED_MAPS = if testName == "WorstStudents:vote" then nil
 	elseif testName == "WorstStudents:botlab" then { "Laboratorio" }
 	elseif testName == "WorstStudents:botcafe" then { "Refeitorio" }
+	elseif testName == "WorstStudents:botescola" then { "Escola" }
 	else { "SalaDeAula" }
 config.BOTS_ENABLED = botTest
 if botTest then
@@ -184,10 +186,36 @@ local ok, err = pcall(function()
 			end
 		end
 		if not botTeacherTest then
-			local expected = ({ ["WorstStudents:botlab"] = { "Laboratorio", "TarefaMisturar" }, ["WorstStudents:botcafe"] = { "Refeitorio", "TarefaMerenda" } })[testName]
+			local expected = ({ ["WorstStudents:botlab"] = { "Laboratorio", "TarefaMisturar" }, ["WorstStudents:botcafe"] = { "Refeitorio", "TarefaMerenda" }, ["WorstStudents:botescola"] = { "Escola", "TarefaPia" } })[testName]
 			if expected then
 				assert(workspace.MapaAtivo:GetAttribute("Mapa") == expected[1], "Mapa errado")
 				assert(workspace.MapaAtivo:FindFirstChild(expected[2], true), "Tarefa exclusiva ausente")
+			end
+				if testName == "WorstStudents:botescola" then
+				-- A escola precisa ser percorrível: do spawn de aluno e do professor até cada tarefa, patrulha e diretoria.
+				local map = workspace.MapaAtivo
+				local pathfinding = game:GetService("PathfindingService")
+				local function reachable(from, to, label)
+					local path = pathfinding:CreatePath({ AgentRadius = 2, AgentHeight = 5, AgentCanJump = true })
+					path:ComputeAsync(from, to)
+					assert(path.Status == Enum.PathStatus.Success, "Sem caminho: " .. label .. " " .. tostring(to))
+				end
+				local student = map.Spawns.Aluno1.Position
+				local teacherSpawn = map.Spawns.Professor.Position
+				local count = 0
+				for _, descendant in map:GetDescendants() do
+					local target = descendant:IsA("BasePart") and descendant:GetAttribute("Tarefa")
+					if target then
+						count += 1
+						local goal = descendant.Position + Vector3.new(0, -descendant.Position.Y + 3, 0) + Vector3.new(0, 0, 4)
+						reachable(student, goal, "aluno até " .. descendant.Name)
+					end
+				end
+				assert(count >= 3, "Tarefas exclusivas da escola: " .. count)
+				for _, point in map.Patrulha:GetChildren() do
+					reachable(teacherSpawn, point.Position, "professor até " .. point.Name)
+				end
+				reachable(student, map.Diretoria.Position, "aluno até a diretoria")
 			end
 			assert(human:GetAttribute("Role") == "Professor" and students == 4, "Papéis: professor humano e 4 bots alunos")
 			waitUntil(function()

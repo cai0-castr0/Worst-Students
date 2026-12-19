@@ -31,86 +31,6 @@ local function marker(parent: Instance, name: string, position: Vector3): Part
 	return part
 end
 
-local function createFallback(): Model
-	local model = Instance.new("Model")
-	model.Name = "SalaDeAula"
-	makePart(model, "Piso", Vector3.new(48, 1, 40), Vector3.new(0, 0.5, 0), Color3.fromRGB(218, 185, 130))
-	makePart(
-		model,
-		"Frente",
-		Vector3.new(48, 14, 1),
-		Vector3.new(0, 7.5, -19.5),
-		Color3.fromRGB(249, 225, 174)
-	)
-	makePart(
-		model,
-		"Esquerda",
-		Vector3.new(1, 14, 40),
-		Vector3.new(-23.5, 7.5, 0),
-		Color3.fromRGB(243, 217, 161)
-	)
-	makePart(
-		model,
-		"Direita",
-		Vector3.new(1, 14, 40),
-		Vector3.new(23.5, 7.5, 0),
-		Color3.fromRGB(243, 217, 161)
-	)
-	makePart(model, "Fundo", Vector3.new(48, 14, 1), Vector3.new(0, 7.5, 19.5), Color3.fromRGB(249, 225, 174))
-	makePart(model, "Lousa", Vector3.new(19, 7, 0.5), Vector3.new(0, 9, -18.7), Color3.fromRGB(38, 95, 78))
-	makePart(
-		model,
-		"MesaProfessor",
-		Vector3.new(8, 3, 3),
-		Vector3.new(0, 2.5, -13),
-		Color3.fromRGB(146, 92, 56)
-	)
-	local desks = Instance.new("Folder")
-	desks.Name = "Carteiras"
-	desks.Parent = model
-	for row = 1, 3 do
-		for col = 1, 3 do
-			local x, z = (col - 2) * 12, -5 + (row - 1) * 8
-			local desk = Instance.new("Model")
-			desk.Name = `Carteira_{row}_{col}`
-			desk.Parent = desks
-			makePart(
-				desk,
-				"Tampo",
-				Vector3.new(5, 0.4, 2.8),
-				Vector3.new(x, 3.7, z),
-				Color3.fromRGB(195, 142, 83)
-			)
-			for _, dx in { -2, 2 } do
-				for _, dz in { -1, 1 } do
-					makePart(
-						desk,
-						"Pe",
-						Vector3.new(0.25, 2.6, 0.25),
-						Vector3.new(x + dx, 2.3, z + dz),
-						Color3.fromRGB(90, 111, 116)
-					)
-				end
-			end
-			makePart(
-				desk,
-				"Assento",
-				Vector3.new(2.5, 0.3, 2.1),
-				Vector3.new(x, 2.5, z + 3.3),
-				Color3.fromRGB(92, 153, 178)
-			)
-			makePart(
-				desk,
-				"Encosto",
-				Vector3.new(2.5, 2, 0.25),
-				Vector3.new(x, 3.5, z + 4.25),
-				Color3.fromRGB(92, 153, 178)
-			)
-		end
-	end
-	return model
-end
-
 local function ensureStructure(model: Model)
 	local spawns = model:FindFirstChild("Spawns") or Instance.new("Folder")
 	spawns.Name = "Spawns"
@@ -153,7 +73,7 @@ function MapService.prepare()
 		if original and original:IsA("Model") then
 			existing = original
 		else
-			existing = createFallback()
+			existing = MapFactory.buildSalaDeAula()
 		end
 		existing.Parent = maps
 	end
@@ -161,6 +81,11 @@ function MapService.prepare()
 	for _, spec in MapFactory.specs() do
 		if not maps:FindFirstChild(spec.Name) then
 			MapFactory.build(spec).Parent = maps
+		end
+	end
+	for name, build in MapFactory.custom() do
+		if not maps:FindFirstChild(name) then
+			build().Parent = maps
 		end
 	end
 	for _, child in maps:GetChildren() do

@@ -7,7 +7,7 @@ local Config = {
 	ENTRANCE_DURATION = 5, -- cena de entrada do professor (0 desliga)
 	LOBBY_NPCS = 4, -- alunos do ambiente que passeiam pelo lobby
 	ALLOWED_MAPS = nil, -- lista de nomes de mapas permitidos (nil = todos); usada em testes
-	MAP_NAMES = { SalaDeAula = "Sala de aula", Laboratorio = "Laboratório", Refeitorio = "Refeitório" },
+	MAP_NAMES = { SalaDeAula = "Sala de aula", Laboratorio = "Laboratório", Refeitorio = "Refeitório", Escola = "Escola grande" },
 	BOT_WALK_SPEED = 12,
 	BOT_REACTION_MIN = 0.5, -- aluno-bot para a tarefa depois de ser visto por esse tempo (sorteado)
 	BOT_REACTION_MAX = 1.6,

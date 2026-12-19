@@ -23,6 +23,9 @@ return {
 	Microscopio = { Name = "TarefaMicroscopio", ActionText = "Mexer no microscópio", ObjectText = "Bancada", Duration = 4, Points = 2, Minigame = { Kind = "Sequencia", Length = 3, MaxTime = 8 } },
 	RoubarMerenda = { Name = "TarefaMerenda", ActionText = "Roubar merenda", ObjectText = "Balcão", Duration = 4, Points = 2 },
 	GuerraDeComida = { Name = "TarefaGuerraDeComida", ActionText = "Começar guerra de comida", ObjectText = "Mesa", Duration = 7, Points = 3 },
+	DerrubarLivros = { Name = "TarefaLivros", ActionText = "Derrubar livros", ObjectText = "Carrinho", Duration = 5, Points = 2 },
+	EntuparPia = { Name = "TarefaPia", ActionText = "Entupir a pia", ObjectText = "Pia", Duration = 5, Points = 3, Minigame = { Kind = "Sequencia", Length = 4, MaxTime = 9 } },
+	ChutarBola = { Name = "TarefaBola", ActionText = "Chutar a bola", ObjectText = "Bola", Duration = 4, Points = 2, Minigame = { Kind = "Momento", Period = 1.3, Width = 0.14, MaxTime = 8 } },
 	Cadeira = {
 		Name = "TarefaCadeira",
 		ActionText = "Trocar cadeira do professor",

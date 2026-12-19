@@ -32,7 +32,7 @@ if replicated:GetAttribute("TestVoteUI") then
 				buttons += 1
 			end
 		end
-		assert(buttons == 3, "Botões de voto: " .. buttons)
+		assert(buttons == 4, "Botões de voto: " .. buttons)
 		local input = game:GetService("UserInputService"):CreateVirtualInput()
 		local inset = game:GetService("GuiService"):GetGuiInset()
 		for _ = 1, 6 do
