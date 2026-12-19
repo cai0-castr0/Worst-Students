@@ -491,11 +491,11 @@ function MapFactory.buildColegio()
 
 	-- Pisos
 	solid(floors, "PisoSala", Vector3.new(60, 1, 40), Vector3.new(-30, 0.5, -28), rgb(218, 185, 130), Enum.Material.WoodPlanks)
-	solid(floors, "PisoLab", Vector3.new(60, 1, 40), Vector3.new(30, 0.5, -28), rgb(190, 214, 222), smooth)
+	solid(floors, "PisoLab", Vector3.new(60, 1, 40), Vector3.new(30, 0.5, -28), rgb(160, 190, 202), smooth)
 	solid(floors, "PisoGinasio", Vector3.new(60, 1, 40), Vector3.new(-30, 0.5, 28), rgb(214, 150, 84), Enum.Material.WoodPlanks)
 	solid(floors, "PisoRefeitorio", Vector3.new(60, 1, 40), Vector3.new(30, 0.5, 28), rgb(240, 214, 160), smooth)
 	solid(floors, "PisoCorredor", Vector3.new(120, 1, 16), Vector3.new(0, 0.5, 0), rgb(222, 222, 214), smooth)
-	solid(model, "PisoDiretoria", Vector3.new(24, 1, 24), Vector3.new(72, 0.5, 0), rgb(120, 70, 86), Enum.Material.Fabric)
+	solid(model, "PisoDiretoria", Vector3.new(24, 1, 24), Vector3.new(72, 0.5, 0), rgb(160, 108, 122), Enum.Material.Fabric)
 	-- Faixa colorida no corredor e linhas da quadra
 	solid(floors, "FaixaCorredor", Vector3.new(120, 0.1, 2), Vector3.new(0, 1.05, 0), rgb(92, 153, 178), smooth).CanCollide = false
 	local lineColor = rgb(250, 250, 245)
@@ -669,7 +669,16 @@ function MapFactory.buildColegio()
 	stagePoint(exclusives, "Mesa_GuerraDeComida", Vector3.new(8, 3, 3), Vector3.new(30, 2.5, 36), rgb(230, 150, 70), "GuerraDeComida", 4, smooth)
 	stagePoint(exclusives, "Bebedouro_TrocarSuco", Vector3.new(3, 4, 5), Vector3.new(55, 3, 14), rgb(90, 170, 220), "TrocarSuco", 4, smooth)
 	for _, x in { 20, 40 } do
-		hideSpot(solid(tables, "Pilar", Vector3.new(3, 13, 3), Vector3.new(x, 7.5, 24), rgb(235, 220, 190), smooth), "Esconder-se atrás do pilar")
+		local pillar = solid(tables, "Pilar", Vector3.new(13, 3, 3), Vector3.new(x, 7.5, 24), rgb(235, 220, 190), smooth)
+		pillar.Shape = Enum.PartType.Cylinder
+		pillar.Orientation = Vector3.new(0, 0, 90)
+		hideSpot(pillar, "Esconder-se atrás do pilar")
+		for _, band in { 2.5, 12 } do
+			local ring = solid(tables, "FaixaPilar", Vector3.new(1, 3.4, 3.4), Vector3.new(x, band, 24), rgb(210, 90, 110), smooth)
+			ring.Shape = Enum.PartType.Cylinder
+			ring.Orientation = Vector3.new(0, 0, 90)
+			ring.CanCollide = false
+		end
 	end
 	solid(decor, "Fruteira", Vector3.new(4, 0.4, 4), Vector3.new(36, 4, 45.5), rgb(210, 160, 60), Enum.Material.Wood)
 
@@ -700,9 +709,9 @@ function MapFactory.buildColegio()
 
 	-- ===== Pontos de partida por fase, entrada e castigo =====
 	local spawnSets = {
-		[1] = { Professor = { -30, -42 }, Alunos = { { -47, -27 }, { -13, -27 }, { -30, -30 }, { -30, -20 }, { -47, -18 }, { -13, -18 } } },
-		[2] = { Professor = { -30, 42 }, Alunos = { { -48, 16 }, { -12, 16 }, { -48, 38 }, { -12, 30 }, { -22, 16 }, { -38, 38 } } },
-		[3] = { Professor = { 30, -42 }, Alunos = { { 14, -40 }, { 46, -40 }, { 10, -18 }, { 50, -18 }, { 22, -14 }, { 38, -14 } } },
+		[1] = { Professor = { -30, -39 }, Alunos = { { -47, -27 }, { -13, -27 }, { -30, -30 }, { -30, -20 }, { -47, -18 }, { -13, -18 } } },
+		[2] = { Professor = { -30, 39 }, Alunos = { { -48, 16 }, { -12, 16 }, { -48, 38 }, { -12, 30 }, { -22, 16 }, { -38, 38 } } },
+		[3] = { Professor = { 30, -39 }, Alunos = { { 14, -40 }, { 46, -40 }, { 10, -18 }, { 50, -18 }, { 22, -14 }, { 38, -14 } } },
 		[4] = { Professor = { 54, 28 }, Alunos = { { 26, 22 }, { 34, 22 }, { 26, 31 }, { 34, 31 }, { 30, 18 }, { 30, 42 } } },
 	}
 	for stageNumber, set in spawnSets do
@@ -727,6 +736,149 @@ function MapFactory.buildColegio()
 			point:SetAttribute("Fase", stageNumber)
 		end
 	end
+
+
+	-- ===== Acabamento visual por sala (rodapé colorido, relógio, cartazes, plantas, comida, frascos) =====
+	local function trim(x1, z1, x2, z2, color)
+		local halfX, halfZ = (x2 - x1) / 2, (z2 - z1) / 2
+		local cx, cz = (x1 + x2) / 2, (z1 + z2) / 2
+		for _, side in {
+			{ Vector3.new(halfX * 2 - 1, 1.4, 0.25), Vector3.new(cx, 2, z1 + 0.62) },
+			{ Vector3.new(halfX * 2 - 1, 1.4, 0.25), Vector3.new(cx, 2, z2 - 0.62) },
+			{ Vector3.new(0.25, 1.4, halfZ * 2 - 1), Vector3.new(x1 + 0.62, 2, cz) },
+			{ Vector3.new(0.25, 1.4, halfZ * 2 - 1), Vector3.new(x2 - 0.62, 2, cz) },
+		} do
+			solid(decor, "Rodape", side[1], side[2], color, smooth).CanCollide = false
+		end
+	end
+	trim(-60, -48, 0, -8, rgb(220, 160, 60))
+	trim(-60, 8, 0, 48, rgb(230, 110, 50))
+	trim(0, -48, 60, -8, rgb(60, 170, 130))
+	trim(0, 8, 60, 48, rgb(210, 90, 110))
+	local function clock(x, y, z, face)
+		local dial = solid(decor, "Relogio", Vector3.new(0.3, 3.4, 3.4), Vector3.new(x, y, z), rgb(250, 250, 245), smooth)
+		dial.Shape = Enum.PartType.Cylinder
+		dial.Orientation = Vector3.new(0, 90, 0)
+		dial.CanCollide = false
+		local depth = if face == 0 then 0.25 else -0.25 -- face 0: parede norte (relógio olha para +Z)
+		solid(decor, "PonteiroHora", Vector3.new(0.15, 1, 0.1), Vector3.new(x, y + 0.5, z + depth), rgb(30, 30, 40), smooth).CanCollide = false
+		solid(decor, "PonteiroMinuto", Vector3.new(1.3, 0.15, 0.1), Vector3.new(x + 0.6, y, z + depth), rgb(30, 30, 40), smooth).CanCollide = false
+	end
+	local function poster(x, y, z, width, height, text, color, face)
+		local board = solid(decor, "Cartaz", Vector3.new(width, height, 0.2), Vector3.new(x, y, z), color, smooth)
+		board.CanCollide = false
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = face
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 40
+		gui.Parent = board
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.TextColor3 = rgb(40, 40, 60)
+		label.Font = Enum.Font.Cartoon
+		label.TextScaled = true
+		label.Text = text
+		label.Parent = gui
+		return board
+	end
+	local function plant(x, z)
+		local pot = solid(decor, "Vaso", Vector3.new(2.4, 2.4, 2.4), Vector3.new(x, 2.2, z), rgb(190, 100, 70), Enum.Material.Concrete)
+		local leaves = solid(decor, "Planta", Vector3.new(4, 4, 4), Vector3.new(x, 5, z), rgb(70, 150, 80), Enum.Material.Grass)
+		leaves.Shape = Enum.PartType.Ball
+		pot.CanCollide = true
+	end
+	-- Sala de aula
+	clock(-30, 14.2, -47.2, 0)
+	poster(-59.3, 9, -20, 6, 5, "MAPA", rgb(235, 220, 160), Enum.NormalId.Right)
+	poster(-52, 9, -47.2, 5, 6, "REGRAS: SILÊNCIO!", rgb(250, 240, 200), Enum.NormalId.Back)
+	plant(-57, -10)
+	plant(-3, -46)
+	for index, color in { rgb(200, 70, 70), rgb(70, 130, 200), rgb(90, 180, 90) } do
+		solid(decor, "LivroEstante", Vector3.new(1, 1.6, 0.6), Vector3.new(-57 + index * 1.1, 8.2, -44), color, smooth)
+	end
+	-- Ginásio
+	for index, x in { -52, -40, -20, -8 } do
+		local banner = solid(decor, "Faixa", Vector3.new(4, 7, 0.2), Vector3.new(x, 10, 47.2), Color3.fromHSV(index / 5, 0.6, 0.95), Enum.Material.Fabric)
+		banner.CanCollide = false
+	end
+	solid(decor, "BancoReserva", Vector3.new(10, 1, 2.4), Vector3.new(-30, 2, 44), rgb(180, 130, 80), Enum.Material.Wood)
+	for index = 1, 3 do
+		local extra = solid(decor, "BolaReserva", Vector3.new(2, 2, 2), Vector3.new(-33 + index * 3, 3.5, 44), rgb(220, 110, 40), smooth)
+		extra.Shape = Enum.PartType.Ball
+		extra.CanCollide = false
+	end
+	clock(-30, 14.2, 47.2, 180)
+	plant(-57, 45)
+	-- Laboratório
+	clock(55, 12.5, -47.2, 0)
+	poster(14, 8, -8.6, 8, 4, "CUIDADO: PRODUTOS QUÍMICOS", rgb(250, 220, 60), Enum.NormalId.Front)
+	for _, spec in { { 3, -22 }, { 57, -22 } } do
+		for level = 1, 3 do
+			for bottle = 1, 4 do
+				local flask = solid(decor, "Garrafa", Vector3.new(1, 1.8, 1), Vector3.new(spec[1] + (if spec[1] < 30 then 1.4 else -1.4), 2.4 + level * 2.2, spec[2] - 5 + bottle * 2.2), Color3.fromHSV((level * 4 + bottle) / 14, 0.65, 1), Enum.Material.Neon)
+				flask.Shape = Enum.PartType.Cylinder
+				flask.Orientation = Vector3.new(0, 0, 90)
+				flask.CanCollide = false
+			end
+		end
+	end
+	for index = 0, 5 do
+		solid(decor, "FaixaPerigo", Vector3.new(1.6, 0.08, 6), Vector3.new(21 + index * 3.6, 1.06, -18), if index % 2 == 0 then rgb(250, 210, 40) else rgb(30, 30, 30), smooth).CanCollide = false
+	end
+	-- Detalhes das estações de tarefa
+	for index, color in { rgb(120, 255, 160), rgb(255, 90, 90), rgb(120, 190, 255) } do
+		local flask = solid(decor, "FrascoGrande", Vector3.new(2.6, 1.6, 1.6), Vector3.new(27 + index * 3, 5.4, -18), color, Enum.Material.Neon)
+		flask.Shape = Enum.PartType.Cylinder
+		flask.Orientation = Vector3.new(0, 0, 90)
+		flask.CanCollide = false
+	end
+	for index, color in { rgb(230, 70, 60), rgb(250, 200, 60), rgb(110, 190, 90), rgb(250, 160, 80) } do
+		local food = solid(decor, "ComidaGuerra", Vector3.new(1.6, 1.6, 1.6), Vector3.new(26.8 + index * 1.7, 4.8, 36), color, smooth)
+		food.Shape = Enum.PartType.Ball
+		food.CanCollide = false
+	end
+	solid(decor, "TampoBalcao", Vector3.new(17, 0.5, 4), Vector3.new(24, 5.2, 45.5), rgb(200, 200, 210), smooth).CanCollide = false
+	local glassGuard = solid(decor, "VidroBalcao", Vector3.new(17, 2, 0.2), Vector3.new(24, 6.5, 44), rgb(180, 220, 240), Enum.Material.Glass)
+	glassGuard.Transparency = 0.5
+	glassGuard.CanCollide = false
+	-- Refeitório
+	clock(30, 12.5, 8.7, 0)
+	for _, x in { 12, 44 } do
+		for _, z in { 18, 28, 38 } do
+			solid(decor, "Bandeja", Vector3.new(2.4, 0.15, 1.6), Vector3.new(x - 2, 4, z), rgb(90, 100, 120), smooth).CanCollide = false
+			local food = solid(decor, "Comida", Vector3.new(1, 1, 1), Vector3.new(x - 2, 4.5, z), Color3.fromHSV(((x + z) % 7) / 7, 0.7, 0.95), smooth)
+			food.Shape = Enum.PartType.Ball
+			food.CanCollide = false
+			solid(decor, "Copo", Vector3.new(0.7, 1.1, 0.7), Vector3.new(x + 2, 4.3, z), rgb(120, 190, 240), Enum.Material.Glass).CanCollide = false
+		end
+	end
+	plant(57, 45)
+	plant(3, 45)
+	poster(10, 8, 8.6, 8, 4, "HOJE: SOPA DO DIA", rgb(255, 230, 190), Enum.NormalId.Back)
+	-- Corredor
+	for _, x in { -48, -16, 16, 48 } do
+		poster(x, 9, -7.35, 6, 4, "AVISOS", rgb(245, 240, 210), Enum.NormalId.Back)
+		local lamp = solid(decor, "Lampada", Vector3.new(6, 0.4, 1.2), Vector3.new(x, 15.2, 0), rgb(255, 250, 225), Enum.Material.Neon)
+		lamp.CanCollide = false
+	end
+	clock(0, 11.5, -7.35, 0)
+	plant(-57, 4)
+	plant(57, -6.5)
+	solid(decor, "VitrineTrofeus", Vector3.new(6, 6, 1.4), Vector3.new(6, 4.5, 6.9), rgb(120, 170, 200), Enum.Material.Glass).Transparency = 0.35
+	-- Diretoria: castigo, diploma e mesa do diretor
+	trim(60, -12, 84, 12, rgb(110, 50, 70))
+	for index = 1, 4 do
+		solid(decor, "CadeiraCastigo", Vector3.new(2, 0.4, 2), Vector3.new(66 + index * 3.6, 2.6, 10), rgb(160, 60, 60), smooth)
+		solid(decor, "EncostoCastigo", Vector3.new(2, 2.4, 0.3), Vector3.new(66 + index * 3.6, 3.8, 10.9), rgb(160, 60, 60), smooth)
+		solid(decor, "PeCastigo", Vector3.new(0.4, 1.4, 0.4), Vector3.new(66 + index * 3.6, 1.7, 10), rgb(70, 40, 40), smooth)
+	end
+	poster(72, 9, -11.4, 9, 4, "FICA DE CASTIGO!", rgb(250, 235, 200), Enum.NormalId.Back)
+	poster(83.4, 8, 0, 6, 4.5, "DIPLOMA DO DIRETOR", rgb(245, 225, 160), Enum.NormalId.Left)
+	solid(decor, "BandeiraMastro", Vector3.new(0.3, 8, 0.3), Vector3.new(82, 5, -9), rgb(190, 190, 195), Enum.Material.Metal)
+	solid(decor, "Bandeira", Vector3.new(3, 2, 0.1), Vector3.new(80.4, 8.2, -9), rgb(60, 130, 200), Enum.Material.Fabric).CanCollide = false
+	local trophy = solid(decor, "Trofeu", Vector3.new(1.2, 2, 1.2), Vector3.new(6, 4.2, 6.9), rgb(255, 205, 60), Enum.Material.Metal)
+	trophy.CanCollide = false
 
 	-- Fases: nome, meta de pontos e dica mostrada na tela.
 	local stages = folder(model, "Folder", "Fases")

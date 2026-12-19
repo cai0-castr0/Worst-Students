@@ -75,6 +75,8 @@ local function styleLighting()
 	Lighting.ClockTime = 14
 	Lighting.Brightness = 2.6
 	Lighting.ExposureCompensation = 0
+	Lighting.Ambient = Color3.fromRGB(128, 128, 136)
+	Lighting.OutdoorAmbient = Color3.fromRGB(150, 150, 158)
 	Lighting.EnvironmentDiffuseScale = 0.6
 	Lighting.EnvironmentSpecularScale = 0.4
 	local function effect(className, properties)
@@ -87,7 +89,7 @@ local function styleLighting()
 	effect("ColorCorrectionEffect", { Contrast = 0.08, Saturation = 0.18, TintColor = Color3.fromRGB(255, 248, 238) })
 	effect("BloomEffect", { Intensity = 0.1, Size = 20, Threshold = 2.2 })
 	effect("SunRaysEffect", { Intensity = 0.06, Spread = 0.6 })
-	effect("Atmosphere", { Density = 0.2, Offset = 0.2, Haze = 0.4, Color = Color3.fromRGB(205, 220, 240) })
+	effect("Atmosphere", { Density = 0.12, Offset = 0.2, Haze = 0.2, Color = Color3.fromRGB(205, 220, 240) })
 end
 
 function MapService.prepare()
