@@ -2,9 +2,9 @@
 
 ## Fluxo de branches
 
-- Use a branch `dev` para o trabalho deste projeto.
-- Não crie outras branches. Se a branch atual não for `dev`, verifique se há alterações locais e preserve-as ao mudar para `dev`.
-- Envie os commits de desenvolvimento para `origin/dev`.
-- A branch `main` é protegida: para levar alterações de `dev` para `main`, abra ou atualize uma pull request de `dev` para `main` e siga as regras de revisão e verificações do repositório. Não tente contornar a proteção.
-- Antes de um merge ou de publicar uma versão, confirme que a revisão e os testes necessários foram concluídos e obtenha a autorização apropriada.
+- Por decisão do dono do projeto (dezembro de 2026), a branch `dev` foi encerrada: o trabalho é feito e enviado direto para a `main` (`origin/main`).
+- Não crie outras branches. Se estiver em outra, verifique se há alterações locais e preserve-as ao mudar para `main`.
+- Antes de cada push, rode os testes relevantes (`node tests/run-studio-tests.cjs <cenários>`) e confirme que passaram.
+- Não use force push nem reescreva o histórico da `main`. Se o GitHub passar a exigir pull request ou revisão na `main`, siga a regra; não tente contornar a proteção.
+- Antes de publicar uma versão do jogo, obtenha a autorização apropriada.
 - Não descarte, sobrescreva ou inclua alterações existentes do usuário em commits sem verificar seu conteúdo e a intenção dele.

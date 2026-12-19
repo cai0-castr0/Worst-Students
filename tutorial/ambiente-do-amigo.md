@@ -21,18 +21,17 @@ Instale e entre com a sua conta Roblox:
 4. [Rokit](https://github.com/rojo-rbx/rokit) (instala o Rojo na versão certa).
 5. [Claude Code](https://code.claude.com/docs/en/setup) (opcional, mas é quem usa o MCP; os testes automáticos não precisam dele, só do `mcp.bat` do Studio).
 
-## 1. Clone e use a branch `dev`
+## 1. Clone e use a branch `main`
 
-Todo o trabalho está na branch `dev`. `main` é protegida: não faça push nela.
+A branch `dev` foi encerrada: todo o trabalho está na `main`. Antes de cada push rode os testes relevantes e nunca use force push.
 
 ```powershell
 git clone https://github.com/cai0-castr0/Worst-Students.git
 cd Worst-Students
-git switch dev
 git pull
 ```
 
-Não crie outras branches (regra do `AGENTS.md`). Confirme com `git status`: deve estar em `dev` e limpo.
+Não crie outras branches (regra do `AGENTS.md`). Confirme com `git status`: deve estar em `main` e limpo.
 
 ## 2. Instale as ferramentas do projeto
 
@@ -134,15 +133,15 @@ Dicas de uso:
 
 ## 8. Fluxo de trabalho com Git
 
-- Trabalhe e faça commit só na `dev`. Antes de começar: `git pull`.
-- Envie com `git push origin dev`.
-- Para levar para `main`, abra uma **pull request de `dev` para `main`** e siga a revisão. Não tente contornar a proteção.
+- Trabalhe e faça commit na `main`. Antes de começar: `git pull`.
+- Rode os testes relevantes e envie com `git push origin main`. Nunca use force push.
+- Se o GitHub passar a exigir pull request ou revisão na `main`, siga a regra; não tente contornar.
 - Se mexer no mapa do place (SalaDeAula, lobby), salve o place e atualize `backups/Place1.rbxl` num commit **combinado** com o Gabriel, para dois não sobrescreverem o arquivo do outro (é binário e não dá para fazer merge).
 - Não commite chaves, `.env` nem credenciais.
 
 ## 9. Checklist: ambiente equivalente
 
-- [ ] `git status` mostra a branch `dev`, limpa, atualizada com `origin/dev`.
+- [ ] `git status` mostra a branch `main`, limpa, atualizada com `origin/main`.
 - [ ] `rojo --version` mostra 7.4.4.
 - [ ] Place aberto a partir de `backups/Place1.rbxl` e `ServerStorage.Maps.SalaDeAula` presente.
 - [ ] Rojo conectado; `Client.Minigame` e `Server.MapFactory` aparecem no Explorer.
