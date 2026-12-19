@@ -317,6 +317,9 @@ local function studentBrain(bot, api)
 		if root and distance and distance < 12 and facing and facing > 0.3 then
 			local away = flat(root.Position - api.teacherPosition())
 			if away.Magnitude > 0.1 then
+				if distance < 8 then
+					api.useAbility(bot, "Corrida")
+				end
 				moveTo(bot, root.Position + away.Unit * 14, 4, 4)
 			end
 		end

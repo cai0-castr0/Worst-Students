@@ -625,6 +625,27 @@ function effects.ChamarAtencao(player, definition, from)
 	return true
 end
 
+function effects.Corrida(player, definition, from)
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return false
+	end
+	local original = humanoid.WalkSpeed
+	local boosted = original * definition.Boost
+	humanoid.WalkSpeed = boosted
+	player:SetAttribute("Correndo", true)
+	noise = { position = from.Position, at = os.clock() }
+	task.delay(definition.Duration, function()
+		if humanoid.Parent and humanoid.WalkSpeed == boosted then
+			humanoid.WalkSpeed = original
+		end
+		if connected(player) then
+			player:SetAttribute("Correndo", false)
+		end
+	end)
+	return true
+end
+
 function effects.Distracao(player, definition, from)
 	local marker = Instance.new("Part")
 	marker.Name = "Distracao"

@@ -691,6 +691,17 @@ local ok, err = pcall(function()
 		waitUntil(function()
 			return student:GetAttribute("Atencao") == false
 		end, 6, "fim do efeito de atenção")
+		local humanoid = student.Character:WaitForChild("Humanoid")
+		local normal = humanoid.WalkSpeed
+		assert(not service.useAbility(teacher, "Corrida"), "Professor usou a corrida")
+		assert(service.useAbility(student, "Corrida"), "Corrida falhou")
+		assert(humanoid.WalkSpeed > normal * 1.4, "Corrida não aumentou a velocidade")
+		assert(student:GetAttribute("Correndo") == true, "Atributo Correndo ausente")
+		assert(not service.useAbility(student, "Corrida"), "Corrida ignorou a recarga")
+		waitUntil(function()
+			return student:GetAttribute("Correndo") == false
+		end, 8, "fim da corrida")
+		assert(math.abs(humanoid.WalkSpeed - normal) < 0.1, "Velocidade não voltou")
 		teacherRoot.Anchored, studentRoot.Anchored = true, true
 		teacher.Character:PivotTo(CFrame.lookAt(Vector3.new(0, 6, -65), Vector3.new(0, 6, -55)))
 		student.Character:PivotTo(CFrame.new(0, 6, -55))

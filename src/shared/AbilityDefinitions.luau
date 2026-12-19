@@ -21,11 +21,18 @@ local AbilityDefinitions = {
 			Duration = 2.5, -- segundos em que o professor perto do barulho não consegue flagrar
 			Radius = 25,
 		},
+		Corrida = {
+			Name = "Correr",
+			Role = "Aluno",
+			Cooldown = 25,
+			Duration = 4, -- segundos de velocidade extra; o professor ouve a correria
+			Boost = 1.5,
+		},
 	},
 	-- Ordem das habilidades por papel: a posição é o botão/tecla (1 = Q ou X, 2 = R ou Y).
 	Order = {
 		Professor = { "VirarRapido", "ChamarAtencao" },
-		Aluno = { "Distracao" },
+		Aluno = { "Distracao", "Corrida" },
 	},
 }
 
