@@ -6,6 +6,8 @@ local Config = {
 	BOTS_ENABLED = true, -- quando ligado, bots completam as vagas e basta 1 jogador real
 	ENTRANCE_DURATION = 5, -- cena de entrada do professor (0 desliga)
 	LOBBY_NPCS = 4, -- alunos do ambiente que passeiam pelo lobby
+	ALLOWED_MAPS = nil, -- lista de nomes de mapas permitidos (nil = todos); usada em testes
+	MAP_NAMES = { SalaDeAula = "Sala de aula", Laboratorio = "Laboratório", Refeitorio = "Refeitório" },
 	BOT_WALK_SPEED = 12,
 	BOT_REACTION_MIN = 0.5, -- aluno-bot para a tarefa depois de ser visto por esse tempo (sorteado)
 	BOT_REACTION_MAX = 1.6,
@@ -22,7 +24,7 @@ local Config = {
 		{ Name = "Sala de 6", Size = 6, Solo = false, Color = Color3.fromRGB(180, 110, 200) },
 	},
 	ROUND_DURATION = 180, -- segundos
-	LOBBY_DURATION = 5, -- segundos de contagem depois que a sala fica pronta
+	LOBBY_DURATION = 10, -- segundos de contagem (e votação do mapa) depois que a sala fica pronta
 	ENDING_DURATION = 8, -- segundos mostrando o resultado
 	MAX_STRIKES = 3, -- vezes que um aluno pode ser pego antes de ir pra diretoria
 	TASK_GOAL = 6, -- bolinhas de papel necessárias para os alunos vencerem

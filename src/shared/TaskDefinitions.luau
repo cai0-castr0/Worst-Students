@@ -17,6 +17,11 @@ return {
 		Duration = 6,
 		Points = 2,
 	},
+	-- Tarefas exclusivas de mapas (pontos em PontosExclusivos com o atributo Tarefa).
+	Misturar = { Name = "TarefaMisturar", ActionText = "Misturar poção", ObjectText = "Bancada", Duration = 5, Points = 2 },
+	Microscopio = { Name = "TarefaMicroscopio", ActionText = "Mexer no microscópio", ObjectText = "Bancada", Duration = 4, Points = 2 },
+	RoubarMerenda = { Name = "TarefaMerenda", ActionText = "Roubar merenda", ObjectText = "Balcão", Duration = 4, Points = 2 },
+	GuerraDeComida = { Name = "TarefaGuerraDeComida", ActionText = "Começar guerra de comida", ObjectText = "Mesa", Duration = 7, Points = 3 },
 	Cadeira = {
 		Name = "TarefaCadeira",
 		ActionText = "Trocar cadeira do professor",

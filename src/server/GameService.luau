@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local TaskDefinitions = require(ReplicatedStorage.Shared.TaskDefinitions)
+local AbilityDefinitions = require(ReplicatedStorage.Shared.AbilityDefinitions)
 local MapService = require(script.Parent.MapService)
 local BotService = require(script.Parent.BotService)
 local CollectionService = game:GetService("CollectionService")
@@ -15,10 +16,30 @@ local GameService = {}
 local feedback = Instance.new("RemoteEvent")
 feedback.Name = "GameFeedback"
 feedback.Parent = ReplicatedStorage
+local abilityRequest = Instance.new("RemoteEvent")
+abilityRequest.Name = "UseAbility"
+abilityRequest.Parent = ReplicatedStorage
+-- Teclado e controle: Q/X e R/Y (cada InputAction com um binding por dispositivo).
+local abilityContext = Instance.new("InputContext")
+abilityContext.Name = "Habilidades"
+abilityContext.Parent = ReplicatedStorage
+for slot, keys in { { Enum.KeyCode.Q, Enum.KeyCode.ButtonX }, { Enum.KeyCode.R, Enum.KeyCode.ButtonY } } do
+	local action = Instance.new("InputAction")
+	action.Name = "Habilidade" .. slot
+	action.Type = Enum.InputActionType.Bool
+	action.Parent = abilityContext
+	for _, key in keys do
+		local binding = Instance.new("InputBinding")
+		binding.KeyCode = key
+		binding.Parent = action
+	end
+end
 local catchRequest = Instance.new("RemoteEvent")
 catchRequest.Name = "RequestCatch"
 catchRequest.Parent = ReplicatedStorage
 local participants = {}
+local attentionUntil = {}
+local abilityReady = {}
 local taskPoints = {}
 local boardPoint = nil
 local activeMap = nil
@@ -146,6 +167,11 @@ local function resetPlayer(player)
 	player:SetAttribute("FazendoTarefa", false)
 	player:SetAttribute("DeCostas", false)
 	player:SetAttribute("Eliminado", false)
+	player:SetAttribute("Atencao", false)
+	player:SetAttribute("Distraido", false)
+	for id in AbilityDefinitions.Defs do
+		player:SetAttribute("Cd_" .. id, nil)
+	end
 	player.Team = nil
 	player.Neutral = true
 end
@@ -190,7 +216,7 @@ local function handleCatch(catcher, target)
 	if not allowRequest(catcher, "flagras") then
 		return
 	end
-	if entering() or catcher:GetAttribute("DeCostas") or not target:GetAttribute("FazendoTarefa") then
+	if entering() or catcher:GetAttribute("Distraido") or catcher:GetAttribute("DeCostas") or not target:GetAttribute("FazendoTarefa") then
 		return
 	end
 	if not canSee(catcher, target) then
@@ -279,6 +305,7 @@ local function setupTask(part, definition)
 			or not near(player, part, 10)
 			or started[player]
 			or entering()
+			or (attentionUntil[player] or 0) > os.clock()
 			or not allowRequest(player, "tarefas")
 		then
 			return
@@ -378,6 +405,116 @@ local function setupBoard(map)
 	boardPoint = { part = board, begin = begin, stop = stop }
 end
 
+-- Habilidades (3.3): validação de papel, estado, frequência e recarga; efeitos por habilidade.
+local effects = {}
+
+function effects.VirarRapido(player, _, from)
+	if boardPoint then
+		boardPoint.stop(player)
+	end
+	local away = if boardPoint then from.Position - boardPoint.part.Position else -from.CFrame.LookVector
+	away = Vector3.new(away.X, 0, away.Z)
+	if away.Magnitude < 0.1 then
+		away = -from.CFrame.LookVector
+	end
+	from.CFrame = CFrame.lookAt(from.Position, from.Position + away.Unit)
+	return true
+end
+
+function effects.ChamarAtencao(player, definition, from)
+	for student in participants do
+		if eligible(student, "Aluno") and near(student, from, definition.Radius) then
+			for _, point in taskPoints do
+				point.cancel(student)
+			end
+			student:SetAttribute("FazendoTarefa", false)
+			attentionUntil[student] = os.clock() + definition.Duration
+			student:SetAttribute("Atencao", true)
+			notify(student, "Bell")
+			task.delay(definition.Duration, function()
+				if (attentionUntil[student] or 0) <= os.clock() + 0.05 and connected(student) then
+					student:SetAttribute("Atencao", false)
+				end
+			end)
+		end
+	end
+	return true
+end
+
+function effects.Distracao(player, definition, from)
+	local marker = Instance.new("Part")
+	marker.Name = "Distracao"
+	marker.Shape = Enum.PartType.Ball
+	marker.Size = Vector3.new(3, 3, 3)
+	marker.Position = from.Position + from.CFrame.LookVector * 4 - Vector3.new(0, 1.5, 0)
+	marker.Anchored, marker.CanCollide, marker.CanQuery = true, false, false
+	marker.Material = Enum.Material.Neon
+	marker.Color = Color3.fromRGB(255, 170, 60)
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(120, 34)
+	gui.StudsOffset = Vector3.new(0, 3, 0)
+	gui.Parent = marker
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundColor3 = Color3.fromRGB(205, 64, 48)
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.Text = "BARULHO!"
+	label.Parent = gui
+	marker.Parent = activeMap or workspace
+	game:GetService("Debris"):AddItem(marker, definition.Duration + 1.5)
+	for _, listener in Players:GetPlayers() do
+		if near(listener, marker, 40) then
+			feedback:FireClient(listener, "Paper")
+		end
+	end
+	if teacher and eligible(teacher, "Professor") and near(teacher, marker, definition.Radius) then
+		local token = os.clock()
+		teacher:SetAttribute("Distraido", true)
+		teacher:SetAttribute("DistraidoAte", token + definition.Duration)
+		task.delay(definition.Duration, function()
+			if connected(teacher) and teacher:GetAttribute("DistraidoAte") == token + definition.Duration then
+				teacher:SetAttribute("Distraido", false)
+			end
+		end)
+	end
+	return true
+end
+
+local function useAbility(player, id): boolean
+	local definition = type(id) == "string" and AbilityDefinitions.Defs[id]
+	if not definition or not eligible(player, definition.Role) or entering() then
+		return false
+	end
+	if not allowRequest(player, "habilidade") then
+		return false
+	end
+	abilityReady[player] = abilityReady[player] or {}
+	if (abilityReady[player][id] or 0) > os.clock() then
+		return false
+	end
+	local from = root(player)
+	if not from or not effects[id](player, definition, from) then
+		return false
+	end
+	abilityReady[player][id] = os.clock() + definition.Cooldown
+	player:SetAttribute("Cd_" .. id, workspace:GetServerTimeNow() + definition.Cooldown)
+	return true
+end
+
+GameService.useAbility = useAbility
+abilityRequest.OnServerEvent:Connect(function(player, slot)
+	if typeof(slot) ~= "number" then
+		return
+	end
+	local list = AbilityDefinitions.Order[player:GetAttribute("Role")]
+	local id = list and list[math.floor(slot)]
+	if id then
+		useAbility(player, id)
+	end
+end)
+
 -- Interface usada pelos bots; todas as ações passam pelas mesmas validações dos jogadores.
 local botApi = {
 	active = function()
@@ -392,6 +529,7 @@ local botApi = {
 	end,
 	tryCatch = handleCatch,
 	canSee = canSee,
+	useAbility = useAbility,
 	occupied = function(point)
 		for _, session in started do
 			if session.part == point.part then
@@ -404,6 +542,7 @@ local botApi = {
 		return teacher ~= nil
 			and eligible(teacher, "Professor")
 			and not teacher:GetAttribute("DeCostas")
+			and not teacher:GetAttribute("Distraido")
 			and canSee(teacher, student)
 	end,
 	students = function()
@@ -429,16 +568,18 @@ local botApi = {
 	end,
 }
 
-function GameService.start(players)
+function GameService.start(players, mapName)
 	participants = {}
 	started = {}
 	requests = {}
 	animations = {}
 	taskPoints = {}
 	boardPoint = nil
+	attentionUntil = {}
+	abilityReady = {}
 	score, catches = 0, 0
 	active = true
-	local map = MapService.load()
+	local map = MapService.load(mapName)
 	activeMap = map
 	local candidates = players
 	if Config.TEACHER_PREFERENCE then
@@ -513,6 +654,15 @@ function GameService.start(players)
 		and (if teacherDesk:IsA("BasePart") then teacherDesk else teacherDesk:FindFirstChild("Tampo", true))
 	if teacherTop and teacherTop:IsA("BasePart") then
 		setupTask(teacherTop, TaskDefinitions.Cadeira)
+	end
+	local extras = map:FindFirstChild("PontosExclusivos", true)
+	if extras then
+		for _, point in extras:GetChildren() do
+			local definition = point:IsA("BasePart") and TaskDefinitions[point:GetAttribute("Tarefa")]
+			if definition then
+				setupTask(point, definition)
+			end
+		end
 	end
 	setupBoard(map)
 	local board = map:FindFirstChild("Lousa", true)

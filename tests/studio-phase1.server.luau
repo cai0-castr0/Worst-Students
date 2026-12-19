@@ -7,7 +7,7 @@ end
 local replicated = game:GetService("ReplicatedStorage")
 local players = game:GetService("Players")
 local config = require(replicated:WaitForChild("Shared"):WaitForChild("Config"))
-config.LOBBY_DURATION = 3
+config.LOBBY_DURATION = if testName == "WorstStudents:vote" then 24 else 3
 config.ROUND_DURATION = if testName == "WorstStudents:round"
 		or testName == "WorstStudents:round3"
 		or testName == "WorstStudents:hud"
@@ -20,12 +20,20 @@ end
 config.ENDING_DURATION = 3
 config.QUEUE_WAIT = 1
 config.ENTRANCE_DURATION = if testName == "WorstStudents:entrance" then 3 else 0
-local botTest = testName == "WorstStudents:botstudents" or testName == "WorstStudents:botteacher"
+local botTest = testName == "WorstStudents:botstudents"
+	or testName == "WorstStudents:botteacher"
+	or testName == "WorstStudents:botlab"
+	or testName == "WorstStudents:botcafe"
+local botTeacherTest = testName == "WorstStudents:botteacher"
+config.ALLOWED_MAPS = if testName == "WorstStudents:vote" then nil
+	elseif testName == "WorstStudents:botlab" then { "Laboratorio" }
+	elseif testName == "WorstStudents:botcafe" then { "Refeitorio" }
+	else { "SalaDeAula" }
 config.BOTS_ENABLED = botTest
 if botTest then
-	config.ROUND_DURATION = if testName == "WorstStudents:botstudents" then 60 else 40
-	config.TASK_GOAL = if testName == "WorstStudents:botstudents" then 2 else 99
-	config.TEACHER_PREFERENCE = if testName == "WorstStudents:botstudents" then "human" else "bot"
+	config.ROUND_DURATION = if botTeacherTest then 40 else 60
+	config.TASK_GOAL = if botTeacherTest then 99 else 2
+	config.TEACHER_PREFERENCE = if botTeacherTest then "bot" else "human"
 end
 
 -- Leva jogadores simulados ao quadrado da sala de 3 sempre que estão livres no lobby.
@@ -166,7 +174,12 @@ local ok, err = pcall(function()
 				students += 1
 			end
 		end
-		if testName == "WorstStudents:botstudents" then
+		if not botTeacherTest then
+			local expected = ({ ["WorstStudents:botlab"] = { "Laboratorio", "TarefaMisturar" }, ["WorstStudents:botcafe"] = { "Refeitorio", "TarefaMerenda" } })[testName]
+			if expected then
+				assert(workspace.MapaAtivo:GetAttribute("Mapa") == expected[1], "Mapa errado")
+				assert(workspace.MapaAtivo:FindFirstChild(expected[2], true), "Tarefa exclusiva ausente")
+			end
 			assert(human:GetAttribute("Role") == "Professor" and students == 4, "Papéis: professor humano e 4 bots alunos")
 			waitUntil(function()
 				return replicated:GetAttribute("RoundState") == "Ending"
@@ -184,6 +197,44 @@ local ok, err = pcall(function()
 			return replicated:GetAttribute("RoundState") == "Waiting"
 		end, 40, "volta à espera")
 		assert(#collection:GetTagged("BotParticipante") == 0, "Bots não foram removidos")
+		return
+	end
+	if testName == "WorstStudents:vote" then
+		local manager = require(game:GetService("ServerScriptService"):WaitForChild("Server"):WaitForChild("RoundManager"))
+		local response = Instance.new("RemoteEvent")
+		response.Name = "TestPhase2Response"
+		response.Parent = replicated
+		local results = {}
+		response.OnServerEvent:Connect(function(player, message)
+			results[player] = message
+		end)
+		replicated:SetAttribute("TestVoteUI", true)
+		waitUntil(function()
+			return replicated:GetAttribute("RoundState") == "Intermission"
+		end, 40, "contagem com votação")
+		local options = replicated:GetAttribute("MapOptions")
+		for _, name in { "SalaDeAula", "Laboratorio", "Refeitorio" } do
+			assert(string.find(options, name, 1, true), "Opção ausente: " .. name)
+		end
+		assert(not manager.vote(players:GetPlayers()[1], "Inexistente"), "Voto inválido aceito")
+		waitUntil(function()
+			return replicated:GetAttribute("Votos_Refeitorio") == 2
+		end, 18, "dois votos no refeitório")
+		waitUntil(function()
+			return replicated:GetAttribute("RoundState") == "Playing"
+		end, 40, "início da partida")
+		assert(workspace.MapaAtivo:GetAttribute("Mapa") == "Refeitorio", "Mapa vencedor não carregou")
+		assert(replicated:GetAttribute("MapOptions") == nil, "Votação não foi encerrada")
+		waitUntil(function()
+			local count = 0
+			for _ in results do
+				count += 1
+			end
+			return count >= 2
+		end, 5, "respostas dos clientes")
+		for player, message in results do
+			assert(message == "PASS", player.Name .. ": " .. tostring(message))
+		end
 		return
 	end
 	if testName == "WorstStudents:rooms" then
@@ -369,6 +420,46 @@ local ok, err = pcall(function()
 			return replicated:GetAttribute("RoundState") == "Playing"
 		end, 15, "rodada com novo jogador")
 		assert(newcomer:GetAttribute("Role") ~= "Espectador", "Novo jogador não entrou na rodada seguinte")
+	elseif testName == "WorstStudents:abilities" then
+		local service = require(game:GetService("ServerScriptService"):WaitForChild("Server"):WaitForChild("GameService"))
+		local student = students[1]
+		assert(not service.useAbility(student, "VirarRapido"), "Aluno usou habilidade do professor")
+		assert(not service.useAbility(teacher, "Distracao"), "Professor usou habilidade do aluno")
+		assert(not service.useAbility(teacher, "Inexistente"), "Habilidade inexistente")
+		teacher:SetAttribute("DeCostas", true)
+		assert(service.useAbility(teacher, "VirarRapido"), "Virar rápido falhou")
+		assert(teacher:GetAttribute("DeCostas") == false, "Professor continuou de costas")
+		assert(not service.useAbility(teacher, "VirarRapido"), "Ignorou a recarga")
+		assert(
+			teacher:GetAttribute("Cd_VirarRapido") > workspace:GetServerTimeNow() + 10,
+			"Recarga não replicada"
+		)
+		local teacherRoot = teacher.Character:WaitForChild("HumanoidRootPart")
+		local studentRoot = student.Character:WaitForChild("HumanoidRootPart")
+		studentRoot.CFrame = teacherRoot.CFrame * CFrame.new(0, 0, -5)
+		student:SetAttribute("FazendoTarefa", true)
+		assert(service.useAbility(teacher, "ChamarAtencao"), "Chamar atenção falhou")
+		assert(student:GetAttribute("Atencao") == true, "Aluno não foi atingido")
+		assert(student:GetAttribute("FazendoTarefa") == false, "Tarefa não foi interrompida")
+		waitUntil(function()
+			return student:GetAttribute("Atencao") == false
+		end, 6, "fim do efeito de atenção")
+		teacherRoot.Anchored, studentRoot.Anchored = true, true
+		teacher.Character:PivotTo(CFrame.lookAt(Vector3.new(0, 6, -65), Vector3.new(0, 6, -55)))
+		student.Character:PivotTo(CFrame.new(0, 6, -55))
+		task.wait(0.4)
+		student:SetAttribute("FazendoTarefa", true)
+		assert(service.useAbility(student, "Distracao"), "Distração falhou")
+		assert(teacher:GetAttribute("Distraido") == true, "Professor não foi distraído")
+		assert(workspace.MapaAtivo:FindFirstChild("Distracao"), "Marcador do barulho ausente")
+		service.tryCatch(teacher, student)
+		assert(student:GetAttribute("Advertencias") == 0, "Flagrou com o professor distraído")
+		waitUntil(function()
+			return teacher:GetAttribute("Distraido") == false
+		end, 6, "fim da distração")
+		student:SetAttribute("FazendoTarefa", true)
+		service.tryCatch(teacher, student)
+		assert(student:GetAttribute("Advertencias") == 1, "Flagrante não voltou após a distração")
 	elseif testName == "WorstStudents:random" then
 		local counts = { TarefaBolinha = 0, TarefaCola = 0, TarefaCadeira = 0 }
 		for _, object in map:GetDescendants() do
@@ -402,6 +493,7 @@ local ok, err = pcall(function()
 		or testName == "WorstStudents:settings"
 		or testName == "WorstStudents:media"
 		or testName == "WorstStudents:spectate"
+		or testName == "WorstStudents:abilityui"
 	then
 		local response = Instance.new("RemoteEvent")
 		response.Name = "TestPhase2Response"
@@ -431,6 +523,11 @@ local ok, err = pcall(function()
 			return status ~= nil
 		end, 15, "resposta do cliente")
 		assert(status == "PASS", tostring(status))
+		if testName == "WorstStudents:abilityui" then
+			waitUntil(function()
+				return students[1]:GetAttribute("Cd_Distracao") ~= nil
+			end, 3, "habilidade usada pelo botão")
+		end
 	elseif testName == "WorstStudents:hud" then
 		local reports = {}
 		local roles = {}

@@ -11,8 +11,49 @@ until replicated:GetAttribute("TestTaskReady")
 	or replicated:GetAttribute("TestMarathonRound")
 	or replicated:GetAttribute("TestPhase2Mode")
 	or replicated:GetAttribute("TestEntrance")
+	or replicated:GetAttribute("TestVoteUI")
 if replicated:GetAttribute("TestLeaveUserId") == player.UserId then
 	game:GetService("StudioTestService"):LeaveTest()
+	return
+end
+if replicated:GetAttribute("TestVoteUI") then
+	local response = replicated:WaitForChild("TestPhase2Response")
+	local ok, err = pcall(function()
+		local gui = player:WaitForChild("PlayerGui"):WaitForChild("WorstStudentsHUD")
+		local deadline = os.clock() + 40
+		repeat
+			task.wait(0.1)
+		until gui.Votacao.Visible or os.clock() > deadline
+		assert(gui.Votacao.Visible, "Votação não apareceu")
+		task.wait(0.3)
+		local buttons = 0
+		for _, child in gui.Votacao:GetChildren() do
+			if child:IsA("TextButton") then
+				buttons += 1
+			end
+		end
+		assert(buttons == 3, "Botões de voto: " .. buttons)
+		local input = game:GetService("UserInputService"):CreateVirtualInput()
+		local inset = game:GetService("GuiService"):GetGuiInset()
+		for _ = 1, 6 do
+			local choice = gui.Votacao:FindFirstChild("Voto_Refeitorio")
+			if not choice then
+				break
+			end
+			local position = choice.AbsolutePosition + choice.AbsoluteSize / 2 + inset
+			input:SendMousePosition(position)
+			task.wait(0.4)
+			input:SendMouseButton(position, Enum.UserInputType.MouseButton1, true)
+			task.wait(0.1)
+			input:SendMouseButton(position, Enum.UserInputType.MouseButton1, false)
+			task.wait(0.5)
+			if player:GetAttribute("Voto") == "Refeitorio" then
+				break
+			end
+		end
+		assert(player:GetAttribute("Voto") == "Refeitorio", "Clique não registrou o voto")
+	end)
+	response:FireServer(if ok then "PASS" else tostring(err))
 	return
 end
 if replicated:GetAttribute("TestEntrance") then
@@ -81,6 +122,30 @@ if replicated:GetAttribute("TestPhase2Mode") then
 				end
 			end
 			assert(workspace.CurrentCamera.CameraSubject ~= own, "Câmera não trocou para outro participante")
+		elseif replicated:GetAttribute("TestPhase2Mode") == "WorstStudents:abilityui" then
+			local deadline = os.clock() + 4
+			repeat
+				task.wait(0.1)
+			until gui.Habilidade1.Visible or os.clock() > deadline
+			assert(gui.Habilidade1.Visible, "Botão de habilidade não apareceu")
+			assert(string.find(gui.Habilidade1.Text, "Distração", 1, true), "Nome da habilidade")
+			local input = game:GetService("UserInputService"):CreateVirtualInput()
+			local inset = game:GetService("GuiService"):GetGuiInset()
+			for _ = 1, 3 do
+				local position = gui.Habilidade1.AbsolutePosition + gui.Habilidade1.AbsoluteSize / 2 + inset
+				input:SendMousePosition(position)
+				task.wait(0.5)
+				input:SendMouseButton(position, Enum.UserInputType.MouseButton1, true)
+				task.wait(0.1)
+				input:SendMouseButton(position, Enum.UserInputType.MouseButton1, false)
+				task.wait(0.6)
+				if player:GetAttribute("Cd_Distracao") then
+					break
+				end
+			end
+			assert(player:GetAttribute("Cd_Distracao"), "Clique não usou a habilidade")
+			task.wait(0.4)
+			assert(string.find(gui.Habilidade1.Text, "s)", 1, true), "Recarga não aparece no botão")
 		elseif replicated:GetAttribute("TestPhase2Mode") == "WorstStudents:media" then
 			local soundService = game:GetService("SoundService")
 			local missing = {}

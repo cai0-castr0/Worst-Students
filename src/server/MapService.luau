@@ -3,9 +3,11 @@
 local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 local LobbyService = require(script.Parent.LobbyService)
+local MapFactory = require(script.Parent.MapFactory)
+local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 
 local MapService = {}
-local template: Model? = nil
+local templates: { [string]: Model } = {}
 local activeMap: Model? = nil
 
 local function makePart(parent: Instance, name: string, size: Vector3, position: Vector3, color: Color3): Part
@@ -109,6 +111,38 @@ local function createFallback(): Model
 	return model
 end
 
+local function ensureStructure(model: Model)
+	local spawns = model:FindFirstChild("Spawns") or Instance.new("Folder")
+	spawns.Name = "Spawns"
+	spawns.Parent = model
+	if not spawns:FindFirstChild("Professor") then
+		marker(spawns, "Professor", Vector3.new(0, 4, -16))
+	end
+	for index = 1, 6 do
+		if not spawns:FindFirstChild(`Aluno{index}`) then
+			local col = (index - 1) % 3
+			local row = math.floor((index - 1) / 3)
+			marker(spawns, `Aluno{index}`, Vector3.new((col - 1) * 12, 4, -1.5 + row * 8))
+		end
+	end
+	if not model:FindFirstChild("Entrada", true) then
+		local center, size = model:GetBoundingBox()
+		marker(model, "Entrada", Vector3.new(center.X + 7, 4, center.Z + size.Z / 2 - 2.5))
+	end
+	if not model:FindFirstChild("Diretoria") then
+		marker(model, "Diretoria", Vector3.new(0, 4, 34))
+	end
+	if not model:FindFirstChild("PisoDiretoria") then
+		makePart(
+			model,
+			"PisoDiretoria",
+			Vector3.new(16, 1, 12),
+			Vector3.new(0, 0.5, 34),
+			Color3.fromRGB(206, 181, 147)
+		)
+	end
+end
+
 function MapService.prepare()
 	local maps = ServerStorage:FindFirstChild("Maps") or Instance.new("Folder")
 	maps.Name = "Maps"
@@ -124,44 +158,43 @@ function MapService.prepare()
 		existing.Parent = maps
 	end
 	assert(existing:IsA("Model"), "SalaDeAula precisa ser um Model")
-	template = existing
-
-	local spawns = existing:FindFirstChild("Spawns") or Instance.new("Folder")
-	spawns.Name = "Spawns"
-	spawns.Parent = existing
-	if not spawns:FindFirstChild("Professor") then
-		marker(spawns, "Professor", Vector3.new(0, 4, -16))
-	end
-	for index = 1, 6 do
-		if not spawns:FindFirstChild(`Aluno{index}`) then
-			local col = (index - 1) % 3
-			local row = math.floor((index - 1) / 3)
-			marker(spawns, `Aluno{index}`, Vector3.new((col - 1) * 12, 4, -1.5 + row * 8))
+	for _, spec in MapFactory.specs() do
+		if not maps:FindFirstChild(spec.Name) then
+			MapFactory.build(spec).Parent = maps
 		end
 	end
-	if not existing:FindFirstChild("Entrada", true) then
-		local center, size = existing:GetBoundingBox()
-		marker(existing, "Entrada", Vector3.new(center.X + 7, 4, center.Z + size.Z / 2 - 2.5))
-	end
-	if not existing:FindFirstChild("Diretoria") then
-		marker(existing, "Diretoria", Vector3.new(0, 4, 34))
-	end
-	if not existing:FindFirstChild("PisoDiretoria") then
-		makePart(
-			existing,
-			"PisoDiretoria",
-			Vector3.new(16, 1, 12),
-			Vector3.new(0, 0.5, 34),
-			Color3.fromRGB(206, 181, 147)
-		)
+	for _, child in maps:GetChildren() do
+		if child:IsA("Model") then
+			ensureStructure(child)
+			templates[child.Name] = child
+		end
 	end
 	LobbyService.build()
 end
 
-function MapService.load(): Model
-	assert(template, "Mapa não preparado")
-	local map = template:Clone()
+-- Mapas válidos (com Spawns/Professor e Lousa), respeitando Config.ALLOWED_MAPS.
+function MapService.names(): { string }
+	local result = {}
+	for name, model in templates do
+		local allowed = true
+		if Config.ALLOWED_MAPS then
+			allowed = table.find(Config.ALLOWED_MAPS, name) ~= nil
+		end
+		local spawns = model:FindFirstChild("Spawns")
+		if allowed and spawns and spawns:FindFirstChild("Professor") and model:FindFirstChild("Lousa", true) then
+			table.insert(result, name)
+		end
+	end
+	table.sort(result)
+	return result
+end
+
+function MapService.load(name: string?): Model
+	local source = (name and templates[name]) or templates.SalaDeAula
+	assert(source, "Mapa não preparado")
+	local map = source:Clone()
 	map.Name = "MapaAtivo"
+	map:SetAttribute("Mapa", source.Name)
 	map.Parent = Workspace
 	activeMap = map
 	return map

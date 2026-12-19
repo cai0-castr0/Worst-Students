@@ -259,6 +259,9 @@ local function studentBrain(bot, api)
 		do
 			task.wait(0.15)
 			if api.isWatching(bot) then
+				if not watchedSince then
+					api.useAbility(bot, "Distracao")
+				end
 				watchedSince = watchedSince or os.clock()
 				if os.clock() - watchedSince >= reaction then
 					point.cancel(bot)
@@ -282,6 +285,22 @@ local function teacherBrain(bot, api)
 		local seen = {}
 		while bot.running and api.active() do
 			task.wait(0.2)
+			local doing, visible = 0, 0
+			for _, student in api.students() do
+				if student:GetAttribute("FazendoTarefa") then
+					doing += 1
+					if api.canSee(bot, student) then
+						visible += 1
+					end
+				end
+			end
+			if doing > 0 and random:NextNumber() < 0.1 then
+				if bot:GetAttribute("DeCostas") then
+					api.useAbility(bot, "VirarRapido")
+				elseif visible == 0 then
+					api.useAbility(bot, "ChamarAtencao")
+				end
+			end
 			if bot:GetAttribute("DeCostas") then
 				table.clear(seen)
 				continue

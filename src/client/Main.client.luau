@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local RoundState = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RoundState"))
 local Config = require(ReplicatedStorage.Shared.Config)
+local AbilityDefinitions = require(ReplicatedStorage.Shared.AbilityDefinitions)
 local SoundPlayer = require(script.Parent:WaitForChild("SoundPlayer"))
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -226,6 +227,122 @@ spectateButton.Activated:Connect(function()
 	end
 end)
 
+-- Habilidades: botões (toque e mouse) e InputContext (teclado e controle).
+local abilityButtons = {}
+for slot = 1, 2 do
+	local result = button(
+		"Habilidade" .. slot,
+		"",
+		Vector2.new(1, 1),
+		UDim2.new(0.92, 0, 0.95, -148 - (slot - 1) * 56),
+		UDim2.fromOffset(170, 46)
+	)
+	result.Visible = false
+	abilityButtons[slot] = result
+end
+local function abilityOf(slot)
+	local list = AbilityDefinitions.Order[player:GetAttribute("Role")]
+	return list and list[slot]
+end
+local function useSlot(slot)
+	if ReplicatedStorage:GetAttribute(RoundState.ATTR_STATE) == RoundState.Playing and abilityOf(slot) then
+		ReplicatedStorage:WaitForChild("UseAbility"):FireServer(slot)
+	end
+end
+for slot, abilityButton in abilityButtons do
+	abilityButton.Activated:Connect(function()
+		useSlot(slot)
+	end)
+end
+task.spawn(function()
+	local context = ReplicatedStorage:WaitForChild("Habilidades")
+	for slot = 1, 2 do
+		context:WaitForChild("Habilidade" .. slot).Pressed:Connect(function()
+			useSlot(slot)
+		end)
+	end
+end)
+local abilityElapsed = 0
+RunService.Heartbeat:Connect(function(dt)
+	abilityElapsed += dt
+	if abilityElapsed < 0.2 then
+		return
+	end
+	abilityElapsed = 0
+	local playing = ReplicatedStorage:GetAttribute(RoundState.ATTR_STATE) == RoundState.Playing
+		and not player:GetAttribute("Eliminado")
+	for slot, abilityButton in abilityButtons do
+		local id = playing and abilityOf(slot)
+		abilityButton.Visible = id ~= nil and id ~= false
+		if id then
+			local definition = AbilityDefinitions.Defs[id]
+			local left = (player:GetAttribute("Cd_" .. id) or 0) - Workspace:GetServerTimeNow()
+			local key = if slot == 1 then "Q" else "R"
+			abilityButton.Text = if left > 0
+				then `{definition.Name} ({math.ceil(left)}s)`
+				else `{definition.Name} [{key}]`
+			abilityButton.BackgroundColor3 = if left > 0 then Color3.fromRGB(80, 86, 94) else Color3.fromRGB(42, 94, 112)
+		end
+	end
+end)
+
+-- Votação do mapa durante a contagem da sala.
+local voteFrame = Instance.new("Frame")
+voteFrame.Name = "Votacao"
+voteFrame.AnchorPoint = Vector2.new(0.5, 0)
+voteFrame.Position = UDim2.new(0.5, 0, 0.02, 180)
+voteFrame.Size = UDim2.fromOffset(460, 44)
+voteFrame.BackgroundTransparency = 1
+voteFrame.Visible = false
+voteFrame.Parent = gui
+local voteLayout = Instance.new("UIListLayout")
+voteLayout.FillDirection = Enum.FillDirection.Horizontal
+voteLayout.Padding = UDim.new(0, 8)
+voteLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+voteLayout.Parent = voteFrame
+local function refreshVotes()
+	for _, child in voteFrame:GetChildren() do
+		if child:IsA("TextButton") then
+			child:Destroy()
+		end
+	end
+	local list = ReplicatedStorage:GetAttribute("MapOptions")
+	local open = list ~= nil
+		and ReplicatedStorage:GetAttribute(RoundState.ATTR_STATE) == RoundState.Intermission
+		and player:GetAttribute("FilaTexto") ~= nil
+	voteFrame.Visible = open
+	if not open then
+		return
+	end
+	for name in string.gmatch(list, "[^,]+") do
+		local choice = Instance.new("TextButton")
+		choice.Name = "Voto_" .. name
+		local count = ReplicatedStorage:GetAttribute("Votos_" .. name) or 0
+		choice.Text = `{Config.MAP_NAMES[name] or name} ({count})`
+		choice.Size = UDim2.fromOffset(145, 44)
+		choice.BackgroundColor3 = if player:GetAttribute("Voto") == name
+			then Color3.fromRGB(70, 140, 90)
+			else Color3.fromRGB(42, 94, 112)
+		choice.TextColor3 = Color3.new(1, 1, 1)
+		choice.Font = Enum.Font.GothamBold
+		choice.TextScaled = true
+		choice.Parent = voteFrame
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0, 10)
+		round.Parent = choice
+		choice.Activated:Connect(function()
+			ReplicatedStorage:WaitForChild("VoteMap"):FireServer(name)
+		end)
+	end
+end
+ReplicatedStorage.AttributeChanged:Connect(function(name)
+	if name == "MapOptions" or name == RoundState.ATTR_STATE or string.sub(name, 1, 6) == "Votos_" then
+		refreshVotes()
+	end
+end)
+player:GetAttributeChangedSignal("Voto"):Connect(refreshVotes)
+player:GetAttributeChangedSignal("FilaTexto"):Connect(refreshVotes)
+
 local catchButton =
 	button("Flagrar", "FLAGRAR", Vector2.new(1, 1), UDim2.new(0.92, 0, 0.95, -88), UDim2.fromOffset(130, 52))
 catchButton.Visible = false
@@ -366,6 +483,11 @@ local function update()
 			detail.Text = "Você está no lobby"
 			instructions.Text = "Aguarde a próxima rodada."
 		end
+		if player:GetAttribute("Atencao") then
+			instructions.Text = "O professor chamou sua atenção! Você não pode começar tarefas por instantes."
+		elseif player:GetAttribute("Distraido") then
+			instructions.Text = "O barulho distraiu você! Não dá para flagrar por instantes."
+		end
 	elseif state == RoundState.Ending then
 		local winner = ReplicatedStorage:GetAttribute(RoundState.ATTR_WINNER)
 		title.Text = if winner == "Students"
@@ -409,7 +531,7 @@ for _, name in
 do
 	ReplicatedStorage:GetAttributeChangedSignal(name):Connect(update)
 end
-for _, name in { "Role", "Advertencias", "Eliminado", "FilaTexto" } do
+for _, name in { "Role", "Advertencias", "Eliminado", "FilaTexto", "Atencao", "Distraido" } do
 	player:GetAttributeChangedSignal(name):Connect(function()
 		update()
 		if name ~= "Advertencias" then
