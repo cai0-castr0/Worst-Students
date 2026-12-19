@@ -396,6 +396,11 @@ local function studentBrain(bot, api)
 		if bot:GetAttribute("FazendoTarefa") and os.clock() - startedAt >= point.definition.Duration then
 			point.finish(bot)
 		end
+		-- Na pausa, às vezes fica parado de vigia para os colegas quando o professor está por perto.
+		local teacherDistance = teacherThreat()
+		if teacherDistance and teacherDistance < 35 and random:NextNumber() < 0.35 then
+			api.useAbility(bot, "Vigiar")
+		end
 		task.wait(random:NextNumber(3, 6))
 	end
 end

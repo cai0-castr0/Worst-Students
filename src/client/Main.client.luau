@@ -292,7 +292,7 @@ end)
 
 -- Habilidades: botões (toque e mouse) e InputContext (teclado e controle).
 local abilityButtons = {}
-for slot = 1, 2 do
+for slot = 1, 3 do
 	local result = button(
 		"Habilidade" .. slot,
 		"",
@@ -319,7 +319,7 @@ for slot, abilityButton in abilityButtons do
 end
 task.spawn(function()
 	local context = ReplicatedStorage:WaitForChild("Habilidades")
-	for slot = 1, 2 do
+	for slot = 1, 3 do
 		context:WaitForChild("Habilidade" .. slot).Pressed:Connect(function()
 			useSlot(slot)
 		end)
@@ -340,7 +340,7 @@ RunService.Heartbeat:Connect(function(dt)
 		if id then
 			local definition = AbilityDefinitions.Defs[id]
 			local left = (player:GetAttribute("Cd_" .. id) or 0) - Workspace:GetServerTimeNow()
-			local key = if slot == 1 then "Q" else "R"
+			local key = if slot == 1 then "Q" elseif slot == 2 then "R" else "F"
 			abilityButton.Text = if left > 0
 				then `{definition.Name} ({math.ceil(left)}s)`
 				else `{definition.Name} [{key}]`

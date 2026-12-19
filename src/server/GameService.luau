@@ -23,7 +23,13 @@ abilityRequest.Parent = ReplicatedStorage
 local abilityContext = Instance.new("InputContext")
 abilityContext.Name = "Habilidades"
 abilityContext.Parent = ReplicatedStorage
-for slot, keys in { { Enum.KeyCode.Q, Enum.KeyCode.ButtonX }, { Enum.KeyCode.R, Enum.KeyCode.ButtonY } } do
+for slot, keys in
+	{
+		{ Enum.KeyCode.Q, Enum.KeyCode.ButtonX },
+		{ Enum.KeyCode.R, Enum.KeyCode.ButtonY },
+		{ Enum.KeyCode.F, Enum.KeyCode.ButtonB },
+	}
+do
 	local action = Instance.new("InputAction")
 	action.Name = "Habilidade" .. slot
 	action.Type = Enum.InputActionType.Bool
@@ -48,6 +54,7 @@ catchRequest.Parent = ReplicatedStorage
 local participants = {}
 local attentionUntil = {}
 local abilityReady = {}
+local lookouts = {} -- [vigia] = { at = posição, token }: quem está de vigia
 local taskPoints = {}
 local hidden = {} -- [jogador] = { saved, original }: quem está escondido
 local hideReady = {} -- [jogador] = os.clock() em que pode se esconder de novo
@@ -172,6 +179,13 @@ local function eligible(player, role)
 		and not player:GetAttribute("Eliminado")
 end
 
+local function endLookout(player)
+	lookouts[player] = nil
+	if connected(player) then
+		player:SetAttribute("Vigiando", false)
+	end
+end
+
 local function root(player)
 	return player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 end
@@ -212,6 +226,8 @@ local function resetPlayer(player)
 	player:SetAttribute("EscondidoAte", nil)
 	player:SetAttribute("Cd_Esconder", nil)
 	player:SetAttribute("Lento", nil)
+	player:SetAttribute("Vigiando", false)
+	lookouts[player] = nil
 	for id in AbilityDefinitions.Defs do
 		player:SetAttribute("Cd_" .. id, nil)
 	end
@@ -278,6 +294,33 @@ local function handleCatch(catcher, target)
 	end
 	if not canSee(catcher, target) then
 		return
+	end
+	-- Vigia (3.13): um colega de vigia por perto avisa a tempo; gasta a vigia e evita a advertência.
+	local targetRoot = root(target)
+	for lookout, session in lookouts do
+		if
+			lookout ~= target
+			and eligible(lookout, "Aluno")
+			and targetRoot
+			and (root(lookout) and (root(lookout).Position - targetRoot.Position).Magnitude <= AbilityDefinitions.Defs.Vigiar.Radius)
+		then
+			endLookout(lookout)
+			for _, point in taskPoints do
+				point.cancel(target)
+			end
+			target:SetAttribute("FazendoTarefa", false)
+			started[target] = nil
+			stopAnimation(target, "Task")
+			target:SetAttribute("Avisado", true)
+			task.delay(1.5, function()
+				if connected(target) then
+					target:SetAttribute("Avisado", false)
+				end
+			end)
+			notify(target, "Bell")
+			notify(lookout, "Bell")
+			return
+		end
 	end
 	target:SetAttribute("FazendoTarefa", false)
 	started[target] = nil
@@ -622,6 +665,19 @@ function effects.ChamarAtencao(player, definition, from)
 			end)
 		end
 	end
+	return true
+end
+
+function effects.Vigiar(player, definition, from)
+	local session = { at = from.Position }
+	lookouts[player] = session
+	player:SetAttribute("Vigiando", true)
+	notify(player, "Paper")
+	task.delay(definition.Duration, function()
+		if lookouts[player] == session then
+			endLookout(player)
+		end
+	end)
 	return true
 end
 
@@ -1280,6 +1336,17 @@ function GameService.start(players, mapName)
 				humanoid.WalkSpeed = want
 			end
 			teacher:SetAttribute("Lento", slowed)
+		end
+		for lookout, session in lookouts do
+			local lookoutRoot = root(lookout)
+			if
+				not eligible(lookout, "Aluno")
+				or not lookoutRoot
+				or lookout:GetAttribute("FazendoTarefa")
+				or (lookoutRoot.Position - session.at).Magnitude > AbilityDefinitions.Defs.Vigiar.MoveLimit
+			then
+				endLookout(lookout)
+			end
 		end
 		for player, session in started do
 			if

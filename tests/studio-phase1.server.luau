@@ -718,6 +718,22 @@ local ok, err = pcall(function()
 		student:SetAttribute("FazendoTarefa", true)
 		service.tryCatch(teacher, student)
 		assert(student:GetAttribute("Advertencias") == 1, "Flagrante não voltou após a distração")
+		-- Vigia: o colega de vigia por perto evita o flagrante, uma única vez.
+		local lookout = students[2]
+		assert(lookout, "Faltou um segundo aluno para a vigia")
+		lookout.Character:PivotTo(CFrame.new(4, 6, -55))
+		task.wait(0.4)
+		assert(not service.useAbility(teacher, "Vigiar"), "Professor usou a vigia")
+		assert(service.useAbility(lookout, "Vigiar"), "Vigia falhou")
+		assert(lookout:GetAttribute("Vigiando") == true, "Atributo Vigiando ausente")
+		student:SetAttribute("FazendoTarefa", true)
+		service.tryCatch(teacher, student)
+		assert(student:GetAttribute("Advertencias") == 1, "Vigia não evitou o flagrante")
+		assert(student:GetAttribute("Avisado") == true, "Colega não foi avisado")
+		assert(lookout:GetAttribute("Vigiando") == false, "Vigia não terminou após salvar")
+		student:SetAttribute("FazendoTarefa", true)
+		service.tryCatch(teacher, student)
+		assert(student:GetAttribute("Advertencias") == 2, "Segundo flagrante deveria valer")
 	elseif testName == "WorstStudents:random" then
 		local counts = { TarefaBolinha = 0, TarefaCola = 0, TarefaCadeira = 0 }
 		for _, object in map:GetDescendants() do

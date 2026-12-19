@@ -21,6 +21,14 @@ local AbilityDefinitions = {
 			Duration = 2.5, -- segundos em que o professor perto do barulho não consegue flagrar
 			Radius = 25,
 		},
+		Vigiar = {
+			Name = "Vigiar",
+			Role = "Aluno",
+			Cooldown = 35,
+			Duration = 10, -- fica parado; salva UM colega próximo de um flagrante e termina
+			Radius = 18,
+			MoveLimit = 3, -- se andar mais que isso, a vigia acaba
+		},
 		Corrida = {
 			Name = "Correr",
 			Role = "Aluno",
@@ -32,7 +40,7 @@ local AbilityDefinitions = {
 	-- Ordem das habilidades por papel: a posição é o botão/tecla (1 = Q ou X, 2 = R ou Y).
 	Order = {
 		Professor = { "VirarRapido", "ChamarAtencao" },
-		Aluno = { "Distracao", "Corrida" },
+		Aluno = { "Distracao", "Corrida", "Vigiar" },
 	},
 }
 
