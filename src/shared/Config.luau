@@ -5,6 +5,7 @@ local Config = {
 	MAX_PLAYERS = 6,
 	ROUND_DURATION = 180, -- segundos
 	LOBBY_DURATION = 20, -- segundos antes de começar
+	ENDING_DURATION = 8, -- segundos mostrando o resultado
 	MAX_STRIKES = 3, -- vezes que um aluno pode ser pego antes de ir pra diretoria
 }
 
