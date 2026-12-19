@@ -55,6 +55,11 @@ task.spawn(function()
 		task.wait(0.5)
 	end
 end)
+if testName == "WorstStudents:hide" then
+	config.HIDE_MAX = 3
+	config.HIDE_COOLDOWN = 4
+	config.ROUND_DURATION = 60
+end
 if testName == "WorstStudents:marathon" then
 	config.LOBBY_DURATION = 1
 	config.ENDING_DURATION = 1
@@ -413,6 +418,49 @@ local ok, err = pcall(function()
 		end, 20, "vitória por tarefa")
 		assert(replicated:GetAttribute("TasksDone") == config.TASK_GOAL, "Tarefa não contabilizada")
 		assert(replicated:GetAttribute("RoundWinner") == "Students", "Vitória dos alunos")
+	elseif testName == "WorstStudents:hide" then
+		local seat = map.Carteiras:GetChildren()[1]:FindFirstChild("Assento", true)
+		students[1].Character:PivotTo(CFrame.new(seat.Position + Vector3.new(0, 3, 2)))
+		local humanoid = students[1].Character:FindFirstChildOfClass("Humanoid")
+		local head = students[1].Character.Head
+		local gameService = require(game:GetService("ServerScriptService"):WaitForChild("Server"):WaitForChild("GameService"))
+		local counter = 0
+		local function press(attribute)
+			counter += 1
+			replicated:SetAttribute(attribute, counter)
+		end
+		replicated:SetAttribute("TestHideReady", true)
+		task.wait(1)
+		-- 1. Entra no esconderijo: some da vista, fica parado e não pode ser flagrado.
+		press("TestHideTrigger")
+		waitUntil(function()
+			return students[1]:GetAttribute("Escondido") == true
+		end, 8, "esconder-se")
+		assert(humanoid.WalkSpeed == 0, "Escondido deve ficar parado")
+		assert(head.Transparency > 0.5, "Escondido deve ficar quase invisível")
+		students[1]:SetAttribute("FazendoTarefa", true)
+		gameService.tryCatch(teacher, students[1])
+		assert((replicated:GetAttribute("Catches") or 0) == 0, "Flagrou aluno escondido")
+		students[1]:SetAttribute("FazendoTarefa", false)
+		-- 2. Estoura o limite de tempo e volta ao normal.
+		waitUntil(function()
+			return students[1]:GetAttribute("Escondido") == false
+		end, config.HIDE_MAX + 4, "limite do esconderijo")
+		assert(humanoid.WalkSpeed > 0 and head.Transparency < 0.1, "Não restaurou o personagem")
+		-- 3. Não abusa: durante a recarga o pedido é recusado.
+		press("TestHideTrigger")
+		task.wait(1.2)
+		assert(students[1]:GetAttribute("Escondido") ~= true, "Esconderijo repetido durante a recarga")
+		task.wait(config.HIDE_COOLDOWN)
+		-- 4. Depois da recarga volta a funcionar e o jogador pode sair antes do limite.
+		press("TestHideTrigger")
+		waitUntil(function()
+			return students[1]:GetAttribute("Escondido") == true
+		end, 8, "esconder-se de novo")
+		press("TestHideExit")
+		waitUntil(function()
+			return students[1]:GetAttribute("Escondido") == false
+		end, 3, "sair do esconderijo")
 	elseif testName == "WorstStudents:board" then
 		local board = map:FindFirstChild("Lousa", true)
 		teacher.Character:PivotTo(CFrame.new(board.Position + Vector3.new(0, -3, 3)))

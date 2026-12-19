@@ -5,6 +5,9 @@ local Config = {
 	MAX_PLAYERS = 6,
 	BOTS_ENABLED = true, -- quando ligado, bots completam as vagas e basta 1 jogador real
 	ENTRANCE_DURATION = 5, -- cena de entrada do professor (0 desliga)
+	HIDE_MAX = 7, -- segundos escondido antes de ser puxado para fora
+	HIDE_COOLDOWN = 8, -- espera depois de sair de um esconderijo
+	HIDE_NOISE_RADIUS = 14, -- quem está perto ouve a entrada no esconderijo
 	LOBBY_NPCS = 4, -- alunos do ambiente que passeiam pelo lobby
 	ALLOWED_MAPS = nil, -- lista de nomes de mapas permitidos (nil = todos); usada em testes
 	MAP_NAMES = { SalaDeAula = "Sala de aula", Laboratorio = "Laboratório", Refeitorio = "Refeitório", Escola = "Escola grande" },

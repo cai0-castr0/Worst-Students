@@ -380,6 +380,55 @@ catchButton.Activated:Connect(function()
 	end
 end)
 
+-- Esconder-se: aviso, barra do tempo restante e botão para sair (toque, mouse e tecla F).
+local hideCard = UITheme.card(gui, "Escondido", UDim2.fromOffset(250, 78))
+hideCard.AnchorPoint = Vector2.new(0.5, 1)
+hideCard.Position = UDim2.new(0.5, 0, 1, -92)
+hideCard.Visible = false
+local hideTitle = UITheme.text(hideCard, "Titulo", "Você está escondido", 18, UITheme.Fonts.Title, UITheme.Colors.Accent)
+hideTitle.Position = UDim2.new(0, 10, 0, 6)
+hideTitle.Size = UDim2.new(1, -20, 0, 22)
+local hideBack = Instance.new("Frame")
+hideBack.Name = "Tempo"
+hideBack.Position = UDim2.new(0, 12, 0, 32)
+hideBack.Size = UDim2.new(1, -24, 0, 6)
+hideBack.BackgroundColor3 = Color3.fromRGB(14, 22, 26)
+hideBack.BorderSizePixel = 0
+UITheme.corner(hideBack, 3)
+hideBack.Parent = hideCard
+local hideFill = Instance.new("Frame")
+hideFill.Name = "Preenchimento"
+hideFill.Size = UDim2.fromScale(1, 1)
+hideFill.BackgroundColor3 = UITheme.Colors.Info
+hideFill.BorderSizePixel = 0
+UITheme.corner(hideFill, 3)
+hideFill.Parent = hideBack
+local hideLeave = UITheme.button(hideCard, "Sair", "Sair [F]", UITheme.Colors.Good)
+hideLeave.AnchorPoint = Vector2.new(0.5, 1)
+hideLeave.Position = UDim2.new(0.5, 0, 1, -6)
+hideLeave.Size = UDim2.fromOffset(120, 30)
+local function leaveHiding()
+	if player:GetAttribute("Escondido") then
+		ReplicatedStorage:WaitForChild("HideExit"):FireServer()
+	end
+end
+hideLeave.Activated:Connect(leaveHiding)
+UserInputService.InputBegan:Connect(function(input, processed)
+	if input.KeyCode == Enum.KeyCode.F and not processed then
+		leaveHiding()
+	end
+end)
+RunService.RenderStepped:Connect(function()
+	local isHidden = player:GetAttribute("Escondido") == true
+	hideCard.Visible = isHidden
+	if isHidden then
+		local untilTime = player:GetAttribute("EscondidoAte") or 0
+		local fraction = math.clamp((untilTime - Workspace:GetServerTimeNow()) / Config.HIDE_MAX, 0, 1)
+		hideFill.Size = UDim2.fromScale(fraction, 1)
+		hideFill.BackgroundColor3 = if fraction < 0.3 then UITheme.Colors.Bad else UITheme.Colors.Info
+	end
+end)
+
 ReplicatedStorage:WaitForChild("GameFeedback").OnClientEvent:Connect(SoundPlayer.play)
 Minigame.init(gui)
 ReplicatedStorage:GetAttributeChangedSignal(RoundState.ATTR_STATE):Connect(function()

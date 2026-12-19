@@ -12,9 +12,39 @@ until replicated:GetAttribute("TestTaskReady")
 	or replicated:GetAttribute("TestPhase2Mode")
 	or replicated:GetAttribute("TestEntrance")
 	or replicated:GetAttribute("TestVoteUI")
+	or replicated:GetAttribute("TestHideReady")
 if replicated:GetAttribute("TestLeaveUserId") == player.UserId then
 	game:GetService("StudioTestService"):LeaveTest()
 	return
+end
+if replicated:GetAttribute("TestHideReady") then
+	if player:GetAttribute("Role") ~= "Aluno" then
+		return
+	end
+	local seat = nil
+	repeat
+		task.wait(0.1)
+		local map = workspace:FindFirstChild("MapaAtivo")
+		local desks = map and map:FindFirstChild("Carteiras")
+		seat = desks and desks:GetChildren()[1] and desks:GetChildren()[1]:FindFirstChild("Assento", true)
+	until seat
+	local prompt = seat:WaitForChild("EsconderSe")
+	local lastTrigger, lastExit = 0, 0
+	while true do
+		local trigger = replicated:GetAttribute("TestHideTrigger") or 0
+		if trigger > lastTrigger then
+			lastTrigger = trigger
+			prompt:InputHoldBegin()
+			task.wait(0.1)
+			prompt:InputHoldEnd()
+		end
+		local exit = replicated:GetAttribute("TestHideExit") or 0
+		if exit > lastExit then
+			lastExit = exit
+			replicated:WaitForChild("HideExit"):FireServer()
+		end
+		task.wait(0.1)
+	end
 end
 if replicated:GetAttribute("TestVoteUI") then
 	local response = replicated:WaitForChild("TestPhase2Response")

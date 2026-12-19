@@ -39,6 +39,9 @@ local minigameEvent = Instance.new("RemoteEvent")
 minigameEvent.Name = "Minigame"
 minigameEvent.Parent = ReplicatedStorage
 local MINIGAME_DIRECTIONS = { "Up", "Down", "Left", "Right" }
+local hideExit = Instance.new("RemoteEvent")
+hideExit.Name = "HideExit"
+hideExit.Parent = ReplicatedStorage
 local catchRequest = Instance.new("RemoteEvent")
 catchRequest.Name = "RequestCatch"
 catchRequest.Parent = ReplicatedStorage
@@ -46,6 +49,8 @@ local participants = {}
 local attentionUntil = {}
 local abilityReady = {}
 local taskPoints = {}
+local hidden = {} -- [jogador] = { saved, original }: quem está escondido
+local hideReady = {} -- [jogador] = os.clock() em que pode se esconder de novo
 local boardPoint = nil
 local activeMap = nil
 local entranceUntil = 0
@@ -174,6 +179,9 @@ local function resetPlayer(player)
 	player:SetAttribute("Eliminado", false)
 	player:SetAttribute("Atencao", false)
 	player:SetAttribute("Distraido", false)
+	player:SetAttribute("Escondido", false)
+	player:SetAttribute("EscondidoAte", nil)
+	player:SetAttribute("Cd_Esconder", nil)
 	for id in AbilityDefinitions.Defs do
 		player:SetAttribute("Cd_" .. id, nil)
 	end
@@ -197,7 +205,7 @@ end
 -- Campo de visão, distância e obstáculos: usado para flagrar e pelos bots.
 local function canSee(viewer, target)
 	local from, to = root(viewer), root(target)
-	if not from or not to then
+	if not from or not to or target:GetAttribute("Escondido") then
 		return false
 	end
 	local direction = to.Position - from.Position
@@ -221,7 +229,13 @@ local function handleCatch(catcher, target)
 	if not allowRequest(catcher, "flagras") then
 		return
 	end
-	if entering() or catcher:GetAttribute("Distraido") or catcher:GetAttribute("DeCostas") or not target:GetAttribute("FazendoTarefa") then
+	if
+		entering()
+		or catcher:GetAttribute("Distraido")
+		or catcher:GetAttribute("DeCostas")
+		or target:GetAttribute("Escondido")
+		or not target:GetAttribute("FazendoTarefa")
+	then
 		return
 	end
 	if not canSee(catcher, target) then
@@ -310,6 +324,7 @@ local function setupTask(part, definition)
 			not eligible(player, "Aluno")
 			or not near(player, part, 10)
 			or started[player]
+			or player:GetAttribute("Escondido")
 			or entering()
 			or (attentionUntil[player] or 0) > os.clock()
 			or not allowRequest(player, "tarefas")
@@ -580,9 +595,115 @@ function effects.Distracao(player, definition, from)
 	return true
 end
 
+-- Esconder-se (3.12): o aluno some da vista, fica parado por um tempo limitado e depois espera a recarga.
+local function unhide(player, restore)
+	local record = hidden[player]
+	if not record then
+		return
+	end
+	hidden[player] = nil
+	hideReady[player] = os.clock() + Config.HIDE_COOLDOWN
+	if connected(player) then
+		player:SetAttribute("Escondido", false)
+		player:SetAttribute("EscondidoAte", nil)
+		player:SetAttribute("Cd_Esconder", workspace:GetServerTimeNow() + Config.HIDE_COOLDOWN)
+	end
+	if restore ~= false then
+		for instance, transparency in record.original do
+			if instance.Parent then
+				instance.Transparency = transparency
+			end
+		end
+		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			humanoid.WalkSpeed = record.saved.WalkSpeed
+			humanoid.JumpPower = record.saved.JumpPower
+			humanoid.JumpHeight = record.saved.JumpHeight
+		end
+	end
+end
+
+local function hide(player, spot)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if
+		not eligible(player, "Aluno")
+		or not humanoid
+		or hidden[player]
+		or entering()
+		or (hideReady[player] or 0) > os.clock()
+		or not near(player, spot, 9)
+		or not allowRequest(player, "esconder")
+	then
+		return
+	end
+	-- Esconder-se durante uma tarefa a interrompe (sem pontos): é a fuga de emergência.
+	local session = started[player]
+	if session then
+		for _, point in taskPoints do
+			if point.part == session.part then
+				point.cancel(player)
+			end
+		end
+	end
+	local record = {
+		saved = { WalkSpeed = humanoid.WalkSpeed, JumpPower = humanoid.JumpPower, JumpHeight = humanoid.JumpHeight },
+		original = {},
+	}
+	for _, instance in character:GetDescendants() do
+		if (instance:IsA("BasePart") and instance.Name ~= "HumanoidRootPart") or instance:IsA("Decal") then
+			record.original[instance] = instance.Transparency
+			instance.Transparency = 0.8
+		end
+	end
+	humanoid.WalkSpeed = 0
+	humanoid.JumpPower = 0
+	humanoid.JumpHeight = 0
+	hidden[player] = record
+	player:SetAttribute("Escondido", true)
+	player:SetAttribute("EscondidoAte", workspace:GetServerTimeNow() + Config.HIDE_MAX)
+	-- Entrar faz barulho: quem está perto ouve.
+	for _, listener in Players:GetPlayers() do
+		if listener ~= player and near(listener, spot, Config.HIDE_NOISE_RADIUS) then
+			notify(listener, "Paper")
+		end
+	end
+	task.delay(Config.HIDE_MAX, function()
+		if hidden[player] == record then
+			unhide(player)
+		end
+	end)
+end
+
+local function setupHide(part, text)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "EsconderSe"
+	prompt.ActionText = text
+	prompt.ObjectText = ""
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 7
+	prompt.RequiresLineOfSight = false
+	prompt.KeyboardKeyCode = Enum.KeyCode.F
+	prompt.GamepadKeyCode = Enum.KeyCode.ButtonR1
+	prompt.UIOffset = Vector2.new(0, 70)
+	prompt:SetAttribute("RequiredRole", "Aluno")
+	prompt.Parent = part
+	connect(prompt.Triggered, function(player)
+		if hidden[player] then
+			unhide(player)
+		else
+			hide(player, part)
+		end
+	end)
+end
+
+hideExit.OnServerEvent:Connect(function(player)
+	unhide(player)
+end)
+
 local function useAbility(player, id): boolean
 	local definition = type(id) == "string" and AbilityDefinitions.Defs[id]
-	if not definition or not eligible(player, definition.Role) or entering() then
+	if not definition or not eligible(player, definition.Role) or entering() or player:GetAttribute("Escondido") then
 		return false
 	end
 	if not allowRequest(player, "habilidade") then
@@ -681,6 +802,8 @@ function GameService.start(players, mapName)
 	requests = {}
 	animations = {}
 	taskPoints = {}
+	hidden = {}
+	hideReady = {}
 	boardPoint = nil
 	attentionUntil = {}
 	abilityReady = {}
@@ -725,6 +848,7 @@ function GameService.start(players, mapName)
 			player:SetAttribute("FazendoTarefa", false)
 			player:SetAttribute("DeCostas", false)
 			started[player] = nil
+			unhide(player, false)
 			stopAnimation(player, "Task")
 			stopAnimation(player, "Board")
 			stopAnimation(player, "Caught")
@@ -753,6 +877,20 @@ function GameService.start(players, mapName)
 					setupTask(top, TaskDefinitions.Cola)
 				end
 			end
+		end
+	end
+	-- Esconderijos: embaixo de cada carteira (pela cadeira) e qualquer peça marcada com Esconderijo.
+	if desks then
+		for _, desk in desks:GetChildren() do
+			local seat = desk:FindFirstChild("Assento", true)
+			if seat and seat:IsA("BasePart") then
+				setupHide(seat, "Esconder-se embaixo da carteira")
+			end
+		end
+	end
+	for _, instance in map:GetDescendants() do
+		if instance:IsA("BasePart") and instance:GetAttribute("Esconderijo") then
+			setupHide(instance, instance:GetAttribute("EsconderijoTexto") or "Esconder-se")
 		end
 	end
 	local teacherDesk = map:FindFirstChild("MesaDoProfessor", true)
@@ -880,6 +1018,9 @@ function GameService.winner()
 end
 
 function GameService.stop()
+	for player in hidden do
+		unhide(player)
+	end
 	active = false
 	entranceUntil = 0
 	ReplicatedStorage:SetAttribute("Cutscene", nil)

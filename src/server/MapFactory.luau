@@ -327,6 +327,8 @@ function MapFactory.buildEscola()
 		for _, z in { -40, -28, -16 } do
 			local shelf = solid(shelves, "Estante", Vector3.new(12, 9, 2), Vector3.new(x, 5.5, z), rgb(120, 78, 50), Enum.Material.Wood)
 			shelf.Name = `Estante_{x}_{z}`
+			shelf:SetAttribute("Esconderijo", true)
+			shelf:SetAttribute("EsconderijoTexto", "Esconder-se atrás da estante")
 			solid(shelves, `Livros_{x}_{z}`, Vector3.new(11, 1.4, 2.1), Vector3.new(x, 7, z), rgb(70, 110, 150), smooth)
 		end
 	end
@@ -338,7 +340,9 @@ function MapFactory.buildEscola()
 	-- Banheiro (x 32..80, z -48..-8): boxes com divisórias e uma pia comprida.
 	local bath = folder(model, "Model", "Banheiro")
 	for _, x in { 38, 46, 54, 62, 70 } do
-		solid(bath, `Divisoria_{x}`, Vector3.new(0.5, 7, 8), Vector3.new(x, 4.5, -43), rgb(150, 190, 200), smooth)
+		local divider = solid(bath, `Divisoria_{x}`, Vector3.new(0.5, 7, 8), Vector3.new(x, 4.5, -43), rgb(150, 190, 200), smooth)
+		divider:SetAttribute("Esconderijo", true)
+		divider:SetAttribute("EsconderijoTexto", "Esconder-se no box")
 	end
 	solid(bath, "Bancada", Vector3.new(3, 3, 22), Vector3.new(77, 2.5, -22), rgb(230, 230, 235), smooth)
 	taskPoint(exclusives, "Pia_EntuparPia", Vector3.new(4, 3.4, 9), Vector3.new(74.5, 2.7, -22), rgb(90, 150, 200), "EntuparPia", smooth)
@@ -372,7 +376,9 @@ function MapFactory.buildEscola()
 		solid(yard, `Banco_{x}`, Vector3.new(8, 1, 2), Vector3.new(x, 2, 14), rgb(140, 100, 70), Enum.Material.Wood)
 	end
 	for _, spot in { { -64, 38 }, { -36, 42 }, { -10, 16 } } do
-		solid(yard, "Tronco", Vector3.new(2, 8, 2), Vector3.new(spot[1], 5, spot[2]), rgb(110, 76, 50), Enum.Material.Wood)
+		local trunk = solid(yard, "Tronco", Vector3.new(2, 8, 2), Vector3.new(spot[1], 5, spot[2]), rgb(110, 76, 50), Enum.Material.Wood)
+		trunk:SetAttribute("Esconderijo", true)
+		trunk:SetAttribute("EsconderijoTexto", "Esconder-se atrás da árvore")
 		local leaves = solid(yard, "Copa", Vector3.new(11, 11, 11), Vector3.new(spot[1], 12, spot[2]), rgb(70, 130, 70), Enum.Material.Grass)
 		leaves.Shape = Enum.PartType.Ball
 	end
