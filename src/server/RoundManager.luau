@@ -154,6 +154,7 @@ local function play(players, mapName): string
 		return "None"
 	end
 	GameService.start(present, mapName)
+	BotService.startSchool(MapService.active(), GameService.teacherPosition)
 	GameService.entrance()
 	setState(RoundState.Playing, Config.ROUND_DURATION)
 	for timeLeft = Config.ROUND_DURATION, 1, -1 do
@@ -171,6 +172,7 @@ local function ending(winner: string)
 	ReplicatedStorage:SetAttribute(RoundState.ATTR_WINNER, winner)
 	setState(RoundState.Ending, Config.ENDING_DURATION)
 	GameService.stop()
+	BotService.stopSchool()
 	BotService.clear()
 	for timeLeft = Config.ENDING_DURATION, 1, -1 do
 		ReplicatedStorage:SetAttribute(RoundState.ATTR_TIME_LEFT, timeLeft)

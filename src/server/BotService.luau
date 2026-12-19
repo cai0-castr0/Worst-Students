@@ -445,6 +445,94 @@ function BotService.startAmbient(count)
 	end
 end
 
+-- Alunos do ambiente na escola: passeiam pelos pontos da pasta Ambiente do mapa, conversam e
+-- reagem ao professor. Não têm papel, não contam como alunos e não bloqueiam a visão do flagra.
+local SCHOOL_CHATTER = {
+	"Você viu a prova de ontem?",
+	"Tô com fome...",
+	"Já fez o dever de casa?",
+	"Hoje o professor tá de mau humor.",
+	"Vamos pro pátio depois?",
+	"Shhh, fala baixo!",
+}
+local SCHOOL_ALERT = {
+	"O professor!",
+	"Psiu, ele vem aí!",
+	"Disfarça, disfarça!",
+	"Bom dia, professor!",
+}
+
+local school = {}
+
+function BotService.stopSchool()
+	for index = #school, 1, -1 do
+		local bot = school[index]
+		bot.running = false
+		bot.Parent = nil
+		if bot.Model then
+			bot.Model:Destroy()
+		end
+		school[index] = nil
+	end
+end
+
+-- map: modelo do mapa ativo; teacherRoot: função que devolve a posição do professor (ou nil).
+function BotService.startSchool(map, teacherPosition)
+	BotService.stopSchool()
+	local folder = map and map:FindFirstChild("Ambiente")
+	local count = math.min(map and map:GetAttribute("AlunosAmbiente") or 0, Config.SCHOOL_NPCS_MAX)
+	if not folder or count <= 0 then
+		return
+	end
+	local points = {}
+	for _, part in folder:GetChildren() do
+		if part:IsA("BasePart") then
+			table.insert(points, part.Position)
+		end
+	end
+	if #points == 0 then
+		return
+	end
+	local random = Random.new()
+	for _ = 1, count do
+		task.spawn(function()
+			local start = points[random:NextInteger(1, #points)] + Vector3.new(random:NextNumber(-2, 2), 3, random:NextNumber(-2, 2))
+			local bot = build("[NPC]", "AlunoAmbiente", start)
+			if not bot then
+				return
+			end
+			if not map.Parent then
+				bot.running = false
+				bot.Model:Destroy()
+				return
+			end
+			table.insert(school, bot)
+			local lastAlert = 0
+			task.spawn(function()
+				while bot.running do
+					task.wait(0.5)
+					local root = rootOf(bot)
+					local position = teacherPosition()
+					if root and position and (position - root.Position).Magnitude < 12 and os.clock() - lastAlert > 15 then
+						lastAlert = os.clock()
+						faceTowards(bot, position)
+						bubble(bot, SCHOOL_ALERT[random:NextInteger(1, #SCHOOL_ALERT)])
+					end
+				end
+			end)
+			task.wait(random:NextNumber(0, 3))
+			while bot.running do
+				local target = points[random:NextInteger(1, #points)]
+				moveTo(bot, target + Vector3.new(random:NextNumber(-3, 3), 0, random:NextNumber(-3, 3)), 20)
+				if bot.running and random:NextNumber() < 0.5 then
+					bubble(bot, SCHOOL_CHATTER[random:NextInteger(1, #SCHOOL_CHATTER)])
+				end
+				task.wait(random:NextNumber(2, 7))
+			end
+		end)
+	end
+end
+
 BotService.TAG = TAG
 
 return BotService

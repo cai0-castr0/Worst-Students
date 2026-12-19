@@ -221,6 +221,40 @@ local ok, err = pcall(function()
 					reachable(teacherSpawn, point.Position, "professor até " .. point.Name)
 				end
 				reachable(student, map.Diretoria.Position, "aluno até a diretoria")
+				-- Alunos do ambiente na escola: circulam, sem papel e fora da contagem de bots da partida.
+				local function inSchool()
+					local list = {}
+					for _, model in collection:GetTagged("AlunoAmbiente") do
+						local position = model:GetPivot().Position
+						if math.abs(position.X) < 85 and math.abs(position.Z) < 52 then
+							table.insert(list, model)
+						end
+					end
+					return list
+				end
+				waitUntil(function()
+					return #inSchool() >= 8
+				end, 20, "alunos do ambiente na escola")
+				local before = {}
+				for _, model in inSchool() do
+					assert(model:GetAttribute("Role") == nil, "NPC da escola com papel")
+					assert(not collection:HasTag(model, "BotParticipante"), "NPC da escola marcado como bot")
+					before[model] = model:GetPivot().Position
+				end
+				local moved = {}
+				for _ = 1, 16 do
+					task.wait(0.5)
+					for model, position in before do
+						if model.Parent and (model:GetPivot().Position - position).Magnitude > 3 then
+							moved[model] = true
+						end
+					end
+				end
+				local count = 0
+				for _ in moved do
+					count += 1
+				end
+				assert(count >= 3, "NPCs da escola quase não andaram: " .. count)
 			end
 			assert(human:GetAttribute("Role") == "Professor" and students == 4, "Papéis: professor humano e 4 bots alunos")
 			waitUntil(function()
@@ -239,6 +273,12 @@ local ok, err = pcall(function()
 			return replicated:GetAttribute("RoundState") == "Waiting"
 		end, 40, "volta à espera")
 		assert(#collection:GetTagged("BotParticipante") == 0, "Bots não foram removidos")
+		if testName == "WorstStudents:botescola" then
+			for _, model in collection:GetTagged("AlunoAmbiente") do
+				local position = model:GetPivot().Position
+				assert(not (math.abs(position.X) < 85 and math.abs(position.Z) < 52), "NPC da escola não foi removido")
+			end
+		end
 		return
 	end
 	if testName == "WorstStudents:vote" then

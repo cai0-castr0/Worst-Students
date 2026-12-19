@@ -8,6 +8,7 @@ local Config = {
 	HIDE_MAX = 7, -- segundos escondido antes de ser puxado para fora
 	HIDE_COOLDOWN = 8, -- espera depois de sair de um esconderijo
 	HIDE_NOISE_RADIUS = 14, -- quem está perto ouve a entrada no esconderijo
+	SCHOOL_NPCS_MAX = 12, -- teto de alunos do ambiente na partida (cada mapa define a sua quantidade)
 	LOBBY_NPCS = 4, -- alunos do ambiente que passeiam pelo lobby
 	ALLOWED_MAPS = nil, -- lista de nomes de mapas permitidos (nil = todos); usada em testes
 	MAP_NAMES = { SalaDeAula = "Sala de aula", Laboratorio = "Laboratório", Refeitorio = "Refeitório", Escola = "Escola grande" },

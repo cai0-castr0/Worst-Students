@@ -217,7 +217,9 @@ local function canSee(viewer, target)
 	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { viewer.Character }
+	local ignore = CollectionService:GetTagged("AlunoAmbiente")
+	table.insert(ignore, viewer.Character)
+	params.FilterDescendantsInstances = ignore
 	local hit = workspace:Raycast(from.Position, direction, params)
 	return not hit or hit.Instance:IsDescendantOf(target.Character)
 end
@@ -259,6 +261,11 @@ end
 
 -- API interna do servidor; não aceita pedidos diretos de clientes.
 GameService.tryCatch = handleCatch
+
+function GameService.teacherPosition()
+	local part = teacher and root(teacher)
+	return part and part.Position or nil
+end
 catchRequest.OnServerEvent:Connect(function(player, target)
 	if typeof(target) ~= "Instance" then
 		return

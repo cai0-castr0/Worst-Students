@@ -410,6 +410,15 @@ function MapFactory.buildEscola()
 	} do
 		marker(patrol, `Ponto{number}`, Vector3.new(position[1], 3, position[2]))
 	end
+	-- Alunos do ambiente: pontos de passeio e quantidade (decoração, sem papel na partida).
+	model:SetAttribute("AlunosAmbiente", 8)
+	local ambient = folder(model, "Folder", "Ambiente")
+	for number, position in {
+		{ -60, -20 }, { -30, -20 }, { -20, 0 }, { 30, 0 }, { 70, 0 }, { -40, 30 }, { -10, 36 }, { 20, 26 },
+		{ 4, -34 }, { 56, -24 }, { 50, 0 }, { 0, 0 }, { -52, -20 }, { 4, -14 },
+	} do
+		marker(ambient, `Ponto${number}`, Vector3.new(position[1], 3, position[2]))
+	end
 	return model
 end
 

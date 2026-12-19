@@ -125,6 +125,10 @@ function MapService.load(name: string?): Model
 	return map
 end
 
+function MapService.active()
+	return activeMap
+end
+
 function MapService.unload()
 	if activeMap then
 		activeMap:Destroy()
