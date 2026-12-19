@@ -734,6 +734,23 @@ local ok, err = pcall(function()
 		student:SetAttribute("FazendoTarefa", true)
 		service.tryCatch(teacher, student)
 		assert(student:GetAttribute("Advertencias") == 2, "Segundo flagrante deveria valer")
+		-- Inspeção de mochila: errar deixa o professor sem graça; acertar (provas) dá advertência.
+		teacherRoot.CFrame = CFrame.lookAt(Vector3.new(0, 6, -65), Vector3.new(4, 6, -65))
+		lookout.Character:PivotTo(CFrame.new(4, 6, -65))
+		task.wait(0.4)
+		require(game.ReplicatedStorage.Shared.AbilityDefinitions).Defs.Inspecionar.Cooldown = 1
+		lookout:SetAttribute("Suspeito", nil)
+		assert(not service.useAbility(lookout, "Inspecionar"), "Aluno usou a inspeção")
+		assert(service.useAbility(teacher, "Inspecionar"), "Inspeção falhou")
+		assert(lookout:GetAttribute("Advertencias") == 0, "Inspeção sem provas deu advertência")
+		assert(teacher:GetAttribute("Distraido") == true, "Professor não ficou sem graça")
+		waitUntil(function()
+			return teacher:GetAttribute("Distraido") == false and teacher:GetAttribute("Cd_Inspecionar") < workspace:GetServerTimeNow()
+		end, 6, "fim do constrangimento")
+		lookout:SetAttribute("Suspeito", os.clock())
+		assert(service.useAbility(teacher, "Inspecionar"), "Inspeção com provas falhou")
+		assert(lookout:GetAttribute("Advertencias") == 1, "Inspeção com provas não deu advertência")
+		assert(lookout:GetAttribute("Suspeito") == nil, "Provas não foram apreendidas")
 	elseif testName == "WorstStudents:random" then
 		local counts = { TarefaBolinha = 0, TarefaCola = 0, TarefaCadeira = 0 }
 		for _, object in map:GetDescendants() do

@@ -446,6 +446,19 @@ local function teacherBrain(bot, api)
 					api.useAbility(bot, "ChamarAtencao")
 				end
 			end
+			if myRoot and not bot:GetAttribute("DeCostas") then
+				for _, student in api.students() do
+					local position = positionOf(student)
+					if
+						position
+						and (position - myRoot.Position).Magnitude < 6
+						and random:NextNumber() < (if student:GetAttribute("Suspeito") then 0.3 else 0.02)
+					then
+						api.useAbility(bot, "Inspecionar")
+						break
+					end
+				end
+			end
 			if bot:GetAttribute("DeCostas") then
 				table.clear(seen)
 				continue

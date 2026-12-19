@@ -186,6 +186,17 @@ local function endLookout(player)
 	end
 end
 
+-- Quem acabou de concluir uma tarefa leva "provas" por um tempo; a inspeção só acerta esses.
+local function markSuspect(player)
+	local token = os.clock()
+	player:SetAttribute("Suspeito", token)
+	task.delay(AbilityDefinitions.Defs.Inspecionar.SuspectTime, function()
+		if connected(player) and player:GetAttribute("Suspeito") == token then
+			player:SetAttribute("Suspeito", nil)
+		end
+	end)
+end
+
 local function root(player)
 	return player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 end
@@ -227,6 +238,7 @@ local function resetPlayer(player)
 	player:SetAttribute("Cd_Esconder", nil)
 	player:SetAttribute("Lento", nil)
 	player:SetAttribute("Vigiando", false)
+	player:SetAttribute("Suspeito", nil)
 	lookouts[player] = nil
 	for id in AbilityDefinitions.Defs do
 		player:SetAttribute("Cd_" .. id, nil)
@@ -276,6 +288,24 @@ local function canSee(viewer, target)
 	return not hit or hit.Instance:IsDescendantOf(target.Character)
 end
 
+local function giveStrike(catcher, target)
+	target:SetAttribute("FazendoTarefa", false)
+	target:SetAttribute("Suspeito", nil)
+	started[target] = nil
+	stopAnimation(target, "Task")
+	playAnimation(target, "Caught", false)
+	local strikes = (target:GetAttribute("Advertencias") or 0) + 1
+	target:SetAttribute("Advertencias", strikes)
+	catches += 1
+	if strikes >= Config.MAX_STRIKES then
+		target:SetAttribute("Eliminado", true)
+		MapService.office(target)
+	end
+	notify(catcher, "Caught")
+	notify(target, "Caught")
+	setScore()
+end
+
 local function handleCatch(catcher, target)
 	if not eligible(catcher, "Professor") or not eligible(target, "Aluno") then
 		return
@@ -322,20 +352,7 @@ local function handleCatch(catcher, target)
 			return
 		end
 	end
-	target:SetAttribute("FazendoTarefa", false)
-	started[target] = nil
-	stopAnimation(target, "Task")
-	playAnimation(target, "Caught", false)
-	local strikes = (target:GetAttribute("Advertencias") or 0) + 1
-	target:SetAttribute("Advertencias", strikes)
-	catches += 1
-	if strikes >= Config.MAX_STRIKES then
-		target:SetAttribute("Eliminado", true)
-		MapService.office(target)
-	end
-	notify(catcher, "Caught")
-	notify(target, "Caught")
-	setScore()
+	giveStrike(catcher, target)
 end
 
 -- API interna do servidor; não aceita pedidos diretos de clientes.
@@ -500,6 +517,7 @@ local function setupTask(part, definition)
 		player:SetAttribute("FazendoTarefa", false)
 		stopAnimation(player, "Task")
 		notify(player, "Success")
+		markSuspect(player)
 		addScore(definition.Points, part, definition)
 	end
 	-- Resolve a resposta do minigame de um jogador real (o servidor decide).
@@ -539,6 +557,7 @@ local function setupTask(part, definition)
 			stopAnimation(player, "Task")
 			notify(player, "Success")
 			minigameEvent:FireClient(player, "Resultado", id, true)
+			markSuspect(player)
 			addScore(definition.Points, part, definition)
 		else
 			cancel(player)
@@ -664,6 +683,42 @@ function effects.ChamarAtencao(player, definition, from)
 				end
 			end)
 		end
+	end
+	return true
+end
+
+-- Inspeção de mochila (3.13): acerta quem tem provas (acabou de fazer tarefa); errar deixa o professor sem graça.
+function effects.Inspecionar(player, definition, from)
+	local best, bestDistance = nil, definition.Range
+	for student in participants do
+		local studentRoot = eligible(student, "Aluno") and not student:GetAttribute("Escondido") and root(student)
+		if studentRoot then
+			local offset = studentRoot.Position - from.Position
+			local distance = offset.Magnitude
+			if distance <= bestDistance and (distance < 1.5 or from.CFrame.LookVector:Dot(offset.Unit) > 0.3) then
+				best, bestDistance = student, distance
+			end
+		end
+	end
+	if not best then
+		return false
+	end
+	if best:GetAttribute("Suspeito") then
+		for _, point in taskPoints do
+			point.cancel(best)
+		end
+		giveStrike(player, best)
+	else
+		notify(best, "Bell")
+		notify(player, "Caught")
+		local token = os.clock() + definition.Embarrassed
+		player:SetAttribute("Distraido", true)
+		player:SetAttribute("DistraidoAte", token)
+		task.delay(definition.Embarrassed, function()
+			if connected(player) and player:GetAttribute("DistraidoAte") == token then
+				player:SetAttribute("Distraido", false)
+			end
+		end)
 	end
 	return true
 end

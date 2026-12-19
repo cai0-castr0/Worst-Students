@@ -21,6 +21,14 @@ local AbilityDefinitions = {
 			Duration = 2.5, -- segundos em que o professor perto do barulho não consegue flagrar
 			Radius = 25,
 		},
+		Inspecionar = {
+			Name = "Inspecionar",
+			Role = "Professor",
+			Cooldown = 18,
+			Range = 7, -- distância máxima, à frente do professor
+			SuspectTime = 20, -- segundos em que quem terminou uma tarefa leva "provas" na mochila
+			Embarrassed = 2.5, -- erro: o professor fica sem poder flagrar por esse tempo
+		},
 		Vigiar = {
 			Name = "Vigiar",
 			Role = "Aluno",
@@ -39,7 +47,7 @@ local AbilityDefinitions = {
 	},
 	-- Ordem das habilidades por papel: a posição é o botão/tecla (1 = Q ou X, 2 = R ou Y).
 	Order = {
-		Professor = { "VirarRapido", "ChamarAtencao" },
+		Professor = { "VirarRapido", "ChamarAtencao", "Inspecionar" },
 		Aluno = { "Distracao", "Corrida", "Vigiar" },
 	},
 }
