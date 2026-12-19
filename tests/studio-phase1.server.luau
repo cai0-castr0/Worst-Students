@@ -19,11 +19,18 @@ if testName == "WorstStudents:join" then
 end
 config.ENDING_DURATION = 3
 config.QUEUE_WAIT = 1
+local botTest = testName == "WorstStudents:botstudents" or testName == "WorstStudents:botteacher"
+config.BOTS_ENABLED = botTest
+if botTest then
+	config.ROUND_DURATION = if testName == "WorstStudents:botstudents" then 60 else 40
+	config.TASK_GOAL = if testName == "WorstStudents:botstudents" then 2 else 99
+	config.TEACHER_PREFERENCE = if testName == "WorstStudents:botstudents" then "human" else "bot"
+end
 
 -- Leva jogadores simulados ao quadrado da sala de 3 sempre que estão livres no lobby.
 task.spawn(function()
 	local pads = workspace:WaitForChild("Lobby"):WaitForChild("Salas")
-	local pad = pads:WaitForChild("Sala_2")
+	local pad = pads:WaitForChild(if botTest then "Sala_1" else "Sala_2")
 	while true do
 		local state = replicated:GetAttribute("RoundState")
 		if testName ~= "WorstStudents:rooms" and (state == "Waiting" or state == "Intermission") then
@@ -75,6 +82,44 @@ local function findRoles()
 end
 
 local ok, err = pcall(function()
+	if botTest then
+		local collection = game:GetService("CollectionService")
+		waitUntil(function()
+			return replicated:GetAttribute("RoundState") == "Playing"
+		end, 40, "início com bots")
+		local human = players:GetPlayers()[1]
+		local models = collection:GetTagged("BotParticipante")
+		assert(#models == 4, "Quantidade de bots: " .. #models)
+		local teachers, students = 0, 0
+		for _, model in models do
+			local name = model:FindFirstChildOfClass("Humanoid").DisplayName
+			assert(string.find(name, "[BOT]", 1, true), "Bot sem identificação")
+			if model:GetAttribute("Role") == "Professor" then
+				teachers += 1
+			elseif model:GetAttribute("Role") == "Aluno" then
+				students += 1
+			end
+		end
+		if testName == "WorstStudents:botstudents" then
+			assert(human:GetAttribute("Role") == "Professor" and students == 4, "Papéis: professor humano e 4 bots alunos")
+			waitUntil(function()
+				return replicated:GetAttribute("RoundState") == "Ending"
+			end, 55, "fim da partida com alunos-bot")
+			assert(replicated:GetAttribute("RoundWinner") == "Students", "Alunos-bot não venceram")
+			assert(replicated:GetAttribute("TasksDone") >= config.TASK_GOAL, "Tarefas dos bots não contaram")
+		else
+			assert(human:GetAttribute("Role") == "Aluno" and teachers == 1 and students == 3, "Papéis: professor-bot e aluno humano")
+			human:SetAttribute("FazendoTarefa", true)
+			waitUntil(function()
+				return (replicated:GetAttribute("Catches") or 0) >= 1
+			end, 35, "flagra do professor-bot")
+		end
+		waitUntil(function()
+			return replicated:GetAttribute("RoundState") == "Waiting"
+		end, 40, "volta à espera")
+		assert(#collection:GetTagged("BotParticipante") == 0, "Bots não foram removidos")
+		return
+	end
 	if testName == "WorstStudents:rooms" then
 		local pads = workspace:WaitForChild("Lobby"):WaitForChild("Salas")
 		for index in config.ROOMS do

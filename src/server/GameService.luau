@@ -8,6 +8,8 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local TaskDefinitions = require(ReplicatedStorage.Shared.TaskDefinitions)
 local MapService = require(script.Parent.MapService)
+local BotService = require(script.Parent.BotService)
+local CollectionService = game:GetService("CollectionService")
 
 local GameService = {}
 local feedback = Instance.new("RemoteEvent")
@@ -17,6 +19,9 @@ local catchRequest = Instance.new("RemoteEvent")
 catchRequest.Name = "RequestCatch"
 catchRequest.Parent = ReplicatedStorage
 local participants = {}
+local taskPoints = {}
+local boardPoint = nil
+local activeMap = nil
 local connections = {}
 local active = false
 local teacher = nil
@@ -64,6 +69,17 @@ local function playAnimation(player, kind, looped)
 	animations[player] = animations[player] or {}
 	animations[player][kind] = track
 	track:Play(0.1)
+end
+
+-- Bots são tabelas; jogadores reais são Instances.
+local function isBot(player)
+	return type(player) == "table"
+end
+
+local function notify(player, name)
+	if not isBot(player) then
+		feedback:FireClient(player, name)
+	end
 end
 
 -- Limita pedidos por jogador sem interferir em quem tenta interagir normalmente.
@@ -142,6 +158,26 @@ local function team(name, color)
 	return result
 end
 
+-- Campo de visão, distância e obstáculos: usado para flagrar e pelos bots.
+local function canSee(viewer, target)
+	local from, to = root(viewer), root(target)
+	if not from or not to then
+		return false
+	end
+	local direction = to.Position - from.Position
+	if direction.Magnitude < 0.01 or direction.Magnitude > Config.CATCH_DISTANCE then
+		return false
+	end
+	if from.CFrame.LookVector:Dot(direction.Unit) < Config.CATCH_VIEW_DOT then
+		return false
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { viewer.Character }
+	local hit = workspace:Raycast(from.Position, direction, params)
+	return not hit or hit.Instance:IsDescendantOf(target.Character)
+end
+
 local function handleCatch(catcher, target)
 	if not eligible(catcher, "Professor") or not eligible(target, "Aluno") then
 		return
@@ -152,22 +188,7 @@ local function handleCatch(catcher, target)
 	if catcher:GetAttribute("DeCostas") or not target:GetAttribute("FazendoTarefa") then
 		return
 	end
-	local from, to = root(catcher), root(target)
-	if not from or not to then
-		return
-	end
-	local direction = to.Position - from.Position
-	if direction.Magnitude < 0.01 or direction.Magnitude > Config.CATCH_DISTANCE then
-		return
-	end
-	if from.CFrame.LookVector:Dot(direction.Unit) < Config.CATCH_VIEW_DOT then
-		return
-	end
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { catcher.Character }
-	local hit = workspace:Raycast(from.Position, direction, params)
-	if hit and not hit.Instance:IsDescendantOf(target.Character) then
+	if not canSee(catcher, target) then
 		return
 	end
 	target:SetAttribute("FazendoTarefa", false)
@@ -181,16 +202,24 @@ local function handleCatch(catcher, target)
 		target:SetAttribute("Eliminado", true)
 		MapService.office(target)
 	end
-	feedback:FireClient(catcher, "Caught")
-	feedback:FireClient(target, "Caught")
+	notify(catcher, "Caught")
+	notify(target, "Caught")
 	setScore()
 end
 
 -- API interna do servidor; não aceita pedidos diretos de clientes.
 GameService.tryCatch = handleCatch
 catchRequest.OnServerEvent:Connect(function(player, target)
-	if typeof(target) == "Instance" and target:IsA("Player") and target.Parent == Players then
+	if typeof(target) ~= "Instance" then
+		return
+	end
+	if target:IsA("Player") and target.Parent == Players then
 		handleCatch(player, target)
+	elseif CollectionService:HasTag(target, BotService.TAG) then
+		local bot = BotService.fromModel(target)
+		if bot then
+			handleCatch(player, bot)
+		end
 	end
 end)
 
@@ -239,7 +268,7 @@ local function setupTask(part, definition)
 	prompt.RequiresLineOfSight = false
 	prompt:SetAttribute("RequiredRole", "Aluno")
 	prompt.Parent = part
-	connect(prompt.PromptButtonHoldBegan, function(player)
+	local function begin(player)
 		if
 			not eligible(player, "Aluno")
 			or not near(player, part, 10)
@@ -258,22 +287,18 @@ local function setupTask(part, definition)
 				end
 			end
 		end
-	end)
-	connect(prompt.PromptButtonHoldEnded, function(player)
+	end
+	local function cancel(player)
 		local session = started[player]
-		if not session or session.prompt ~= prompt then
-			return
-		end
-		-- Triggered pode chegar após HoldEnded; preserva a sessão por um instante.
-		task.delay(0.2, function()
-			if started[player] == session then
-				started[player] = nil
+		if session and session.prompt == prompt then
+			started[player] = nil
+			if connected(player) then
 				player:SetAttribute("FazendoTarefa", false)
-				stopAnimation(player, "Task")
 			end
-		end)
-	end)
-	connect(prompt.Triggered, function(player)
+			stopAnimation(player, "Task")
+		end
+	end
+	local function finish(player)
 		local session = started[player]
 		if
 			not eligible(player, "Aluno")
@@ -288,9 +313,24 @@ local function setupTask(part, definition)
 		player:SetAttribute("FazendoTarefa", false)
 		stopAnimation(player, "Task")
 		score += definition.Points
-		feedback:FireClient(player, "Success")
+		notify(player, "Success")
 		setScore()
+	end
+	connect(prompt.PromptButtonHoldBegan, begin)
+	connect(prompt.PromptButtonHoldEnded, function(player)
+		local session = started[player]
+		if not session or session.prompt ~= prompt then
+			return
+		end
+		-- Triggered pode chegar após HoldEnded; preserva a sessão por um instante.
+		task.delay(0.2, function()
+			if started[player] == session then
+				cancel(player)
+			end
+		end)
 	end)
+	connect(prompt.Triggered, finish)
+	table.insert(taskPoints, { part = part, definition = definition, begin = begin, finish = finish, cancel = cancel })
 end
 
 local function setupBoard(map)
@@ -307,7 +347,7 @@ local function setupBoard(map)
 	prompt.RequiresLineOfSight = false
 	prompt:SetAttribute("RequiredRole", "Professor")
 	prompt.Parent = board
-	connect(prompt.PromptButtonHoldBegan, function(player)
+	local function begin(player)
 		if not eligible(player, "Professor") or not near(player, board, 12) then
 			return
 		end
@@ -319,27 +359,94 @@ local function setupBoard(map)
 		characterRoot.CFrame = CFrame.lookAt(pos, Vector3.new(board.Position.X, pos.Y, board.Position.Z))
 		player:SetAttribute("DeCostas", true)
 		playAnimation(player, "Board", true)
-	end)
+	end
 	local function stop(player)
 		if connected(player) then
 			player:SetAttribute("DeCostas", false)
 			stopAnimation(player, "Board")
 		end
 	end
+	connect(prompt.PromptButtonHoldBegan, begin)
 	connect(prompt.PromptButtonHoldEnded, stop)
 	connect(prompt.Triggered, stop)
+	boardPoint = { part = board, begin = begin, stop = stop }
 end
+
+-- Interface usada pelos bots; todas as ações passam pelas mesmas validações dos jogadores.
+local botApi = {
+	active = function()
+		return active
+	end,
+	eligible = eligible,
+	taskPoints = function()
+		return taskPoints
+	end,
+	board = function()
+		return boardPoint
+	end,
+	tryCatch = handleCatch,
+	canSee = canSee,
+	occupied = function(point)
+		for _, session in started do
+			if session.part == point.part then
+				return true
+			end
+		end
+		return false
+	end,
+	isWatching = function(student)
+		return teacher ~= nil
+			and eligible(teacher, "Professor")
+			and not teacher:GetAttribute("DeCostas")
+			and canSee(teacher, student)
+	end,
+	students = function()
+		local list = {}
+		for player in participants do
+			if eligible(player, "Aluno") then
+				table.insert(list, player)
+			end
+		end
+		return list
+	end,
+	patrolPoints = function()
+		local list = {}
+		local spawns = activeMap and activeMap:FindFirstChild("Spawns")
+		if spawns then
+			for _, point in spawns:GetChildren() do
+				if point:IsA("BasePart") and string.sub(point.Name, 1, 5) == "Aluno" then
+					table.insert(list, Vector3.new(point.Position.X, 3, point.Position.Z - 3))
+				end
+			end
+		end
+		return list
+	end,
+}
 
 function GameService.start(players)
 	participants = {}
 	started = {}
 	requests = {}
 	animations = {}
+	taskPoints = {}
+	boardPoint = nil
 	score, catches = 0, 0
 	active = true
 	local map = MapService.load()
-	local chosen = Random.new():NextInteger(1, #players)
-	teacher = players[chosen]
+	activeMap = map
+	local candidates = players
+	if Config.TEACHER_PREFERENCE then
+		local filtered = {}
+		for _, player in players do
+			if isBot(player) == (Config.TEACHER_PREFERENCE == "bot") then
+				table.insert(filtered, player)
+			end
+		end
+		if #filtered > 0 then
+			candidates = filtered
+		end
+	end
+	teacher = candidates[Random.new():NextInteger(1, #candidates)]
 	local teacherTeam, studentTeam = team("Professor", "Bright red"), team("Alunos", "Bright blue")
 	local studentIndex = 0
 	for _, player in players do
@@ -436,6 +543,11 @@ function GameService.start(players)
 		end
 	end)
 	setScore()
+	for player in participants do
+		if isBot(player) then
+			BotService.think(player, player:GetAttribute("Role"), botApi)
+		end
+	end
 end
 
 function GameService.winner()
@@ -473,7 +585,9 @@ function GameService.stop()
 	end
 	table.clear(connections)
 	for player in participants do
-		if connected(player) then
+		if isBot(player) then
+			BotService.remove(player)
+		elseif connected(player) then
 			local character = player.Character
 			local detector = character and character:FindFirstChild("FlagrarAluno")
 			if detector then

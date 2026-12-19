@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
 local UserInputService = game:GetService("UserInputService")
 
 local RoundState = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RoundState"))
@@ -120,6 +121,18 @@ alert.TextScaled = true
 alert.Visible = false
 alert.Parent = gui
 
+-- Jogadores e bots (modelos com a tag BotParticipante) têm os mesmos atributos de papel.
+local function actors()
+	local list = {}
+	for _, other in Players:GetPlayers() do
+		table.insert(list, { holder = other, character = other.Character, target = other })
+	end
+	for _, model in CollectionService:GetTagged("BotParticipante") do
+		table.insert(list, { holder = model, character = model, target = model })
+	end
+	return list
+end
+
 local catchButton =
 	button("Flagrar", "FLAGRAR", Vector2.new(1, 1), UDim2.new(0.92, 0, 0.95, -88), UDim2.fromOffset(130, 52))
 catchButton.Visible = false
@@ -129,14 +142,15 @@ catchButton.Activated:Connect(function()
 		return
 	end
 	local candidate, bestDot = nil, Config.CATCH_VIEW_DOT
-	for _, other in Players:GetPlayers() do
-		local target = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+	for _, actor in actors() do
+		local other = actor.holder
+		local target = actor.character and actor.character:FindFirstChild("HumanoidRootPart")
 		if other:GetAttribute("Role") == "Aluno" and other:GetAttribute("FazendoTarefa") and target then
 			local direction = target.Position - myRoot.Position
 			if direction.Magnitude > 0 and direction.Magnitude <= Config.CATCH_DISTANCE then
 				local dot = myRoot.CFrame.LookVector:Dot(direction.Unit)
 				if dot > bestDot then
-					bestDot, candidate = dot, other
+					bestDot, candidate = dot, actor.target
 				end
 			end
 		end
@@ -175,9 +189,10 @@ RunService.Heartbeat:Connect(function(dt)
 	if not target then
 		return
 	end
-	for _, other in Players:GetPlayers() do
+	for _, actor in actors() do
+		local other = actor.holder
 		if other:GetAttribute("Role") == "Professor" and not other:GetAttribute("DeCostas") then
-			local from = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+			local from = actor.character and actor.character:FindFirstChild("HumanoidRootPart")
 			if from then
 				local direction = target.Position - from.Position
 				if
@@ -187,7 +202,7 @@ RunService.Heartbeat:Connect(function(dt)
 				then
 					local params = RaycastParams.new()
 					params.FilterType = Enum.RaycastFilterType.Exclude
-					params.FilterDescendantsInstances = { other.Character }
+					params.FilterDescendantsInstances = { actor.character }
 					local hit = Workspace:Raycast(from.Position, direction, params)
 					alert.Visible = not hit or hit.Instance:IsDescendantOf(player.Character)
 				end

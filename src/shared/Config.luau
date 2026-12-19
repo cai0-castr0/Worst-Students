@@ -3,7 +3,13 @@
 local Config = {
 	MIN_PLAYERS = 2, -- jogadores reais para iniciar enquanto não houver bots
 	MAX_PLAYERS = 6,
-	BOTS_ENABLED = false, -- quando ligado, bots completam as vagas e basta 1 jogador real
+	BOTS_ENABLED = true, -- quando ligado, bots completam as vagas e basta 1 jogador real
+	BOT_WALK_SPEED = 12,
+	BOT_REACTION_MIN = 0.5, -- aluno-bot para a tarefa depois de ser visto por esse tempo (sorteado)
+	BOT_REACTION_MAX = 1.6,
+	BOT_CATCH_DELAY = 0.9, -- professor-bot espera esse tempo vendo a bagunça antes de flagrar
+	BOT_PATIENCE = 8, -- segundos que o aluno-bot espera o professor parar de olhar
+	TEACHER_PREFERENCE = nil, -- só para testes: "bot" ou "human" força o tipo do professor
 	QUEUE_WAIT = 15, -- segundos até uma sala incompleta começar
 	-- Quadrados do lobby. Solo começa logo após a contagem (com bots completando as vagas).
 	ROOMS = {

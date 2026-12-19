@@ -4,7 +4,7 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const readline = require("node:readline");
 
-const scenarios = { round: 2, round3: 3, task: 2, task2: 2, chair: 2, board: 2, hud: 2, click: 2, button: 2, catch: 2, leave: 2, marathon: 2, random: 2, rate: 2, warning: 2, settings: 2, join: 2, media: 2, rooms: 3 };
+const scenarios = { round: 2, round3: 3, task: 2, task2: 2, chair: 2, board: 2, hud: 2, click: 2, button: 2, catch: 2, leave: 2, marathon: 2, random: 2, rate: 2, warning: 2, settings: 2, join: 2, media: 2, rooms: 3, botstudents: 1, botteacher: 1 };
 const selected = process.argv.slice(2);
 const names = selected.length ? selected : Object.keys(scenarios);
 if (names.some((name) => !Object.hasOwn(scenarios, name))) {

@@ -8,6 +8,7 @@ local RoundState = require(ReplicatedStorage.Shared.RoundState)
 local MapService = require(script.Parent.MapService)
 local GameService = require(script.Parent.GameService)
 local RoomQueue = require(script.Parent.RoomQueue)
+local BotService = require(script.Parent.BotService)
 
 local RoundManager = {}
 local running = false
@@ -46,7 +47,24 @@ local function countdown(room): boolean
 	return #RoomQueue.members(room) >= RoomQueue.minPlayers()
 end
 
-local function play(players: { Player }): string
+-- Cria bots em paralelo para as vagas que faltam na sala.
+local function fillWithBots(participants, missing: number)
+	local pending = missing
+	for _ = 1, missing do
+		task.spawn(function()
+			local bot = BotService.create()
+			if bot then
+				table.insert(participants, bot)
+			end
+			pending -= 1
+		end)
+	end
+	while pending > 0 do
+		task.wait(0.1)
+	end
+end
+
+local function play(players): string
 	local present = {}
 	for _, player in players do
 		if player.Parent == Players and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
@@ -73,6 +91,7 @@ local function ending(winner: string)
 	ReplicatedStorage:SetAttribute(RoundState.ATTR_WINNER, winner)
 	setState(RoundState.Ending, Config.ENDING_DURATION)
 	GameService.stop()
+	BotService.clear()
 	for timeLeft = Config.ENDING_DURATION, 1, -1 do
 		ReplicatedStorage:SetAttribute(RoundState.ATTR_TIME_LEFT, timeLeft)
 		task.wait(1)
@@ -96,7 +115,11 @@ function RoundManager.start()
 			if countdown(room) then
 				local players = RoomQueue.lock(room)
 				RoomQueue.setBusy(true)
-				local ok, winner = pcall(play, players)
+				local participants = table.clone(players)
+				if Config.BOTS_ENABLED then
+					fillWithBots(participants, room.size - #players)
+				end
+				local ok, winner = pcall(play, participants)
 				if not ok then
 					warn(`[Rodada] Erro na partida: {winner}`)
 					winner = "None"
