@@ -1,82 +1,100 @@
 --!strict
--- Ciclo de rodadas: Waiting -> Intermission -> Playing -> Ending -> Intermission...
--- O estado e o tempo restante ficam em atributos de ReplicatedStorage.
+-- Ciclo autoritativo: espera, intervalo, aula e resultado.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RoundState = require(ReplicatedStorage.Shared.RoundState)
+local MapService = require(script.Parent.MapService)
+local GameService = require(script.Parent.GameService)
 
 local RoundManager = {}
+local running = false
+
+local function readyPlayers(): { Player }
+	local result = {}
+	for _, player in Players:GetPlayers() do
+		if player.Presence == Enum.PlayerPresence.Connected then
+			table.insert(result, player)
+		end
+	end
+	return result
+end
 
 local function setState(state: string, timeLeft: number)
-	ReplicatedStorage:SetAttribute(RoundState.ATTR_STATE, state)
 	ReplicatedStorage:SetAttribute(RoundState.ATTR_TIME_LEFT, timeLeft)
+	ReplicatedStorage:SetAttribute(RoundState.ATTR_STATE, state)
 	print(`[Rodada] {state} ({timeLeft}s)`)
-end
-
-local function hasEnoughPlayers(): boolean
-	return #Players:GetPlayers() >= Config.MIN_PLAYERS
-end
-
--- Conta de `duration` até 0, atualizando o atributo a cada segundo.
--- Para antes se `shouldStop` retornar true. Retorna true se o tempo acabou.
-local function countdown(duration: number, shouldStop: () -> boolean): boolean
-	for timeLeft = duration, 1, -1 do
-		ReplicatedStorage:SetAttribute(RoundState.ATTR_TIME_LEFT, timeLeft)
-		if shouldStop() then
-			return false
-		end
-		task.wait(1)
-	end
-	ReplicatedStorage:SetAttribute(RoundState.ATTR_TIME_LEFT, 0)
-	-- Um jogador pode ter saído durante o último segundo da contagem.
-	return not shouldStop()
 end
 
 local function waitForPlayers()
 	setState(RoundState.Waiting, 0)
-	while not hasEnoughPlayers() do
-		Players.PlayerAdded:Wait()
+	while #readyPlayers() < Config.MIN_PLAYERS do
+		task.wait(1)
 	end
 end
 
--- Retorna true se a contagem terminou com jogadores suficientes.
-local function runIntermission(): boolean
+local function intermission(): boolean
+	ReplicatedStorage:SetAttribute(RoundState.ATTR_WINNER, nil)
 	setState(RoundState.Intermission, Config.LOBBY_DURATION)
-	return countdown(Config.LOBBY_DURATION, function()
-		return not hasEnoughPlayers()
-	end)
-end
-
--- Retorna o vencedor da aula. Por enquanto, se o tempo acaba, os Alunos vencem.
--- As condições de vitória (tarefas e flagras) entram nas próximas features.
-local function runPlaying(): string
-	setState(RoundState.Playing, Config.ROUND_DURATION)
-	local timeUp = countdown(Config.ROUND_DURATION, function()
-		return not hasEnoughPlayers()
-	end)
-	if timeUp then
-		return "Students"
+	for timeLeft = Config.LOBBY_DURATION, 1, -1 do
+		if #readyPlayers() < Config.MIN_PLAYERS then
+			return false
+		end
+		ReplicatedStorage:SetAttribute(RoundState.ATTR_TIME_LEFT, timeLeft)
+		task.wait(1)
 	end
-	return "None" -- jogadores saíram no meio da aula
+	return #readyPlayers() >= Config.MIN_PLAYERS
 end
 
-local function runEnding(winner: string)
+local function play(): string
+	local players = readyPlayers()
+	if #players < Config.MIN_PLAYERS then
+		return "None"
+	end
+	GameService.start(players)
+	setState(RoundState.Playing, Config.ROUND_DURATION)
+	for timeLeft = Config.ROUND_DURATION, 1, -1 do
+		ReplicatedStorage:SetAttribute(RoundState.ATTR_TIME_LEFT, timeLeft)
+		local winner = GameService.winner()
+		if winner then
+			return winner
+		end
+		task.wait(1)
+	end
+	return GameService.winner() or "Teacher"
+end
+
+local function ending(winner: string)
 	ReplicatedStorage:SetAttribute(RoundState.ATTR_WINNER, winner)
 	setState(RoundState.Ending, Config.ENDING_DURATION)
-	countdown(Config.ENDING_DURATION, function()
-		return false
-	end)
-	ReplicatedStorage:SetAttribute(RoundState.ATTR_WINNER, nil)
+	GameService.stop()
+	for timeLeft = Config.ENDING_DURATION, 1, -1 do
+		ReplicatedStorage:SetAttribute(RoundState.ATTR_TIME_LEFT, timeLeft)
+		task.wait(1)
+	end
 end
 
 function RoundManager.start()
+	if running then
+		return
+	end
+	running = true
+	MapService.prepare()
+	Players.PlayerAdded:Connect(GameService.preparePlayer)
+	for _, player in Players:GetPlayers() do
+		GameService.preparePlayer(player)
+	end
 	task.spawn(function()
 		while true do
 			waitForPlayers()
-			if runIntermission() then
-				runEnding(runPlaying())
+			if intermission() then
+				local ok, winner = pcall(play)
+				if not ok then
+					warn(`[Rodada] Erro na partida: {winner}`)
+					winner = "None"
+				end
+				ending(winner)
 			end
 		end
 	end)
