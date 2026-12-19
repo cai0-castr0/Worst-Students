@@ -126,6 +126,8 @@ Os cenários de teste ficam em `tests/`; rode `node tests/run-studio-tests.cjs` 
 - [ ] Refazer `Laboratorio` e `Refeitorio` à mão (hoje são gerados por código, sem arte) com estrutura compatível de spawns, diretoria, quadro ou equivalente e pontos de tarefa.
 - [ ] Testar votação, carregamento, caminhos, interações e retorno ao lobby nos três mapas.
 
+**Protótipo em fases (Colégio):** mapa único `Colegio` (4 salas + corredor + diretoria) em que cada aula é uma fase: 1 Sala de aula, 2 Ginásio, 3 Laboratório de Química, 4 Refeitório. Cada fase tem meta de pontos, tarefas e minigames próprios (Cesta, Placar, Explodir, Suco etc.), lousa própria e contorno amarelo nas tarefas ativas; ao bater a meta toca o sinal e todos vão para a sala seguinte (`Config.STAGE_TRANSITION`); vencer a última fase vence a partida. Bots com navegação nova (recalcula caminho, detecta travamento, pula) e decisões melhores: o aluno escolhe tarefa longe do professor e foge dele; o professor investiga barulho, se vira para quem ouve, persegue e cobre a sala. Lobby e iluminação com visual novo. Teste `fases`. Pendente: arte feita à mão, sons por fase, animações e balanceamento com pessoas reais.
+
 **Estado da Fase 3:** feitas 3.1 a 3.8, 3.10 a 3.14 (versão 1) em versão funcional. Faltam 3.9 (balanceamento, precisa de partidas reais), 3.15 e 3.16 (aulas diferentes e ginásio) e as demais mecânicas da 3.13 e a arte dos mapas.
 
 **Visual (UI):** tema compartilhado em `UITheme` (lousa, giz amarelo, botões com resposta) aplicado ao HUD e aos minigames. Falta aplicar às telas de votação, fila, espectador e habilidades, e arte própria (ícones, prompts de interação) feita à mão ou com assets de licença conferida.

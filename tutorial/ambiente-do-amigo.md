@@ -148,6 +148,6 @@ Dicas de uso:
 - [ ] Rojo conectado; `Client.Minigame` e `Server.MapFactory` aparecem no Explorer.
 - [ ] MCP ativo e `%LOCALAPPDATA%\Roblox\mcp.bat` existe.
 - [ ] `node tests/run-studio-tests.cjs round` termina em `PASS`.
-- [ ] `node tests/run-studio-tests.cjs botescola hide` termina em `PASS` (valida bots, Escola grande e esconder-se).
+- [ ] `node tests/run-studio-tests.cjs fases hide` termina em `PASS` (valida o jogo em fases com bots e o esconder-se).
 
 Se todos os itens estiverem marcados, o seu ambiente equivale ao do Gabriel. O tutorial mais geral, com mais contexto sobre cada ferramenta, é [como-testar-no-roblox.md](como-testar-no-roblox.md).
