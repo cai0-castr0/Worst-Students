@@ -156,6 +156,7 @@ Os cenários de teste ficam em `tests/`; rode `node tests/run-studio-tests.cjs` 
 **Pronto quando:** o conteúdo previsto funciona de ponta a ponta e os dados sobrevivem a novas sessões.
 
 ## Fase 5 — Testes finais e publicação
+- [ ] **Última etapa — Celular (por decisão do dono):** só depois de a mecânica e o protótipo estarem sólidos. Foco em HUD, faixa de troca de aula, minigames em retrato e paisagem (Device Simulator), botões de toque e uma partida completa em aparelho real. Até lá, o foco total é mecânica e jogo funcional no computador.
 
 - [ ] Executar testes de regressão para cada papel, vitória, mapa, tarefa, habilidade e fluxo de progresso.
 - [ ] Testar dois a seis jogadores, entrada e saída durante partidas, reconexão, encerramento de servidor, empate de votação e falhas de dados.
