@@ -59,8 +59,16 @@ if testName == "WorstStudents:marathon" then
 end
 if testName == "WorstStudents:task" or testName == "WorstStudents:marathon" then
 	config.TASK_GOAL = 1
-elseif testName == "WorstStudents:task2" then
+elseif testName == "WorstStudents:task2" or testName:match("^WorstStudents:minigame") then
 	config.TASK_GOAL = 2
+	-- Modo do cliente de teste: correct, wrong, fast, ui (setas pelo teclado virtual)
+	replicated:SetAttribute("TestMinigameMode", testName:match("^WorstStudents:minigame(%a+)$") or "correct")
+	local debugEvent = Instance.new("RemoteEvent")
+	debugEvent.Name = "TestMinigameDbg"
+	debugEvent.Parent = replicated
+	debugEvent.OnServerEvent:Connect(function(_, message)
+		replicated:SetAttribute("TestDbg", message)
+	end)
 elseif testName == "WorstStudents:chair" then
 	config.TASK_GOAL = 3
 end
@@ -73,7 +81,8 @@ local function waitUntil(condition, seconds, description)
 		end
 		task.wait(0.1)
 	until os.clock() > deadline
-	error("Tempo esgotado: " .. description)
+	local extra = replicated:GetAttribute("TestDbg")
+	error("Tempo esgotado: " .. description .. (if extra then " | cliente: " .. tostring(extra) else ""))
 end
 
 local function findRoles()
@@ -330,8 +339,9 @@ local ok, err = pcall(function()
 		testName == "WorstStudents:task"
 		or testName == "WorstStudents:task2"
 		or testName == "WorstStudents:chair"
+		or testName:match("^WorstStudents:minigame")
 	then
-		local taskName = if testName == "WorstStudents:task2"
+		local taskName = if testName == "WorstStudents:task2" or testName:match("^WorstStudents:minigame")
 			then "TarefaCola"
 			elseif testName == "WorstStudents:chair" then "TarefaCadeira"
 			else "TarefaBolinha"
@@ -343,6 +353,16 @@ local ok, err = pcall(function()
 		waitUntil(function()
 			return students[1]:GetAttribute("FazendoTarefa") == true
 		end, 8, "tarefa iniciada")
+		local mode = replicated:GetAttribute("TestMinigameMode")
+		if mode == "wrong" or mode == "fast" then
+			waitUntil(function()
+				return students[1]:GetAttribute("FazendoTarefa") == false
+			end, 8, "falha do minigame")
+			assert((replicated:GetAttribute("TasksDone") or 0) == 0, "Falha do minigame concedeu pontos: " .. tostring(replicated:GetAttribute("TasksDone")))
+			waitUntil(function()
+				return students[1]:GetAttribute("FazendoTarefa") == true
+			end, 10, "nova tentativa")
+		end
 		local humanoid = students[1].Character:FindFirstChildOfClass("Humanoid")
 		if humanoid.RigType == Enum.HumanoidRigType.R15 then
 			local animator = humanoid:FindFirstChildOfClass("Animator")

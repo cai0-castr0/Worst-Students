@@ -10,6 +10,8 @@ local RoundState = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 local Config = require(ReplicatedStorage.Shared.Config)
 local AbilityDefinitions = require(ReplicatedStorage.Shared.AbilityDefinitions)
 local SoundPlayer = require(script.Parent:WaitForChild("SoundPlayer"))
+local UITheme = require(script.Parent:WaitForChild("UITheme"))
+local Minigame = require(script.Parent:WaitForChild("Minigame"))
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
@@ -23,14 +25,17 @@ panel.Name = "Painel"
 panel.AnchorPoint = Vector2.new(0.5, 0)
 panel.Position = UDim2.fromScale(0.5, 0.02)
 panel.Size = UDim2.new(0.9, 0, 0, 130)
-panel.BackgroundColor3 = Color3.fromRGB(28, 39, 52)
-panel.BackgroundTransparency = 0.15
+panel.BackgroundColor3 = Color3.new(1, 1, 1)
+panel.BackgroundTransparency = 0.08
+panel.BorderSizePixel = 0
+UITheme.gradient(panel, UITheme.Colors.BoardLight, UITheme.Colors.Board)
+UITheme.stroke(panel, UITheme.Colors.Chalk, 2, 0.7)
 panel.Parent = gui
 local constraint = Instance.new("UISizeConstraint")
 constraint.MaxSize = Vector2.new(560, 130)
 constraint.Parent = panel
 local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(0, 12)
+corner.CornerRadius = UDim.new(0, 16)
 corner.Parent = panel
 
 local function label(name, y, height, size)
@@ -39,8 +44,8 @@ local function label(name, y, height, size)
 	text.BackgroundTransparency = 1
 	text.Position = UDim2.new(0, 8, 0, y)
 	text.Size = UDim2.new(1, -16, 0, height)
-	text.Font = Enum.Font.GothamBold
-	text.TextColor3 = Color3.new(1, 1, 1)
+	text.Font = UITheme.Fonts.Strong
+	text.TextColor3 = UITheme.Colors.Chalk
 	text.TextSize = size
 	text.TextWrapped = true
 	text.TextScaled = true
@@ -48,26 +53,18 @@ local function label(name, y, height, size)
 	return text
 end
 local title = label("Estado", 4, 30, 20)
+title.Font = UITheme.Fonts.Title
+title.TextColor3 = UITheme.Colors.Accent
 local detail = label("Papel", 35, 38, 16)
 local instructions = label("Instrucoes", 75, 48, 14)
-instructions.Font = Enum.Font.Gotham
+instructions.Font = UITheme.Fonts.Body
+instructions.TextColor3 = UITheme.Colors.Muted
 
 local function button(name, text, anchor, position, size)
-	local result = Instance.new("TextButton")
-	result.Name = name
-	result.Text = text
+	local result = UITheme.button(gui, name, text, Color3.fromRGB(42, 94, 112))
 	result.AnchorPoint = anchor
 	result.Position = position
 	result.Size = size
-	result.BackgroundColor3 = Color3.fromRGB(42, 94, 112)
-	result.TextColor3 = Color3.new(1, 1, 1)
-	result.Font = Enum.Font.GothamBold
-	result.TextScaled = true
-	result.Selectable = true
-	result.Parent = gui
-	local round = Instance.new("UICorner")
-	round.CornerRadius = UDim.new(0, 10)
-	round.Parent = result
 	return result
 end
 
@@ -114,12 +111,14 @@ alert.Name = "AlertaProfessor"
 alert.AnchorPoint = Vector2.new(0.5, 0)
 alert.Position = UDim2.new(0.5, 0, 0.02, 137)
 alert.Size = UDim2.fromOffset(250, 34)
-alert.BackgroundColor3 = Color3.fromRGB(186, 63, 47)
+alert.BackgroundColor3 = UITheme.Colors.Bad
 alert.TextColor3 = Color3.new(1, 1, 1)
-alert.Text = "PROFESSOR OLHANDO!"
-alert.Font = Enum.Font.GothamBold
+alert.Text = "👀 PROFESSOR OLHANDO!"
+alert.Font = UITheme.Fonts.Title
 alert.TextScaled = true
 alert.Visible = false
+UITheme.corner(alert, 10)
+UITheme.stroke(alert, Color3.new(1, 1, 1), 2, 0.5)
 alert.Parent = gui
 
 -- Jogadores e bots (modelos com a tag BotParticipante) têm os mesmos atributos de papel.
@@ -371,6 +370,7 @@ catchButton.Activated:Connect(function()
 end)
 
 ReplicatedStorage:WaitForChild("GameFeedback").OnClientEvent:Connect(SoundPlayer.play)
+Minigame.init(gui)
 ReplicatedStorage:GetAttributeChangedSignal(RoundState.ATTR_STATE):Connect(function()
 	local state = ReplicatedStorage:GetAttribute(RoundState.ATTR_STATE)
 	if state == RoundState.Playing then

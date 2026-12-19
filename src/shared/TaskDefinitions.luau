@@ -16,10 +16,11 @@ return {
 		ObjectText = "Carteira",
 		Duration = 6,
 		Points = 2,
+		Minigame = { Kind = "Sequencia", Length = 4, MaxTime = 9 },
 	},
 	-- Tarefas exclusivas de mapas (pontos em PontosExclusivos com o atributo Tarefa).
-	Misturar = { Name = "TarefaMisturar", ActionText = "Misturar poção", ObjectText = "Bancada", Duration = 5, Points = 2 },
-	Microscopio = { Name = "TarefaMicroscopio", ActionText = "Mexer no microscópio", ObjectText = "Bancada", Duration = 4, Points = 2 },
+	Misturar = { Name = "TarefaMisturar", ActionText = "Misturar poção", ObjectText = "Bancada", Duration = 5, Points = 2, Minigame = { Kind = "Momento", Period = 1.6, Width = 0.16, MaxTime = 8 } },
+	Microscopio = { Name = "TarefaMicroscopio", ActionText = "Mexer no microscópio", ObjectText = "Bancada", Duration = 4, Points = 2, Minigame = { Kind = "Sequencia", Length = 3, MaxTime = 8 } },
 	RoubarMerenda = { Name = "TarefaMerenda", ActionText = "Roubar merenda", ObjectText = "Balcão", Duration = 4, Points = 2 },
 	GuerraDeComida = { Name = "TarefaGuerraDeComida", ActionText = "Começar guerra de comida", ObjectText = "Mesa", Duration = 7, Points = 3 },
 	Cadeira = {
@@ -28,5 +29,6 @@ return {
 		ObjectText = "Mesa do professor",
 		Duration = 5,
 		Points = 3,
+		Minigame = { Kind = "Momento", Period = 1.1, Width = 0.1, MaxTime = 8 },
 	},
 }

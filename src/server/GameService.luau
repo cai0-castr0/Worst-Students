@@ -34,6 +34,11 @@ for slot, keys in { { Enum.KeyCode.Q, Enum.KeyCode.ButtonX }, { Enum.KeyCode.R, 
 		binding.Parent = action
 	end
 end
+-- Minigames: servidor -> cliente: "Iniciar", id, tipo, dados; cliente -> servidor: id, resposta.
+local minigameEvent = Instance.new("RemoteEvent")
+minigameEvent.Name = "Minigame"
+minigameEvent.Parent = ReplicatedStorage
+local MINIGAME_DIRECTIONS = { "Up", "Down", "Left", "Right" }
 local catchRequest = Instance.new("RemoteEvent")
 catchRequest.Name = "RequestCatch"
 catchRequest.Parent = ReplicatedStorage
@@ -294,7 +299,8 @@ local function setupTask(part, definition)
 	prompt.Name = definition.Name
 	prompt.ActionText = definition.ActionText
 	prompt.ObjectText = definition.ObjectText
-	prompt.HoldDuration = definition.Duration
+	local minigame = definition.Minigame
+	prompt.HoldDuration = if minigame then 0 else definition.Duration
 	prompt.MaxActivationDistance = 8
 	prompt.RequiresLineOfSight = false
 	prompt:SetAttribute("RequiredRole", "Aluno")
@@ -310,9 +316,36 @@ local function setupTask(part, definition)
 		then
 			return
 		end
-		started[player] = { prompt = prompt, at = os.clock(), part = part, duration = definition.Duration }
+		local session = {
+			prompt = prompt,
+			at = os.clock(),
+			part = part,
+			duration = if minigame then math.max(definition.Duration, minigame.MaxTime) else definition.Duration,
+		}
+		started[player] = session
 		player:SetAttribute("FazendoTarefa", true)
 		playAnimation(player, "Task", true)
+		if minigame and not isBot(player) then
+			local random = Random.new()
+			local data = { Title = definition.ActionText, MaxTime = minigame.MaxTime }
+			session.challenge = { id = random:NextInteger(1, 1e9), kind = minigame.Kind }
+			if minigame.Kind == "Sequencia" then
+				local sequence = {}
+				for index = 1, minigame.Length do
+					sequence[index] = MINIGAME_DIRECTIONS[random:NextInteger(1, #MINIGAME_DIRECTIONS)]
+				end
+				session.challenge.sequence = sequence
+				data.Sequence = sequence
+			else
+				session.challenge.center = random:NextNumber(0.3, 0.7)
+				session.challenge.period = minigame.Period
+				session.challenge.width = minigame.Width
+				data.Center = session.challenge.center
+				data.Period = minigame.Period
+				data.Width = minigame.Width
+			end
+			minigameEvent:FireClient(player, "Iniciar", session.challenge.id, minigame.Kind, data)
+		end
 		if definition == TaskDefinitions.Cola then
 			for _, listener in Players:GetPlayers() do
 				if near(listener, part, 30) then
@@ -342,6 +375,9 @@ local function setupTask(part, definition)
 		then
 			return
 		end
+		if minigame and not isBot(player) then
+			return -- jogadores reais concluem pelo resultado do minigame
+		end
 		started[player] = nil
 		player:SetAttribute("FazendoTarefa", false)
 		stopAnimation(player, "Task")
@@ -349,21 +385,83 @@ local function setupTask(part, definition)
 		notify(player, "Success")
 		setScore()
 	end
-	connect(prompt.PromptButtonHoldBegan, begin)
-	connect(prompt.PromptButtonHoldEnded, function(player)
+	-- Resolve a resposta do minigame de um jogador real (o servidor decide).
+	local function resolve(player, id, answer)
 		local session = started[player]
-		if not session or session.prompt ~= prompt then
+		local challenge = session and session.challenge
+		if not challenge or session.prompt ~= prompt or challenge.id ~= id then
 			return
 		end
-		-- Triggered pode chegar após HoldEnded; preserva a sessão por um instante.
-		task.delay(0.2, function()
-			if started[player] == session then
-				cancel(player)
+		local elapsed = os.clock() - session.at
+		local ok = false
+		if eligible(player, "Aluno") and near(player, part, 10) and elapsed <= minigame.MaxTime then
+			if challenge.kind == "Sequencia" then
+				if type(answer) == "table" and #answer == #challenge.sequence and elapsed >= 0.25 * #challenge.sequence then
+					ok = true
+					for index, direction in challenge.sequence do
+						if answer[index] ~= direction then
+							ok = false
+							break
+						end
+					end
+				end
+			elseif type(answer) == "number" and answer == answer then
+				-- O cliente informa há quanto tempo o marcador começou; o servidor limita a diferença.
+				local lag = elapsed - answer
+				if lag >= -0.05 and lag <= 0.35 then
+					local phase = (answer / challenge.period) % 1
+					local position = if phase < 0.5 then phase * 2 else 2 - phase * 2
+					ok = math.abs(position - challenge.center) <= challenge.width
+				end
 			end
+		end
+		session.challenge = nil
+		if ok then
+			started[player] = nil
+			player:SetAttribute("FazendoTarefa", false)
+			stopAnimation(player, "Task")
+			score += definition.Points
+			notify(player, "Success")
+			minigameEvent:FireClient(player, "Resultado", id, true)
+			setScore()
+		else
+			cancel(player)
+			notify(player, "Caught")
+			minigameEvent:FireClient(player, "Resultado", id, false)
+			-- Erro faz barulho: quem está perto escuta.
+			for _, listener in Players:GetPlayers() do
+				if near(listener, part, 30) then
+					notify(listener, "Paper")
+				end
+			end
+		end
+	end
+	if minigame then
+		connect(prompt.Triggered, begin)
+	else
+		connect(prompt.PromptButtonHoldBegan, begin)
+		connect(prompt.PromptButtonHoldEnded, function(player)
+			local session = started[player]
+			if not session or session.prompt ~= prompt then
+				return
+			end
+			-- Triggered pode chegar após HoldEnded; preserva a sessão por um instante.
+			task.delay(0.2, function()
+				if started[player] == session then
+					cancel(player)
+				end
+			end)
 		end)
-	end)
-	connect(prompt.Triggered, finish)
-	table.insert(taskPoints, { part = part, definition = definition, begin = begin, finish = finish, cancel = cancel })
+		connect(prompt.Triggered, finish)
+	end
+	table.insert(taskPoints, {
+		part = part,
+		definition = definition,
+		begin = begin,
+		finish = finish,
+		cancel = cancel,
+		resolve = resolve,
+	})
 end
 
 local function setupBoard(map)
@@ -665,6 +763,21 @@ function GameService.start(players, mapName)
 		end
 	end
 	setupBoard(map)
+	connect(minigameEvent.OnServerEvent, function(player, id, answer)
+		local session = started[player]
+		if not session or not session.challenge or not allowRequest(player, "minigame") then
+			return
+		end
+		for _, point in taskPoints do
+			if point.part == session.part and point.resolve then
+				if id == "Cancelar" then
+					point.cancel(player)
+				else
+					point.resolve(player, id, answer)
+				end
+			end
+		end
+	end)
 	local board = map:FindFirstChild("Lousa", true)
 	local elapsed = 0
 	connect(RunService.Heartbeat, function(dt)

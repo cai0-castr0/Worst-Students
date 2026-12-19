@@ -268,7 +268,95 @@ if player:GetAttribute("Role") == "Aluno" then
 		:WaitForChild("MapaAtivo")
 		:FindFirstChild(replicated:GetAttribute("TestTaskName") or "TarefaBolinha", true)
 	task.wait(1)
-	prompt:InputHoldBegin()
-	task.wait(prompt.HoldDuration + 1)
-	prompt:InputHoldEnd()
+	local mode = replicated:GetAttribute("TestMinigameMode")
+	if prompt.HoldDuration > 0 then
+		prompt:InputHoldBegin()
+		task.wait(prompt.HoldDuration + 1)
+		prompt:InputHoldEnd()
+	else
+		-- Minigame: abre o desafio, responde conforme o modo e, se falhar de propósito, tenta de novo.
+		local event = replicated:WaitForChild("Minigame")
+		local gui = player:WaitForChild("PlayerGui"):WaitForChild("WorstStudentsHUD")
+		local function attempt(how)
+			local session
+			local connection = event.OnClientEvent:Connect(function(kind, id, minigameKind, data)
+				if kind == "Iniciar" then
+					session = { id = id, kind = minigameKind, data = data, at = os.clock() }
+				end
+			end)
+			prompt:InputHoldBegin()
+			task.wait(0.1)
+			prompt:InputHoldEnd()
+			local deadline = os.clock() + 8
+			repeat
+				task.wait(0.05)
+			until session or os.clock() > deadline
+			connection:Disconnect()
+			assert(session, "Minigame não iniciou")
+			if how == "ui" then
+				assert(gui.Minigame.Visible, "Painel do minigame não apareceu")
+				local input = game:GetService("UserInputService"):CreateVirtualInput()
+				local inset = game:GetService("GuiService"):GetGuiInset()
+				task.wait(0.5)
+				for index, direction in session.data.Sequence do
+					local arrow = gui.Minigame:FindFirstChild("Seta" .. direction, true)
+					local tile = gui.Minigame:FindFirstChild("Passo" .. index, true)
+					assert(arrow and tile, "sem seta no passo " .. index .. " visivel=" .. tostring(gui.Minigame.Visible) .. " hint=" .. gui.Minigame.Dica.Text .. " entrou=" .. tostring(gui.Minigame:GetAttribute("Entrou")))
+					for _ = 1, 5 do
+						local position = arrow.AbsolutePosition + arrow.AbsoluteSize / 2 + inset
+						input:SendMousePosition(position)
+						task.wait(0.3)
+						input:SendMouseButton(position, Enum.UserInputType.MouseButton1, true)
+						task.wait(0.1)
+						input:SendMouseButton(position, Enum.UserInputType.MouseButton1, false)
+						task.wait(0.4)
+						local entered = string.split(tostring(gui.Minigame:GetAttribute("Entrou")), " | ")[1]
+						if #string.split(entered, ",") >= index or not gui.Minigame.Visible then
+							break
+						end
+					end
+				end
+				local closeAt = os.clock() + 4
+				repeat
+					task.wait(0.1)
+				until not gui.Minigame.Visible or os.clock() > closeAt
+				assert(not gui.Minigame.Visible, "Painel não fechou depois do resultado")
+				return
+			end
+			local data = session.data
+			if session.kind == "Sequencia" then
+				local answer = table.clone(data.Sequence)
+				if how == "wrong" then
+					answer[1] = if answer[1] == "Up" then "Down" else "Up"
+				end
+				if how ~= "fast" then
+					task.wait(0.25 * #answer + 0.3)
+				end
+				event:FireServer(session.id, answer)
+			else
+				local center = if how == "wrong" then (data.Center + 0.4) % 1 else data.Center
+				local t = center / 2 * data.Period
+				while t < 0.4 do
+					t += data.Period
+				end
+				while os.clock() - session.at < t do
+					task.wait()
+				end
+				event:FireServer(session.id, t)
+			end
+			task.wait(1.2)
+		end
+		local ok, err = pcall(function()
+			if mode == "wrong" or mode == "fast" then
+				attempt(mode)
+				task.wait(1)
+				attempt("correct")
+			else
+				attempt(mode or "correct")
+			end
+		end)
+		if not ok then
+			replicated:WaitForChild("TestMinigameDbg"):FireServer(tostring(err))
+		end
+	end
 end
