@@ -209,10 +209,13 @@ local function canSee(viewer, target)
 		return false
 	end
 	local direction = to.Position - from.Position
-	if direction.Magnitude < 0.01 or direction.Magnitude > Config.CATCH_DISTANCE then
+	local event = ReplicatedStorage:GetAttribute("EventoAtual")
+	local reach = Config.CATCH_DISTANCE * (if event == "Apagao" then Config.BLACKOUT_VISION else 1)
+	local minDot = if event == "Chamada" then -1 else Config.CATCH_VIEW_DOT
+	if direction.Magnitude < 0.01 or direction.Magnitude > reach then
 		return false
 	end
-	if from.CFrame.LookVector:Dot(direction.Unit) < Config.CATCH_VIEW_DOT then
+	if from.CFrame.LookVector:Dot(direction.Unit) < minDot then
 		return false
 	end
 	local params = RaycastParams.new()
@@ -261,6 +264,7 @@ end
 
 -- API interna do servidor; não aceita pedidos diretos de clientes.
 GameService.tryCatch = handleCatch
+GameService.canSee = canSee
 
 function GameService.teacherPosition()
 	local part = teacher and root(teacher)
@@ -803,6 +807,49 @@ local botApi = {
 	end,
 }
 
+-- Eventos aleatórios: apagão (professor enxerga menos) e chamada surpresa (professor enxerga em volta toda).
+local eventRun = 0
+
+local function clearEvent()
+	ReplicatedStorage:SetAttribute("EventoAviso", nil)
+	ReplicatedStorage:SetAttribute("EventoAtual", nil)
+	ReplicatedStorage:SetAttribute("EventoAte", nil)
+end
+
+local function startEvents()
+	eventRun += 1
+	local token = eventRun
+	clearEvent()
+	if not Config.EVENTS_ENABLED then
+		return
+	end
+	task.spawn(function()
+		local random = Random.new()
+		local wait = random:NextNumber(Config.EVENT_FIRST_MIN, Config.EVENT_FIRST_MAX)
+		while true do
+			task.wait(wait)
+			if not active or eventRun ~= token then
+				return
+			end
+			local kind = if random:NextNumber() < 0.5 then "Apagao" else "Chamada"
+			ReplicatedStorage:SetAttribute("EventoAviso", kind)
+			task.wait(Config.EVENT_WARN)
+			if not active or eventRun ~= token then
+				return
+			end
+			ReplicatedStorage:SetAttribute("EventoAviso", nil)
+			ReplicatedStorage:SetAttribute("EventoAtual", kind)
+			ReplicatedStorage:SetAttribute("EventoAte", workspace:GetServerTimeNow() + Config.EVENT_DURATION)
+			task.wait(Config.EVENT_DURATION)
+			if eventRun ~= token then
+				return
+			end
+			clearEvent()
+			wait = random:NextNumber(Config.EVENT_GAP_MIN, Config.EVENT_GAP_MAX)
+		end
+	end)
+end
+
 function GameService.start(players, mapName)
 	participants = {}
 	started = {}
@@ -816,6 +863,7 @@ function GameService.start(players, mapName)
 	abilityReady = {}
 	score, catches = 0, 0
 	active = true
+	startEvents()
 	local map = MapService.load(mapName)
 	activeMap = map
 	local candidates = players
@@ -1025,6 +1073,8 @@ function GameService.winner()
 end
 
 function GameService.stop()
+	eventRun += 1
+	clearEvent()
 	for player in hidden do
 		unhide(player)
 	end

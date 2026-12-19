@@ -122,7 +122,75 @@ Os cenários de teste ficam em `tests/`; rode `node tests/run-studio-tests.cjs` 
 - [x] **3.14 — Alunos do ambiente na escola (versão 1):** 8 NPCs na Escola grande (atributo `AlunosAmbiente` e pasta `Ambiente` do mapa; teto `Config.SCHOOL_NPCS_MAX`) passeiam pelas salas, corredor e pátio, conversam por balões e avisam quando o professor chega perto. Sem papel, sem pontos, não podem ser flagrados e não bloqueiam a visão do flagra; somem ao fim da partida. Teste: `botescola`. Pendente: sentar nas carteiras, interações (testemunhas, empurrão, pedir ajuda), NPCs nos outros mapas, medir desempenho em aparelho fraco. Texto original: NPCs que caminham pelos corredores, pátio e salas, sentam nas carteiras, conversam (balões de fala) e reagem ao professor. **Análise:** (1) são decoração e jogabilidade secundária, separados dos bots da 2.15: não têm papel, não contam como alunos nem como alvo de flagra e têm marcação própria; (2) custo: usar poucos NPCs (meta inicial de 8 a 12 por mapa), caminhos com `PathfindingService` em rotas curtas pré-definidas ou ao longo de waypoints, parar quando não há jogador por perto e usar `SetNetworkOwner(nil)` no servidor para evitar disputa de física; (3) interações candidatas, a escolher: balão de dica para o tutorial, pedir ajuda ou entregar um item, trombar e cair (empurrão), testemunhas que “contam” ao professor se virem uma tarefa (aumenta o risco e dá o que observar), esconderijo atrás de grupos de NPCs e eventos como fila do refeitório ou intervalo no pátio; (4) risco: confundir jogadores e poluir o flagra, então precisam de visual distinto e de uma regra clara; (5) depende da escola grande (3.10) e deve vir depois dos bots (2.15), que fornecem a base de movimento. **Teste:** NPCs circulam sem travar por uma rodada inteira, não afetam tarefas nem vitória, e a taxa de quadros se mantém.
 - [ ] **3.15 — Aulas diferentes e circulação entre salas:** a escola passa a ter salas com aulas distintas (Educação Física, Química, Informática, Biblioteca, Refeitório, entre outras). Os jogadores podem sair de uma sala e ir a outra pelos corredores durante a partida; cada aula muda as **tarefas e minigames** disponíveis e dá ao professor **uma forma própria de pegar os alunos**. **Análise:** (1) é a ideia que dá identidade ao jogo e reaproveita 3.7 e 3.8 (laboratório e refeitório), 3.11 (minigames) e 3.3 (habilidades); (2) o professor precisa de regra clara para “qual aula está valendo” (ele pode estar em qualquer sala? a aula troca por horário? ele escolhe a sala ao entrar?), então proponho **sinal de troca de aula em horários fixos**, com aviso para todos, para evitar que ele esteja em todo lugar; (3) cada sala deve declarar `TipoDeAula` e o servidor carrega as regras dela (tarefas, modo de flagra, limites), em vez de código separado por mapa; (4) risco de a partida ficar espalhada e sem encontros: manter a meta de tarefas global e dar incentivo para circular (tarefas exclusivas valem mais); (5) depende de 3.10 (escola grande), 3.3, 3.11 e da decisão sobre o que o jogo original faz. **Teste:** mudar de sala altera tarefas e regras, o professor só usa o modo de flagra da sala em que está e a vitória é contada de forma consistente.
 - [ ] **3.16 — Ginásio (Educação Física):** sala com quadra delimitada. **Cena de abertura:** os alunos usam a bola de basquete para jogar futebol, e o professor entra irritado (justificativa boba, em cutscene curta que pode ser pulada e usa o sistema da 2.13). **Regra própria:** nessa aula o professor pode **correr** (velocidade maior e recarga de fôlego) para pegar alunos dentro de um espaço delimitado; pegar é encostar, com o aluno ficando atordoado ou advertido em vez do flagra a distância. Tarefas dos alunos: chutar a bola no gol, passar a bola e esconder a bola do professor; a bola é um objeto compartilhado e o professor pode confiscá-la. **Análise:** (1) corrida e contato exigem validação no servidor (distância, tempo e recarga, sem confiar no cliente); (2) a área delimitada precisa ser visível (linhas e paredes) e o professor não pode sair dela correndo; (3) o futebol pode ser simples (bola física no servidor com chute por interação) para evitar problemas de física e rede; (4) teste de equilíbrio importante: o professor correndo pode ser forte demais, então limitar fôlego e dar escape aos alunos (obstáculos, portas). **Teste:** o professor corre só na quadra, pega por contato, o fôlego acaba e recarrega e a cutscene toca uma vez por aula.
-- [ ] **3.13 — Mais mecânicas:** avaliar e escolher entre: itens para os alunos (por exemplo bilhete passado de mão em mão, fone ou cola), distração a distância (derrubar objeto, abrir janela), ações de equipe (um vigia para o colega), armadilhas e investigação do professor (inspecionar mochila ou carteira, conferir presença), e eventos aleatórios (apagão, sinal antecipado, chamada surpresa). Cada ideia entra como entrega própria com teste e balanceamento antes de ir para o jogo.
+- [x] **3.13 — Mais mecânicas (versão 1: eventos aleatórios):** escolhidos dois eventos de partida, sorteados em intervalos (`Config.EVENT_*`): **Apagão** (tela escurece e o professor enxerga só metade do alcance) e **Chamada surpresa** (o professor enxerga em volta toda, sem limite de ângulo), ambos com aviso de 2 s e faixa na tela; o servidor decide a visão em `canSee`. Teste `events`. Pendente (cada uma como entrega própria, com balanceamento): bilhete passado de mão em mão, distração a distância, vigia para o colega, inspeção de carteira/mochila e sinal antecipado. Texto original: avaliar e escolher entre: itens para os alunos (por exemplo bilhete passado de mão em mão, fone ou cola), distração a distância (derrubar objeto, abrir janela), ações de equipe (um vigia para o colega), armadilhas e investigação do professor (inspecionar mochila ou carteira, conferir presença), e eventos aleatórios (apagão, sinal antecipado, chamada surpresa). Cada ideia entra como entrega própria com teste e balanceamento antes de ir para o jogo.
+- [ ] Refazer `Laboratorio` e `Refeitorio` à mão (hoje são gerados por código, sem arte) com estrutura compatível de spawns, diretoria, quadro ou equivalente e pontos de tarefa.
+- [ ] Testar votação, carregamento, caminhos, interações e retorno ao lobby nos três mapas.
+
+**Estado da Fase 3:** feitas 3.1 a 3.8, 3.10 a 3.14 (versão 1) em versão funcional. Faltam 3.9 (balanceamento, precisa de partidas reais), 3.15 e 3.16 (aulas diferentes e ginásio) e as demais mecânicas da 3.13 e a arte dos mapas.
+
+**Visual (UI):** tema compartilhado em `UITheme` (lousa, giz amarelo, botões com resposta) aplicado ao HUD e aos minigames. Falta aplicar às telas de votação, fila, espectador e habilidades, e arte própria (ícones, prompts de interação) feita à mão ou com assets de licença conferida.
+
+**Pronto quando:** a escola grande, o laboratório e o refeitório funcionam com tarefas, minigames e habilidades equilibrados.
+
+## Fase 4 — Lançamento: progresso e conteúdo final
+
+**Objetivo:** preparar retenção, economia, apresentação e acesso público.
+
+- [ ] **4.1 — Dados:** salvar progresso com tratamento de falhas e novas tentativas; cobrir entrada, saída e encerramento do servidor. **Teste:** dados persistem após reconexão.
+- [ ] **4.2 — Moedas:** conceder recompensas por tarefas, flagras e vitória, e salvá-las. **Teste:** valores do resultado batem com o saldo após reconexão.
+- [ ] **4.3 — Leaderstats:** mostrar moedas e vitórias na lista de jogadores.
+- [ ] **4.4 — Placar global:** apresentar líderes por vitórias no lobby, com atualização controlada e tratamento de erro.
+- [ ] **4.5 — Cosméticos:** criar catálogo e equipar chapéus e mochilas visíveis aos demais jogadores.
+- [ ] **4.6 — Loja:** comprar cosméticos com moedas e salvar posse e equipamento. **Depende de 4.1 e 4.2.** **Teste:** compra, saldo e item persistem após reconexão.
+- [ ] **4.7 — Game Pass (opcional):** se os dois aprovarem, definir benefício, criar o passe e verificar compra e concessão conforme o fluxo vigente do Roblox.
+- [ ] **4.8 — Tutorial:** ensinar objetivos e controles por papel na primeira partida; registrar a conclusão.
+- [ ] **4.9 — Analytics:** medir entrada, primeira rodada e retorno, com eventos suficientes para identificar abandono e problemas.
+- [ ] **4.10 — Insígnias:** conceder insígnias por primeira vitória, primeiro flagra e 100 tarefas, com IDs e tratamento de falhas.
+- [ ] **4.11 — Fidelidade ao original:** comparar as telas, fluxos e mecânicas do jogo que nos inspira com o nosso e ajustar o que falta, usando identidade própria (nome, arte, sons, textos e código nossos) e sem copiar assets ou marca. Ver Decisões.
+- [ ] Criar ou selecionar cosméticos, animações, sons, ícone e imagens; conferir permissões de uso e publicar os assets necessários.
+- [ ] Preparar nome e descrições em português e inglês, imagens da página, limite de jogadores e classificação etária.
+- [ ] Testar dados, compras com moeda do jogo, cosméticos e insígnias em ambiente apropriado; confirmar que falhas não causam perda ou duplicação de progresso.
+
+**Pronto quando:** o conteúdo previsto funciona de ponta a ponta e os dados sobrevivem a novas sessões.
+
+## Fase 5 — Testes finais e publicação
+
+- [ ] Executar testes de regressão para cada papel, vitória, mapa, tarefa, habilidade e fluxo de progresso.
+- [ ] Testar dois a seis jogadores, entrada e saída durante partidas, reconexão, encerramento de servidor, empate de votação e falhas de dados.
+- [ ] Testar interface e controles em computador, celular e console quando disponíveis; corrigir erros novos no Output e problemas de desempenho.
+- [ ] Fazer teste fechado com convidados, recolher feedback e corrigir problemas que impeçam entender ou concluir uma partida.
+- [ ] Conferir na documentação e no Creator Dashboard os requisitos **atuais** de publicação, classificação, idade, privacidade, monetização e permissões. O PDF lista regras específicas, mas elas podem mudar e precisam ser verificadas antes do lançamento.
+- [ ] Revisar juntos titularidade, acesso, divisão de receita, nome, conteúdo da página e configuração de público.
+- [ ] Publicar a versão aprovada e verificar que novos jogadores conseguem encontrar e entrar na experiência.
+- [ ] Monitorar erros e indicadores nos primeiros dias e corrigir problemas prioritários.
+- [ ] Preparar, testar e publicar a primeira atualização após o lançamento.
+
+**Projeto concluído para lançamento quando:** todos os marcos das fases 0 a 4 estiverem atendidos, os testes finais forem aprovados pelos dois e a experiência estiver pública e acessível.
+
+## Decisões e dúvidas para resolver juntos
+
+- [ ] Confirmar a distribuição de tarefas entre Caio e Gabriel, especialmente a divergência sobre a entrega 1.1.
+- [ ] Confirmar se o limite será de seis jogadores no total ou seis alunos mais um professor; alinhar spawns, testes e configuração do servidor.
+- [ ] Definir números finais de duração, meta de tarefas, advertências, recompensas e recargas após testes.
+- [ ] Definir o funcionamento da diretoria, do modo espectador, de jogadores que saem no meio da rodada e de desconexão do professor.
+- [ ] Decidir se haverá Game Pass, qual benefício terá e como evitar prejudicar o equilíbrio.
+- [ ] Listar quais mecânicas, mapas, tarefas e telas do jogo original queremos igualar e quais teremos de forma própria. Dizer qual é o jogo, para eu usar como referência (não sei qual é pelo repositório e não vou supor as regras dele).
+- [ ] Decidir como as salas funcionam (2.12): várias partidas no mesmo servidor ou servidores reservados por teleporte; tamanhos de sala, mínimo para iniciar e tempo da fila.
+- [ ] Definir como bots e alunos do ambiente aparecem para os jogadores (nome, visual, se contam para a meta) e a dificuldade padrão dos bots.
+- [ ] Decidir a regra de troca de aula (3.15): por horário, por escolha do professor ou por sala, e quantas aulas entram na primeira versão.
+- [ ] Escolher quais mecânicas de 3.12 e 3.13 entram na primeira versão e o equilíbrio entre esconder, vigiar e flagrar.
+- [ ] Definir onde guardar cópias recuperáveis dos mapas, já que os arquivos de place estão fora do Git.
+
+## Ideias para depois do lançamento
+
+- [ ] Considerar eventos sazonais, novos mapas e modo com dois professores após a primeira versão estar estável.
+
+## Segurança do trabalho (Rojo e place)
+
+- O Rojo só sincroniza `src/` (scripts); isso está no Git. O que **só existe no `Place1.rbxl`**: o mapa `ServerStorage.Maps.SalaDeAula` e as animações geradas (os IDs delas estão em `ASSETS.md`/`Config`). `backups/Place1.rbxl` é uma cópia versionada: atualize-a (salvar no Studio e copiar) depois de mexer em mapas.
+- [x] `SalaDeAula` exportada como código (`MapFactory.buildSalaDeAula`, idêntica à do place: 149 partes com mesmas posições e tamanhos). Se o place não tiver o mapa, o código recria; o do place continua valendo se existir.
+- Se o plugin Rojo mostrar “Synced há horas” e o Studio estiver com código antigo, clique em Disconnect e Connect de novo e aceite a revisão.
+ avaliar e escolher entre: itens para os alunos (por exemplo bilhete passado de mão em mão, fone ou cola), distração a distância (derrubar objeto, abrir janela), ações de equipe (um vigia para o colega), armadilhas e investigação do professor (inspecionar mochila ou carteira, conferir presença), e eventos aleatórios (apagão, sinal antecipado, chamada surpresa). Cada ideia entra como entrega própria com teste e balanceamento antes de ir para o jogo.
 - [ ] Refazer `Laboratorio` e `Refeitorio` à mão (hoje são gerados por código, sem arte) com estrutura compatível de spawns, diretoria, quadro ou equivalente e pontos de tarefa.
 - [ ] Testar votação, carregamento, caminhos, interações e retorno ao lobby nos três mapas.
 

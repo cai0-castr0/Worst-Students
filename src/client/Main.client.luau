@@ -440,6 +440,51 @@ ReplicatedStorage:GetAttributeChangedSignal(RoundState.ATTR_STATE):Connect(funct
 	end
 end)
 
+-- Eventos aleatórios: faixa de aviso e escurecimento no apagão.
+local eventBanner = Instance.new("TextLabel")
+eventBanner.Name = "Evento"
+eventBanner.AnchorPoint = Vector2.new(0.5, 0)
+eventBanner.Position = UDim2.new(0.5, 0, 0.02, 178)
+eventBanner.Size = UDim2.fromOffset(300, 34)
+eventBanner.BackgroundColor3 = UITheme.Colors.Info
+eventBanner.TextColor3 = Color3.new(1, 1, 1)
+eventBanner.Font = UITheme.Fonts.Title
+eventBanner.TextScaled = true
+eventBanner.Visible = false
+UITheme.corner(eventBanner, 10)
+UITheme.stroke(eventBanner, Color3.new(1, 1, 1), 2, 0.5)
+eventBanner.Parent = gui
+local Lighting = game:GetService("Lighting")
+local lightingBase = nil
+local function updateEvent()
+	local warning = ReplicatedStorage:GetAttribute("EventoAviso")
+	local current = ReplicatedStorage:GetAttribute("EventoAtual")
+	local inRound = ReplicatedStorage:GetAttribute(RoundState.ATTR_STATE) == RoundState.Playing
+	local kind = if inRound then (current or warning) else nil
+	if kind == "Apagao" then
+		eventBanner.Text = if current then "💡 APAGÃO! O professor enxerga pouco" else "⚠ Vai faltar luz..."
+	elseif kind == "Chamada" then
+		eventBanner.Text = if current then "📣 CHAMADA! Ele vê tudo em volta" else "⚠ Chamada surpresa chegando..."
+	end
+	eventBanner.BackgroundColor3 = if current then UITheme.Colors.Bad else UITheme.Colors.Info
+	eventBanner.Visible = kind ~= nil
+	local dark = inRound and current == "Apagao"
+	if dark and not lightingBase then
+		lightingBase = { Brightness = Lighting.Brightness, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient }
+	end
+	if lightingBase then
+		local goal = if dark then { Brightness = 0.4, Ambient = Color3.fromRGB(25, 28, 45), OutdoorAmbient = Color3.fromRGB(25, 28, 45) } else lightingBase
+		UITheme.tween(Lighting, 0.5, goal)
+		if not dark then
+			lightingBase = nil
+		end
+	end
+end
+for _, name in { "EventoAviso", "EventoAtual" } do
+	ReplicatedStorage:GetAttributeChangedSignal(name):Connect(updateEvent)
+end
+ReplicatedStorage:GetAttributeChangedSignal(RoundState.ATTR_STATE):Connect(updateEvent)
+
 local elapsed = 0
 RunService.Heartbeat:Connect(function(dt)
 	elapsed += dt
@@ -459,6 +504,7 @@ RunService.Heartbeat:Connect(function(dt)
 	if not target then
 		return
 	end
+	local event = ReplicatedStorage:GetAttribute("EventoAtual")
 	for _, actor in actors() do
 		local other = actor.holder
 		if other:GetAttribute("Role") == "Professor" and not other:GetAttribute("DeCostas") then
@@ -467,8 +513,8 @@ RunService.Heartbeat:Connect(function(dt)
 				local direction = target.Position - from.Position
 				if
 					direction.Magnitude > 0
-					and direction.Magnitude <= Config.CATCH_DISTANCE
-					and from.CFrame.LookVector:Dot(direction.Unit) >= Config.CATCH_VIEW_DOT
+					and direction.Magnitude <= Config.CATCH_DISTANCE * (if event == "Apagao" then Config.BLACKOUT_VISION else 1)
+					and from.CFrame.LookVector:Dot(direction.Unit) >= (if event == "Chamada" then -1 else Config.CATCH_VIEW_DOT)
 				then
 					local params = RaycastParams.new()
 					params.FilterType = Enum.RaycastFilterType.Exclude

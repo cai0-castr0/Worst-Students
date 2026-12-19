@@ -55,6 +55,14 @@ task.spawn(function()
 		task.wait(0.5)
 	end
 end)
+config.EVENTS_ENABLED = testName == "WorstStudents:events"
+if testName == "WorstStudents:events" then
+	config.EVENT_FIRST_MIN, config.EVENT_FIRST_MAX = 1, 1
+	config.EVENT_GAP_MIN, config.EVENT_GAP_MAX = 1, 1
+	config.EVENT_WARN = 1
+	config.EVENT_DURATION = 3
+	config.ROUND_DURATION = 60
+end
 if testName == "WorstStudents:hide" then
 	config.HIDE_MAX = 3
 	config.HIDE_COOLDOWN = 4
@@ -501,6 +509,45 @@ local ok, err = pcall(function()
 		waitUntil(function()
 			return students[1]:GetAttribute("Escondido") == false
 		end, 3, "sair do esconderijo")
+	elseif testName == "WorstStudents:events" then
+		local gameService = require(game:GetService("ServerScriptService"):WaitForChild("Server"):WaitForChild("GameService"))
+		-- Em pleno ar, sem paredes: só a regra de visão decide.
+		local function place(position, root, facing)
+			root.Anchored = true
+			root.CFrame = CFrame.lookAt(position, position + facing)
+		end
+		local origin = Vector3.new(0, 400, 0)
+		local teacherRoot = teacher.Character.HumanoidRootPart
+		local studentRoot = students[1].Character.HumanoidRootPart
+		local seen = {}
+		local deadline = os.clock() + 40
+		while os.clock() < deadline and not (seen.Apagao and seen.Chamada) do
+			local kind = replicated:GetAttribute("EventoAtual")
+			if kind and not seen[kind] then
+				seen[kind] = true
+				assert(replicated:GetAttribute("EventoAte"), "Evento sem prazo")
+				if kind == "Apagao" then
+					-- 35 studs à frente: visível normalmente, invisível no apagão (alcance 25).
+					place(origin, teacherRoot, Vector3.new(0, 0, -1))
+					place(origin + Vector3.new(0, 0, -35), studentRoot, Vector3.new(0, 0, 1))
+					assert(not gameService.canSee(teacher, students[1]), "Apagão não reduziu a visão")
+				else
+					-- 10 studs atrás do professor: só enxerga na chamada surpresa.
+					place(origin, teacherRoot, Vector3.new(0, 0, -1))
+					place(origin + Vector3.new(0, 0, 10), studentRoot, Vector3.new(0, 0, 1))
+					assert(gameService.canSee(teacher, students[1]), "Chamada não deu visão total")
+				end
+			end
+			task.wait(0.05)
+		end
+		assert(seen.Apagao and seen.Chamada, "Nem todos os eventos ocorreram")
+		-- Fora de evento a visão volta ao normal.
+		waitUntil(function()
+			return replicated:GetAttribute("EventoAtual") == nil and replicated:GetAttribute("EventoAviso") == nil
+		end, 10, "fim do evento")
+		place(origin, teacherRoot, Vector3.new(0, 0, -1))
+		place(origin + Vector3.new(0, 0, 10), studentRoot, Vector3.new(0, 0, 1))
+		assert(not gameService.canSee(teacher, students[1]), "Visão não voltou ao normal")
 	elseif testName == "WorstStudents:board" then
 		local board = map:FindFirstChild("Lousa", true)
 		teacher.Character:PivotTo(CFrame.new(board.Position + Vector3.new(0, -3, 3)))

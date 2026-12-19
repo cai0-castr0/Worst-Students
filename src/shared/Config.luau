@@ -33,6 +33,15 @@ local Config = {
 	MAX_STRIKES = 3, -- vezes que um aluno pode ser pego antes de ir pra diretoria
 	TASK_GOAL = 6, -- bolinhas de papel necessárias para os alunos vencerem
 	TASK_DURATION = 3,
+	-- Eventos aleatórios da partida (apagão e chamada surpresa)
+	EVENTS_ENABLED = true,
+	EVENT_FIRST_MIN = 25, -- espera antes do primeiro evento
+	EVENT_FIRST_MAX = 40,
+	EVENT_GAP_MIN = 20, -- espera entre eventos
+	EVENT_GAP_MAX = 35,
+	EVENT_WARN = 2, -- aviso antes do efeito
+	EVENT_DURATION = 8,
+	BLACKOUT_VISION = 0.5, -- fração do alcance da visão do professor no apagão
 	CATCH_DISTANCE = 50,
 	CATCH_VIEW_DOT = 0.5,
 	ANIMATIONS = {
