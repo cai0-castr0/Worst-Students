@@ -75,9 +75,9 @@ local function styleLighting()
 	Lighting.ClockTime = 14
 	Lighting.Brightness = 2.6
 	Lighting.ExposureCompensation = 0
-	Lighting.Ambient = Color3.fromRGB(128, 128, 136)
+	Lighting.Ambient = Color3.fromRGB(140, 140, 146)
 	Lighting.OutdoorAmbient = Color3.fromRGB(150, 150, 158)
-	Lighting.EnvironmentDiffuseScale = 0.6
+	Lighting.EnvironmentDiffuseScale = 0.25
 	Lighting.EnvironmentSpecularScale = 0.4
 	local function effect(className, properties)
 		local instance = Lighting:FindFirstChildOfClass(className) or Instance.new(className)
