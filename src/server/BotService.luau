@@ -422,7 +422,7 @@ local function teacherBrain(bot, api)
 			local heard, heardDistance = nil, 24
 			local myRoot = rootOf(bot)
 			for _, student in api.students() do
-				if student:GetAttribute("FazendoTarefa") then
+				if student:GetAttribute("FazendoTarefa") or student:GetAttribute("Bilhete") then
 					doing += 1
 					if api.canSee(bot, student) then
 						visible += 1
@@ -464,7 +464,7 @@ local function teacherBrain(bot, api)
 				continue
 			end
 			for _, student in api.students() do
-				if student:GetAttribute("FazendoTarefa") and api.canSee(bot, student) then
+				if (student:GetAttribute("FazendoTarefa") or student:GetAttribute("Bilhete")) and api.canSee(bot, student) then
 					seen[student] = seen[student] or os.clock()
 					if
 						os.clock() - seen[student] >= Config.BOT_CATCH_DELAY

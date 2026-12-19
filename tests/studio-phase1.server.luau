@@ -66,6 +66,11 @@ if testName == "WorstStudents:fases" then
 	end)
 end
 config.EVENTS_ENABLED = testName == "WorstStudents:events"
+config.NOTE_ENABLED = testName == "WorstStudents:note"
+if testName == "WorstStudents:note" then
+	config.ROUND_DURATION = 90
+	config.TASK_GOAL = 100
+end
 if testName == "WorstStudents:events" then
 	config.EVENT_FIRST_MIN, config.EVENT_FIRST_MAX = 1, 1
 	config.EVENT_GAP_MIN, config.EVENT_GAP_MAX = 1, 1
@@ -581,6 +586,47 @@ local ok, err = pcall(function()
 		place(origin, teacherRoot, Vector3.new(0, 0, -1))
 		place(origin + Vector3.new(0, 0, 10), studentRoot, Vector3.new(0, 0, 1))
 		assert(not gameService.canSee(teacher, students[1]), "Visão não voltou ao normal")
+	elseif testName == "WorstStudents:note" then
+		local service = require(game:GetService("ServerScriptService"):WaitForChild("Server"):WaitForChild("GameService"))
+		local state = service.noteState
+		waitUntil(function()
+			return state.part ~= nil
+		end, 15, "bilhete aparecer")
+		assert(state.part:FindFirstChild("PegarBilhete"), "Botão de pegar ausente")
+		local a, b = students[1], students[2]
+		task.wait(5) -- entrada da turma
+		state.takeHandler(teacher)
+		assert(state.holder == nil, "Professor pegou o bilhete")
+		state.takeHandler(a)
+		assert(state.holder == a and a:GetAttribute("Bilhete") == true, "Aluno não pegou o bilhete")
+		assert(a.Character.HumanoidRootPart:FindFirstChild("PassarBilhete"), "Botão de passar ausente")
+		state.passHandler(a)
+		assert(state.holder == a, "Passou o bilhete para si mesmo")
+		local before = replicated:GetAttribute("TasksDone") or 0
+		state.passHandler(b)
+		assert(state.holder == b and a:GetAttribute("Bilhete") == nil and b:GetAttribute("Bilhete") == true, "Passe 1")
+		assert(state.passes == 1, "Contagem de passes")
+		-- O professor flagra quem carrega o bilhete: advertência e bilhete confiscado.
+		local teacherRoot, bRoot = teacher.Character.HumanoidRootPart, b.Character.HumanoidRootPart
+		teacherRoot.Anchored, bRoot.Anchored = true, true
+		teacher.Character:PivotTo(CFrame.lookAt(Vector3.new(0, 6, -65), Vector3.new(0, 6, -55)))
+		b.Character:PivotTo(CFrame.new(0, 6, -55))
+		task.wait(0.4)
+		service.tryCatch(teacher, b)
+		assert(b:GetAttribute("Advertencias") == 1, "Flagrante do portador do bilhete")
+		assert(state.holder == nil and b:GetAttribute("Bilhete") == nil, "Bilhete não foi confiscado")
+		-- Novo bilhete e entrega completa em três passes.
+		waitUntil(function()
+			return state.part ~= nil
+		end, 25, "novo bilhete")
+		state.takeHandler(a)
+		state.passHandler(b)
+		state.passHandler(a)
+		assert(state.holder == a and state.passes == 2, "Passe 2")
+		state.passHandler(b)
+		assert(state.holder == nil and b:GetAttribute("Bilhete") == nil, "Entrega não terminou o bilhete")
+		local gained = (replicated:GetAttribute("TasksDone") or 0) - before
+		assert(gained >= 3 + config.NOTE_BONUS, "Pontos dos passes e da entrega: " .. tostring(gained))
 	elseif testName == "WorstStudents:zones" then
 		local gameService = require(game:GetService("ServerScriptService"):WaitForChild("Server"):WaitForChild("GameService"))
 		local origin = Vector3.new(0, 400, 0)
