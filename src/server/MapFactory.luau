@@ -883,10 +883,10 @@ function MapFactory.buildColegio()
 	-- Fases: nome, meta de pontos e dica mostrada na tela.
 	local stages = folder(model, "Folder", "Fases")
 	for number, info in {
-		{ "Sala de aula", 12, "Prova surpresa! Cole, jogue bolinhas e troque a cadeira do professor." },
-		{ "Ginásio", 12, "Aula de Educação Física: chute a bola, cesta e mexa no placar." },
-		{ "Laboratório de Química", 14, "Misture, mexa no microscópio e prepare uma explosãozinha." },
-		{ "Refeitório", 16, "Hora do lanche: roube merenda, troque o suco e comece a guerra de comida." },
+		{ "Sala de aula", 12, "Prova surpresa! Faça bagunça quando o professor virar para a lousa." },
+		{ "Ginásio", 12, "Educação Física: o professor CORRE nesta aula! Fuja, esconda-se e faça as tarefas." },
+		{ "Laboratório de Química", 14, "Laboratório: Explodir e Misturar soltam fumaça que esconde você do professor." },
+		{ "Refeitório", 16, "Refeitório: suco e comida deixam poças que atrasam o professor." },
 	} do
 		local entry = folder(stages, "Folder", `Fase{number}`)
 		entry:SetAttribute("Ordem", number)

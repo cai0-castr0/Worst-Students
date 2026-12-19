@@ -31,7 +31,7 @@ config.ALLOWED_MAPS = if testName == "WorstStudents:vote" then nil
 	elseif testName == "WorstStudents:botlab" then { "Laboratorio" }
 	elseif testName == "WorstStudents:botcafe" then { "Refeitorio" }
 	elseif testName == "WorstStudents:botescola" then { "Escola" }
-	elseif testName == "WorstStudents:fases" then { "Colegio" }
+	elseif testName == "WorstStudents:fases" or testName == "WorstStudents:zones" then { "Colegio" }
 	else { "SalaDeAula" }
 config.BOTS_ENABLED = botTest
 if botTest then
@@ -581,6 +581,37 @@ local ok, err = pcall(function()
 		place(origin, teacherRoot, Vector3.new(0, 0, -1))
 		place(origin + Vector3.new(0, 0, 10), studentRoot, Vector3.new(0, 0, 1))
 		assert(not gameService.canSee(teacher, students[1]), "Visão não voltou ao normal")
+	elseif testName == "WorstStudents:zones" then
+		local gameService = require(game:GetService("ServerScriptService"):WaitForChild("Server"):WaitForChild("GameService"))
+		local origin = Vector3.new(0, 400, 0)
+		local teacherRoot = teacher.Character.HumanoidRootPart
+		local studentRoot = students[1].Character.HumanoidRootPart
+		local function place(root, position, facing)
+			root.Anchored = true
+			root.CFrame = CFrame.lookAt(position, position + facing)
+		end
+		place(teacherRoot, origin, Vector3.new(0, 0, -1))
+		place(studentRoot, origin + Vector3.new(0, 0, -20), Vector3.new(0, 0, 1))
+		assert(gameService.canSee(teacher, students[1]), "Sem fumaça o professor deve ver")
+		gameService.addZone("Fumaca", origin + Vector3.new(0, 0, -20), 12, 6)
+		assert(not gameService.canSee(teacher, students[1]), "Fumaça não escondeu o aluno")
+		-- Poça: o professor fica lento dentro dela e volta ao normal fora.
+		teacherRoot.Anchored = false
+		local humanoid = teacher.Character:FindFirstChildOfClass("Humanoid")
+		task.wait(1)
+		local normal = humanoid.WalkSpeed
+		teacherRoot.Anchored = true
+		gameService.addZone("Poca", origin, 8, 6)
+		teacherRoot.Anchored = false
+		teacherRoot.CFrame = CFrame.new(origin)
+		teacherRoot.Anchored = true
+		waitUntil(function()
+			return humanoid.WalkSpeed < normal * 0.6
+		end, 5, "professor lento na poça")
+		teacherRoot.CFrame = CFrame.new(origin + Vector3.new(60, 0, 0))
+		waitUntil(function()
+			return humanoid.WalkSpeed >= normal * 0.95
+		end, 5, "velocidade normal fora da poça")
 	elseif testName == "WorstStudents:board" then
 		local board = map:FindFirstChild("Lousa", true)
 		teacher.Character:PivotTo(CFrame.new(board.Position + Vector3.new(0, -3, 3)))

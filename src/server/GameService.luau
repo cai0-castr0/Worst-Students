@@ -61,6 +61,8 @@ local stageScore = 0
 local cleared = false
 local boards = {}
 local noise = nil -- último barulho { position, at }: o professor-bot investiga
+local zones = {} -- zonas temporárias: fumaça (esconde) e poça (atrasa o professor)
+local speedBase = {} -- [humanoid] = velocidade original do professor
 local addScore -- definida depois de unhide (usa as funções de baixo)
 
 -- Fase de uma peça do mapa (atributo Fase no próprio objeto ou em um ancestral).
@@ -209,6 +211,7 @@ local function resetPlayer(player)
 	player:SetAttribute("Escondido", false)
 	player:SetAttribute("EscondidoAte", nil)
 	player:SetAttribute("Cd_Esconder", nil)
+	player:SetAttribute("Lento", nil)
 	for id in AbilityDefinitions.Defs do
 		player:SetAttribute("Cd_" .. id, nil)
 	end
@@ -244,6 +247,9 @@ local function canSee(viewer, target)
 	end
 	if from.CFrame.LookVector:Dot(direction.Unit) < minDot then
 		return false
+	end
+	if direction.Magnitude > 9 and GameService.inZone("Fumaca", to.Position) then
+		return false -- dentro da fumaça só se enxerga de perto
 	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
@@ -451,7 +457,7 @@ local function setupTask(part, definition)
 		player:SetAttribute("FazendoTarefa", false)
 		stopAnimation(player, "Task")
 		notify(player, "Success")
-		addScore(definition.Points)
+		addScore(definition.Points, part, definition)
 	end
 	-- Resolve a resposta do minigame de um jogador real (o servidor decide).
 	local function resolve(player, id, answer)
@@ -490,7 +496,7 @@ local function setupTask(part, definition)
 			stopAnimation(player, "Task")
 			notify(player, "Success")
 			minigameEvent:FireClient(player, "Resultado", id, true)
-			addScore(definition.Points)
+			addScore(definition.Points, part, definition)
 		else
 			cancel(player)
 			notify(player, "Caught")
@@ -741,7 +747,92 @@ local function advanceStage()
 	end
 end
 
-function addScore(points)
+-- Zonas temporárias criadas por tarefas: Fumaca (esconde quem está dentro) e Poca (atrasa o professor).
+function GameService.inZone(kind, position)
+	local now = os.clock()
+	for index = #zones, 1, -1 do
+		local zone = zones[index]
+		if zone.untilAt < now then
+			table.remove(zones, index)
+		elseif zone.kind == kind and (Vector3.new(position.X, 0, position.Z) - Vector3.new(zone.position.X, 0, zone.position.Z)).Magnitude <= zone.radius then
+			return true
+		end
+	end
+	return false
+end
+
+local function addZone(kind, position, radius, seconds)
+	local visual = Instance.new("Part")
+	visual.Name = kind
+	visual.Anchored, visual.CanCollide, visual.CanQuery, visual.CanTouch = true, false, false, false
+	visual.Position = Vector3.new(position.X, 1.1, position.Z)
+	if kind == "Fumaca" then
+		visual.Size = Vector3.new(1, 1, 1)
+		visual.Transparency = 1
+		local smoke = Instance.new("ParticleEmitter")
+		smoke.Rate = 18
+		smoke.Lifetime = NumberRange.new(3, 4)
+		smoke.Speed = NumberRange.new(1, 3)
+		smoke.SpreadAngle = Vector2.new(180, 180)
+		smoke.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, radius * 0.9), NumberSequenceKeypoint.new(1, radius * 1.4) })
+		smoke.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
+		smoke.Color = ColorSequence.new(Color3.fromRGB(170, 175, 185))
+		smoke.LightInfluence = 0.5
+		smoke.Parent = visual
+	else
+		visual.Shape = Enum.PartType.Cylinder
+		visual.Orientation = Vector3.new(0, 0, 90)
+		visual.Size = Vector3.new(0.12, radius * 2, radius * 2)
+		visual.Color = Color3.fromRGB(240, 170, 60)
+		visual.Material = Enum.Material.Glass
+		visual.Transparency = 0.35
+	end
+	visual.Parent = activeMap or workspace
+	game:GetService("Debris"):AddItem(visual, seconds)
+	table.insert(zones, { kind = kind, position = position, radius = radius, untilAt = os.clock() + seconds })
+end
+
+GameService.addZone = addZone
+
+local ZONE_BY_TASK = {
+	TarefaExplodir = { "Fumaca", 12, 11 },
+	TarefaMisturar = { "Fumaca", 9, 8 },
+	TarefaSuco = { "Poca", 8, 12 },
+	TarefaGuerraDeComida = { "Poca", 9, 12 },
+	TarefaMerenda = { "Poca", 6, 8 },
+}
+
+-- Valor flutuante "+N" sobre a tarefa concluída.
+local function popup(part, points)
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(120, 50)
+	gui.StudsOffset = Vector3.new(0, part.Size.Y / 2 + 2, 0)
+	gui.AlwaysOnTop = true
+	gui.Adornee = part
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = Color3.fromRGB(120, 255, 150)
+	label.TextStrokeTransparency = 0.3
+	label.Text = `+{points}`
+	label.Parent = gui
+	gui.Parent = part
+	local TweenService = game:GetService("TweenService")
+	TweenService:Create(gui, TweenInfo.new(1.3), { StudsOffset = gui.StudsOffset + Vector3.new(0, 5, 0) }):Play()
+	TweenService:Create(label, TweenInfo.new(1.3), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	game:GetService("Debris"):AddItem(gui, 1.5)
+end
+
+function addScore(points, part, definition)
+	if part then
+		popup(part, points)
+		local zone = definition and ZONE_BY_TASK[definition.Name]
+		if zone and stage then
+			addZone(zone[1], part.Position, zone[2], zone[3])
+		end
+	end
 	score += points
 	if stage then
 		stageScore += points
@@ -1002,6 +1093,7 @@ function GameService.start(players, mapName)
 	attentionUntil = {}
 	abilityReady = {}
 	score, catches = 0, 0
+	zones, speedBase = {}, {}
 	noise = nil
 	boards = {}
 	stageInfo, stage, stageScore, cleared = {}, nil, 0, false
@@ -1156,6 +1248,18 @@ function GameService.start(players, mapName)
 			return
 		end
 		elapsed = 0
+		-- Velocidade do professor: mais rápido no ginásio, lento ao pisar em poça.
+		local humanoid = teacher and teacher.Character and teacher.Character:FindFirstChildOfClass("Humanoid")
+		local teacherRoot = teacher and root(teacher)
+		if humanoid and teacherRoot then
+			speedBase[humanoid] = speedBase[humanoid] or humanoid.WalkSpeed
+			local slowed = GameService.inZone("Poca", teacherRoot.Position)
+			local want = speedBase[humanoid] * (if slowed then 0.45 else 1) * (if stage == 2 then 1.4 else 1)
+			if math.abs(humanoid.WalkSpeed - want) > 0.05 then
+				humanoid.WalkSpeed = want
+			end
+			teacher:SetAttribute("Lento", slowed)
+		end
 		for player, session in started do
 			if
 				not eligible(player, "Aluno")
@@ -1241,10 +1345,13 @@ function GameService.winner()
 end
 
 function GameService.stop()
+	zones = {}
+	speedBase = {}
+	ReplicatedStorage:SetAttribute("StageReached", stage)
 	eventRun += 1
 	clearEvent()
 	stage, stageInfo, boards = nil, {}, {}
-	for _, name in { "Stage", "StageCount", "StageName", "StageHint" } do
+	for _, name in { "Stage", "StageName", "StageHint" } do
 		ReplicatedStorage:SetAttribute(name, nil)
 	end
 	for player in hidden do

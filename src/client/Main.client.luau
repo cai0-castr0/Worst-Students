@@ -657,7 +657,10 @@ local function update()
 			then "Os alunos venceram!"
 			elseif winner == "Teacher" then "O professor venceu!"
 			else "Rodada encerrada"
-		detail.Text = `Tarefas: {done}/{goal} • Flagras: {ReplicatedStorage:GetAttribute("Catches") or 0}`
+		local reached = ReplicatedStorage:GetAttribute("StageReached")
+		detail.Text = if reached
+			then `Aulas: {reached}/{ReplicatedStorage:GetAttribute("StageCount") or 4} • Flagras: {ReplicatedStorage:GetAttribute("Catches") or 0}`
+			else `Tarefas: {done}/{goal} • Flagras: {ReplicatedStorage:GetAttribute("Catches") or 0}`
 		instructions.Text = `Próxima rodada em breve • {timeLeft}s`
 	elseif state == RoundState.Intermission then
 		title.Text = `A aula começa em {timeLeft}s`
