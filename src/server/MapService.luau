@@ -56,6 +56,13 @@ local function createFallback(): Model
 	)
 	makePart(model, "Fundo", Vector3.new(48, 14, 1), Vector3.new(0, 7.5, 19.5), Color3.fromRGB(249, 225, 174))
 	makePart(model, "Lousa", Vector3.new(19, 7, 0.5), Vector3.new(0, 9, -18.7), Color3.fromRGB(38, 95, 78))
+	makePart(
+		model,
+		"MesaProfessor",
+		Vector3.new(8, 3, 3),
+		Vector3.new(0, 2.5, -13),
+		Color3.fromRGB(146, 92, 56)
+	)
 	local desks = Instance.new("Folder")
 	desks.Name = "Carteiras"
 	desks.Parent = model
@@ -83,6 +90,20 @@ local function createFallback(): Model
 					)
 				end
 			end
+			makePart(
+				desk,
+				"Assento",
+				Vector3.new(2.5, 0.3, 2.1),
+				Vector3.new(x, 2.5, z + 3.3),
+				Color3.fromRGB(92, 153, 178)
+			)
+			makePart(
+				desk,
+				"Encosto",
+				Vector3.new(2.5, 2, 0.25),
+				Vector3.new(x, 3.5, z + 4.25),
+				Color3.fromRGB(92, 153, 178)
+			)
 		end
 	end
 	return model
@@ -120,6 +141,15 @@ function MapService.prepare()
 	end
 	if not existing:FindFirstChild("Diretoria") then
 		marker(existing, "Diretoria", Vector3.new(0, 4, 34))
+	end
+	if not existing:FindFirstChild("PisoDiretoria") then
+		makePart(
+			existing,
+			"PisoDiretoria",
+			Vector3.new(16, 1, 12),
+			Vector3.new(0, 0.5, 34),
+			Color3.fromRGB(206, 181, 147)
+		)
 	end
 	local lobby = Workspace:FindFirstChild("Lobby") or Instance.new("Model")
 	lobby.Name = "Lobby"

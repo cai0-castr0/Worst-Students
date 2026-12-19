@@ -14,7 +14,11 @@ local running = false
 local function readyPlayers(): { Player }
 	local result = {}
 	for _, player in Players:GetPlayers() do
-		if player.Presence == Enum.PlayerPresence.Connected then
+		if
+			player.Presence == Enum.PlayerPresence.Connected
+			and player.Character
+			and player.Character:FindFirstChild("HumanoidRootPart")
+		then
 			table.insert(result, player)
 		end
 	end

@@ -11,17 +11,17 @@ Use `[x]` para o que foi concluído e `[ ]` para o que ainda falta. Cada entrega
 - [x] Primeira sala simples criada no Studio e salva localmente em `Place1.rbxl`.
 - [x] Inicialização dos scripts de servidor e cliente verificada no Studio.
 - [x] Confirmar o estado da PR #1: ela existe e está aberta, ainda sem merge. A implementação foi aplicada aos arquivos locais, com uma correção na verificação de jogadores no fim da contagem.
-- [ ] Testar o ciclo de rodadas com dois jogadores no Studio e revisar a PR #1 antes do merge. A implementação local ainda não está integrada à `main` do GitHub.
-- [ ] Adaptar a sala criada à estrutura exigida em **1.S**. Ela é um começo visual, não está completa para o sistema de mapas do roteiro.
+- [x] Testar o ciclo de rodadas com dois jogadores simulados no Studio. A implementação está na `dev`; a integração à `main` depende de revisão.
+- [x] Adaptar a sala local à estrutura exigida em **1.S** e salvar o place. O código também cria uma sala simples caso o place aberto não tenha o mapa.
 - [ ] Investigar o erro do plugin Combat R15 - R6 e os avisos de asset observados no teste, caso persistam.
 
 **Marco final:** uma experiência Roblox pública, com partidas completas, três mapas, progressão salva, loja, tutorial, testes e operação após o lançamento. O Game Pass é opcional.
 
 ## Como vamos trabalhar
 
-- [ ] Usar entregas pequenas e ordenadas por dependência; cada uma deve ter uma descrição e um modo de teste. O roteiro sugere uma funcionalidade ou correção por PR e aproximadamente 100–150 linhas quando fizer sentido.
+- [ ] Usar entregas pequenas e ordenadas por dependência; cada uma deve ter uma descrição e um modo de teste. Trabalhar na `dev` e usar a PR de `dev` para `main` para revisão, conforme o `AGENTS.md`.
 - [ ] Antes de começar uma entrega, combinar quem assume. Quem não fez a PR revisa e testa antes do merge; Caio e Gabriel decidem juntos as regras, o balanceamento e a monetização.
-- [ ] Registrar as entregas em issues, se os dois escolherem usar esse fluxo, e manter a `main` atualizada antes de começar uma nova branch.
+- [ ] Registrar as entregas em issues, se os dois escolherem usar esse fluxo, e manter a `dev` atualizada.
 - [ ] Manter no repositório os scripts sincronizados pelo Rojo; combinar como revisar mudanças feitas diretamente no Studio para que não sejam sobrescritas.
 - [ ] Usar uma cópia local do place para testes individuais e combinar apenas uma conexão Rojo por vez no place compartilhado.
 - [ ] Definir uma rotina de salvar, publicar versões privadas e recuperar o mapa. Os arquivos `.rbxl` e `.rbxlx` estão ignorados pelo Git; garantir uma cópia segura antes de depender apenas do arquivo local.
@@ -33,7 +33,7 @@ O roteiro atribui trilhas para Caio e Gabriel, mas apresenta uma divergência so
 
 **Objetivo:** ter ambiente, mapa e colaboração preparados para desenvolver e testar com segurança.
 
-- [ ] **0.1 — Rodadas / PR #1:** a PR está aberta e seu código está aplicado localmente; testar com pelo menos dois jogadores as transições espera → intervalo → partida → resultado e o retorno à espera quando faltarem jogadores. Incluir a correção local na PR e integrar somente depois de revisão e teste.
+- [ ] **0.1 — Rodadas / PR #1:** o ciclo foi testado com dois jogadores simulados, incluindo a volta à espera após uma saída. Revisar a integração de `dev` para `main` e resolver a sobreposição com a PR #1 antes do merge.
 - [ ] **0.2 — Experiência:** decidir a titularidade conjunta, criar ou escolher o grupo do Roblox, combinar por escrito responsáveis e divisão de receita e publicar o place de forma privada. Verificar permissões e opções atuais do Roblox antes de configurar.
 - [ ] **0.3 — Colaboração:** dar acesso ao repositório e à experiência, configurar colaboração no Studio e confirmar que os dois conseguem abrir e testar cópias do projeto.
 - [ ] **0.4 — Estrutura no Studio:** preparar `Workspace/Lobby`, um ponto de nascimento no lobby, `ServerStorage/Maps` e `ReplicatedStorage/Assets`. Manter os nomes e a responsabilidade de cada pasta documentados.
@@ -48,25 +48,27 @@ O roteiro atribui trilhas para Caio e Gabriel, mas apresenta uma divergência so
 
 ### Preparação do mapa
 
-- [ ] **1.S — Sala em blocos:** adaptar a sala existente e colocá-la como `ServerStorage/Maps/SalaDeAula`, com piso, paredes, acesso, quadro, mesa do professor e 6 a 8 carteiras.
-- [ ] Criar `Spawns/Professor` e `Spawns/Aluno1` a `Aluno6`, invisíveis e sem colisão; criar também um ponto `Diretoria` fora da sala.
-- [ ] Preparar os pontos de interação e preservar os nomes e tags que os scripts usarão. Ajustar a quantidade de spawns ao limite final de jogadores.
+- [x] **1.S — Sala em blocos:** adaptar a sala existente e colocá-la como `ServerStorage/Maps/SalaDeAula`, com piso, paredes, acesso, quadro, mesa do professor e carteiras. O arquivo local foi salvo no Studio.
+- [x] Criar `Spawns/Professor` e `Spawns/Aluno1` a `Aluno6`, invisíveis e sem colisão; criar também um ponto `Diretoria` fora da sala.
+- [x] Preparar os pontos de interação e preservar os nomes e tags usados pelos scripts. A definição final de jogadores continua na seção de decisões.
 
 ### Entregas
 
-- [ ] **1.1 — Sorteio de papéis:** escolher um Professor e os demais Alunos, registrar o papel e apresentá-lo aos jogadores. **Teste:** com três jogadores há um professor e dois alunos; o sorteio funciona em novas rodadas.
-- [ ] **1.2 — Estado e relógio:** mostrar espera, início, partida e contagem regressiva. **Teste:** os clientes acompanham o mesmo estado e tempo.
-- [ ] **1.3 — Carregamento do mapa:** copiar a sala para a rodada, posicionar cada papel nos spawns e devolver os jogadores ao lobby ao final. **Depende de 1.S e 1.1.** **Teste:** posições corretas e limpeza do mapa no fim.
-- [ ] **1.4 — Base de tarefas:** criar definições e serviço de tarefas no servidor, pontos de interação e estado de tarefa em andamento. **Teste:** só alunos elegíveis conseguem iniciar e concluir uma tarefa.
-- [ ] **1.5 — Bolinha de papel:** primeira tarefa curta nas carteiras, com progresso contado no servidor. **Teste:** conclusão registrada corretamente.
-- [ ] **1.6 — Professor no quadro:** interação para escrever, virar para o quadro e registrar o estado de costas. **Teste:** estado e progresso aparecem corretamente.
-- [ ] **1.7 — Flagra:** validar no servidor se o alvo está fazendo tarefa, visível, no campo de visão e se o professor não está de costas. **Depende de 1.4 e 1.6.** **Teste:** aluno parado ou atrás de parede não recebe flagra válido.
-- [ ] **1.8 — Advertências e diretoria:** contar flagras, eliminar o aluno ao atingir o limite e impedir novas tarefas. **Teste:** após o limite configurado, ele vai à diretoria e vira espectador.
-- [ ] **1.9 — Vitória:** alunos vencem ao atingir a meta; professor vence se todos forem eliminados ou o tempo acabar. **Depende de 1.8.** **Teste:** as três condições terminam a partida com o vencedor correto.
-- [ ] **1.10 — Interface por papel:** aluno vê tarefas e advertências; professor vê os alunos restantes. **Teste:** números acompanham a partida.
-- [ ] **1.11 — Resultado:** exibir vencedor e resumo de tarefas e flagras a todos; limpar a tela na rodada seguinte.
+- [x] **1.1 — Sorteio de papéis:** um Professor e os demais Alunos; teste simulado com três jogadores.
+- [x] **1.2 — Estado e relógio:** espera, intervalo, partida e resultado exibidos na interface; teste em dois clientes simulados.
+- [x] **1.3 — Carregamento do mapa:** copiar a sala, posicionar os papéis, devolver jogadores ao lobby e remover o mapa ao final.
+- [x] **1.4 — Base de tarefas:** definições compartilhadas, interações e validação no servidor.
+- [x] **1.5 — Bolinha de papel:** tarefa nas carteiras com progresso contado no servidor; conclusão testada com entrada simulada.
+- [x] **1.6 — Professor no quadro:** interação para escrever, virar para o quadro e registrar o estado de costas; testada com entrada simulada.
+- [x] **1.7 — Flagra:** clique testado e validação de tarefa em andamento, campo de visão, obstáculos e professor de costas.
+- [x] **1.8 — Advertências e diretoria:** limite de flagras e eliminação testados no servidor.
+- [x] **1.9 — Vitória:** testadas vitória dos alunos por tarefas e vitória do professor por flagras e tempo.
+- [x] **1.10 — Interface por papel:** interfaces dos dois papéis testadas nos clientes simulados.
+- [x] **1.11 — Resultado:** vencedor e resumo exibidos; retorno para nova rodada testado.
 
 - [ ] Jogar pelo menos cinco partidas com amigos, anotar dúvidas e problemas e ajustar tempos, meta e advertências.
+
+Os cenários automatizados ficam em `tests/` e foram executados no Studio, incluindo cinco rodadas simuladas consecutivas. A aprovação da fase ainda depende das cinco partidas com amigos; testes simulados não substituem esse retorno.
 
 **Pronto quando:** uma partida completa pode ser iniciada, jogada, encerrada e reiniciada sem intervenção manual.
 

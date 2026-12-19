@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Teams = game:GetService("Teams")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local TaskDefinitions = require(ReplicatedStorage.Shared.TaskDefinitions)
 local MapService = require(script.Parent.MapService)
 
 local GameService = {}
@@ -131,14 +132,36 @@ local function attachCatch(player)
 	connect(detector.MouseClick, function(catcher)
 		handleCatch(catcher, player)
 	end)
+	local marker = Instance.new("BillboardGui")
+	marker.Name = "IndicadorBagunca"
+	marker.Adornee = character:FindFirstChild("Head") or character:FindFirstChild("HumanoidRootPart")
+	marker.Size = UDim2.fromOffset(150, 32)
+	marker.StudsOffset = Vector3.new(0, 3, 0)
+	marker.Enabled = player:GetAttribute("FazendoTarefa") == true
+	marker.Parent = character
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 0.2
+	label.BackgroundColor3 = Color3.fromRGB(205, 64, 48)
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.Text = "BAGUNÇA!"
+	label.Parent = marker
+	connect(player:GetAttributeChangedSignal("FazendoTarefa"), function()
+		if marker.Parent then
+			marker.Enabled = player:GetAttribute("FazendoTarefa") == true
+		end
+	end)
 end
 
 local function setupTask(part)
+	local definition = TaskDefinitions.Bolinha
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "TarefaBolinha"
-	prompt.ActionText = "Jogar bolinha de papel"
-	prompt.ObjectText = "Carteira"
-	prompt.HoldDuration = Config.TASK_DURATION
+	prompt.Name = definition.Name
+	prompt.ActionText = definition.ActionText
+	prompt.ObjectText = definition.ObjectText
+	prompt.HoldDuration = definition.Duration
 	prompt.MaxActivationDistance = 8
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = part
@@ -168,14 +191,14 @@ local function setupTask(part)
 			not eligible(player, "Aluno")
 			or not session
 			or session.prompt ~= prompt
-			or os.clock() - session.at < Config.TASK_DURATION - 0.2
+			or os.clock() - session.at < definition.Duration - 0.2
 			or not near(player, part, 10)
 		then
 			return
 		end
 		started[player] = nil
 		player:SetAttribute("FazendoTarefa", false)
-		score += 1
+		score += definition.Points
 		setScore()
 	end)
 end
@@ -301,6 +324,10 @@ function GameService.stop()
 			local detector = character and character:FindFirstChild("FlagrarAluno")
 			if detector then
 				detector:Destroy()
+			end
+			local marker = character and character:FindFirstChild("IndicadorBagunca")
+			if marker then
+				marker:Destroy()
 			end
 			resetPlayer(player)
 			MapService.lobby(player)
