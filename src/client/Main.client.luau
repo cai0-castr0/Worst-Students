@@ -139,14 +139,17 @@ progress.Name = "Progresso"
 progress.AnchorPoint = Vector2.new(0.5, 1)
 progress.Position = UDim2.new(0.5, 0, 1, -4)
 progress.Size = UDim2.new(0.94, 0, 0, 6)
-progress.BackgroundColor3 = Color3.fromRGB(20, 27, 36)
+progress.BackgroundColor3 = Color3.fromRGB(14, 22, 26)
+progress.BorderSizePixel = 0
 progress.Visible = false
+UITheme.corner(progress, 3)
 progress.Parent = panel
 local progressFill = Instance.new("Frame")
 progressFill.Name = "Preenchimento"
 progressFill.Size = UDim2.fromScale(0, 1)
-progressFill.BackgroundColor3 = Color3.fromRGB(120, 190, 110)
+progressFill.BackgroundColor3 = UITheme.Colors.Good
 progressFill.BorderSizePixel = 0
+UITheme.corner(progressFill, 3)
 progressFill.Parent = progress
 
 -- Cena de entrada do professor: câmera lateral enquanto ele caminha até o quadro.
@@ -155,13 +158,20 @@ banner.Name = "Cena"
 banner.AnchorPoint = Vector2.new(0.5, 0)
 banner.Position = UDim2.new(0.5, 0, 0.3, 0)
 banner.Size = UDim2.fromOffset(380, 56)
-banner.BackgroundColor3 = Color3.fromRGB(28, 39, 52)
-banner.BackgroundTransparency = 0.2
-banner.TextColor3 = Color3.new(1, 1, 1)
-banner.Font = Enum.Font.GothamBold
+banner.BackgroundColor3 = Color3.new(1, 1, 1)
+banner.BackgroundTransparency = 0.05
+banner.TextColor3 = UITheme.Colors.Accent
+banner.Font = UITheme.Fonts.Title
 banner.TextScaled = true
 banner.Text = "O professor chegou!"
 banner.Visible = false
+UITheme.gradient(banner, UITheme.Colors.BoardLight, UITheme.Colors.Board)
+UITheme.corner(banner, 14)
+UITheme.stroke(banner, UITheme.Colors.Chalk, 2, 0.6)
+local bannerFit = Instance.new("UISizeConstraint")
+bannerFit.MaxSize = Vector2.new(380, 56)
+bannerFit.Parent = banner
+banner.Size = UDim2.new(0.9, 0, 0, 56)
 banner.Parent = gui
 local sceneConnection = nil
 local function endScene()
@@ -198,7 +208,7 @@ end)
 
 -- Espectador: quem foi eliminado pode assistir aos outros participantes.
 local spectateButton =
-	button("Assistir", "Assistir", Vector2.new(0, 1), UDim2.new(0.03, 0, 0.95, 0), UDim2.fromOffset(130, 42))
+	button("Assistir", "Assistir", Vector2.new(1, 1), UDim2.new(0.98, 0, 1, -122), UDim2.fromOffset(130, 42))
 spectateButton.Visible = false
 local spectateIndex = 0
 local function restoreCamera()
@@ -233,8 +243,8 @@ for slot = 1, 2 do
 		"Habilidade" .. slot,
 		"",
 		Vector2.new(1, 1),
-		UDim2.new(0.92, 0, 0.95, -148 - (slot - 1) * 56),
-		UDim2.fromOffset(170, 46)
+		UDim2.new(0.98, 0, 1, -122 - (slot - 1) * 52),
+		UDim2.fromOffset(185, 44)
 	)
 	result.Visible = false
 	abilityButtons[slot] = result
@@ -280,7 +290,7 @@ RunService.Heartbeat:Connect(function(dt)
 			abilityButton.Text = if left > 0
 				then `{definition.Name} ({math.ceil(left)}s)`
 				else `{definition.Name} [{key}]`
-			abilityButton.BackgroundColor3 = if left > 0 then Color3.fromRGB(80, 86, 94) else Color3.fromRGB(42, 94, 112)
+			UITheme.setColor(abilityButton, if left > 0 then Color3.fromRGB(80, 90, 96) else UITheme.Colors.Info)
 		end
 	end
 end)
@@ -290,8 +300,11 @@ local voteFrame = Instance.new("Frame")
 voteFrame.Name = "Votacao"
 voteFrame.AnchorPoint = Vector2.new(0.5, 0)
 voteFrame.Position = UDim2.new(0.5, 0, 0.02, 180)
-voteFrame.Size = UDim2.fromOffset(460, 44)
+voteFrame.Size = UDim2.new(0.94, 0, 0, 48)
 voteFrame.BackgroundTransparency = 1
+local voteFit = Instance.new("UISizeConstraint")
+voteFit.MaxSize = Vector2.new(480, 48)
+voteFit.Parent = voteFrame
 voteFrame.Visible = false
 voteFrame.Parent = gui
 local voteLayout = Instance.new("UIListLayout")
@@ -314,21 +327,14 @@ local function refreshVotes()
 		return
 	end
 	for name in string.gmatch(list, "[^,]+") do
-		local choice = Instance.new("TextButton")
-		choice.Name = "Voto_" .. name
 		local count = ReplicatedStorage:GetAttribute("Votos_" .. name) or 0
-		choice.Text = `{Config.MAP_NAMES[name] or name} ({count})`
-		choice.Size = UDim2.fromOffset(145, 44)
-		choice.BackgroundColor3 = if player:GetAttribute("Voto") == name
-			then Color3.fromRGB(70, 140, 90)
-			else Color3.fromRGB(42, 94, 112)
-		choice.TextColor3 = Color3.new(1, 1, 1)
-		choice.Font = Enum.Font.GothamBold
-		choice.TextScaled = true
-		choice.Parent = voteFrame
-		local round = Instance.new("UICorner")
-		round.CornerRadius = UDim.new(0, 10)
-		round.Parent = choice
+		local choice = UITheme.button(
+			voteFrame,
+			"Voto_" .. name,
+			`{Config.MAP_NAMES[name] or name} ({count})`,
+			if player:GetAttribute("Voto") == name then UITheme.Colors.Good else UITheme.Colors.Info
+		)
+		choice.Size = UDim2.new(0.31, 0, 1, 0)
 		choice.Activated:Connect(function()
 			ReplicatedStorage:WaitForChild("VoteMap"):FireServer(name)
 		end)
@@ -343,7 +349,8 @@ player:GetAttributeChangedSignal("Voto"):Connect(refreshVotes)
 player:GetAttributeChangedSignal("FilaTexto"):Connect(refreshVotes)
 
 local catchButton =
-	button("Flagrar", "FLAGRAR", Vector2.new(1, 1), UDim2.new(0.92, 0, 0.95, -88), UDim2.fromOffset(130, 52))
+	button("Flagrar", "FLAGRAR", Vector2.new(0, 1), UDim2.new(0, 160, 1, -24), UDim2.fromOffset(118, 48))
+UITheme.setColor(catchButton, UITheme.Colors.Bad)
 catchButton.Visible = false
 catchButton.Activated:Connect(function()
 	local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")

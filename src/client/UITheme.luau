@@ -94,21 +94,30 @@ function UITheme.button(parent, name, text, color)
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = 26
 	limit.Parent = button
-	local base = button.BackgroundColor3
+	button:SetAttribute("Base", button.BackgroundColor3)
+	local function base()
+		return button:GetAttribute("Base")
+	end
 	button.MouseEnter:Connect(function()
-		UITheme.tween(button, 0.12, { BackgroundColor3 = base:Lerp(Color3.new(1, 1, 1), 0.18) })
+		UITheme.tween(button, 0.12, { BackgroundColor3 = base():Lerp(Color3.new(1, 1, 1), 0.18) })
 	end)
 	button.MouseLeave:Connect(function()
-		UITheme.tween(button, 0.12, { BackgroundColor3 = base })
+		UITheme.tween(button, 0.12, { BackgroundColor3 = base() })
 	end)
 	button.MouseButton1Down:Connect(function()
-		UITheme.tween(button, 0.06, { BackgroundColor3 = base:Lerp(Color3.new(0, 0, 0), 0.2) })
+		UITheme.tween(button, 0.06, { BackgroundColor3 = base():Lerp(Color3.new(0, 0, 0), 0.2) })
 	end)
 	button.MouseButton1Up:Connect(function()
-		UITheme.tween(button, 0.12, { BackgroundColor3 = base })
+		UITheme.tween(button, 0.12, { BackgroundColor3 = base() })
 	end)
 	button.Parent = parent
 	return button
+end
+
+-- Troca a cor de um botão do tema (mantém o efeito de passar o mouse coerente).
+function UITheme.setColor(button, color)
+	button:SetAttribute("Base", color)
+	button.BackgroundColor3 = color
 end
 
 return UITheme

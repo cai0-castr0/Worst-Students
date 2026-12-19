@@ -6,3 +6,7 @@
 *.lock
 sourcemap.json
 .DS_Store
+
+# Backup versionado do place (mapa SalaDeAula e animacoes ficam so no .rbxl)
+!backups/
+!backups/*.rbxl

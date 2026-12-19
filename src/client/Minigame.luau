@@ -34,8 +34,9 @@ function Minigame.init(gui)
 	local player = Players.LocalPlayer
 
 	local card = UITheme.card(gui, "Minigame", UDim2.fromOffset(380, 230))
-	card.AnchorPoint = Vector2.new(0.5, 0.5)
-	card.Position = UDim2.fromScale(0.5, 0.58)
+	-- Fica na parte de baixo, entre o direcional e o botão de pulo, sem cobrir o painel do topo.
+	card.AnchorPoint = Vector2.new(0.5, 1)
+	card.Position = UDim2.new(0.5, 0, 1, -8)
 	card.Visible = false
 	local scale = Instance.new("UIScale")
 	scale.Parent = card
@@ -99,10 +100,20 @@ function Minigame.init(gui)
 		card.Visible = false
 	end
 
+	-- Em telas baixas (celular na horizontal) o painel encolhe para caber abaixo do HUD.
+	local function baseScale()
+		local size = gui.AbsoluteSize
+		local portrait = size.X < size.Y
+		-- Em retrato o painel sobe para não cobrir o direcional e o botão de pulo.
+		card.Position = UDim2.new(0.5, 0, 1, if portrait then -150 else -8)
+		local byHeight = (size.Y - (if portrait then 300 else 150)) / 240
+		local byWidth = (size.X - 16) / 380
+		return math.clamp(math.min(byHeight, byWidth), 0.6, 1)
+	end
 	local function show()
 		card.Visible = true
-		scale.Scale = 0.7
-		UITheme.tween(scale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
+		scale.Scale = baseScale() * 0.7
+		UITheme.tween(scale, 0.25, { Scale = baseScale() }, Enum.EasingStyle.Back)
 	end
 
 	local function flash(color)
@@ -110,8 +121,8 @@ function Minigame.init(gui)
 		stroke.Color = color
 		stroke.Transparency = 0
 		UITheme.tween(stroke, 0.6, { Transparency = 0.7 })
-		scale.Scale = 1.06
-		UITheme.tween(scale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
+		scale.Scale = baseScale() * 1.06
+		UITheme.tween(scale, 0.25, { Scale = baseScale() }, Enum.EasingStyle.Back)
 	end
 
 	local function send(session, answer)

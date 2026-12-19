@@ -184,3 +184,9 @@ Os cenários de teste ficam em `tests/`; rode `node tests/run-studio-tests.cjs` 
 ## Ideias para depois do lançamento
 
 - [ ] Considerar eventos sazonais, novos mapas e modo com dois professores após a primeira versão estar estável.
+
+## Segurança do trabalho (Rojo e place)
+
+- O Rojo só sincroniza `src/` (scripts); isso está no Git. O que **só existe no `Place1.rbxl`**: o mapa `ServerStorage.Maps.SalaDeAula` e as animações geradas (os IDs delas estão em `ASSETS.md`/`Config`). `backups/Place1.rbxl` é uma cópia versionada: atualize-a (salvar no Studio e copiar) depois de mexer em mapas.
+- [ ] Exportar o mapa `SalaDeAula` para um arquivo gerenciado pelo Rojo (por exemplo `.rbxm` em `maps/` ou código no `MapFactory`), para não depender do place.
+- Se o plugin Rojo mostrar “Synced há horas” e o Studio estiver com código antigo, clique em Disconnect e Connect de novo e aceite a revisão.
