@@ -10,8 +10,9 @@ local Config = {
 	HIDE_NOISE_RADIUS = 14, -- quem está perto ouve a entrada no esconderijo
 	SCHOOL_NPCS_MAX = 12, -- teto de alunos do ambiente na partida (cada mapa define a sua quantidade)
 	LOBBY_NPCS = 4, -- alunos do ambiente que passeiam pelo lobby
-	ALLOWED_MAPS = nil, -- lista de nomes de mapas permitidos (nil = todos); usada em testes
-	MAP_NAMES = { SalaDeAula = "Sala de aula", Laboratorio = "Laboratório", Refeitorio = "Refeitório", Escola = "Escola grande" },
+	STAGE_TRANSITION = 5, -- segundos de troca de aula (bolinha de sinal, ninguém age)
+	ALLOWED_MAPS = { "Colegio" }, -- lista de nomes de mapas permitidos (nil = todos); usada em testes
+	MAP_NAMES = { Colegio = "Colégio", SalaDeAula = "Sala de aula", Laboratorio = "Laboratório", Refeitorio = "Refeitório", Escola = "Escola grande" },
 	BOT_WALK_SPEED = 12,
 	BOT_REACTION_MIN = 0.5, -- aluno-bot para a tarefa depois de ser visto por esse tempo (sorteado)
 	BOT_REACTION_MAX = 1.6,
@@ -27,7 +28,7 @@ local Config = {
 		{ Name = "Sala de 5", Size = 5, Solo = false, Color = Color3.fromRGB(214, 130, 90) },
 		{ Name = "Sala de 6", Size = 6, Solo = false, Color = Color3.fromRGB(180, 110, 200) },
 	},
-	ROUND_DURATION = 180, -- segundos
+	ROUND_DURATION = 300, -- segundos
 	LOBBY_DURATION = 10, -- segundos de contagem (e votação do mapa) depois que a sala fica pronta
 	ENDING_DURATION = 8, -- segundos mostrando o resultado
 	MAX_STRIKES = 3, -- vezes que um aluno pode ser pego antes de ir pra diretoria

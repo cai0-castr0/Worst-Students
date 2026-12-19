@@ -422,8 +422,340 @@ function MapFactory.buildEscola()
 	return model
 end
 
+-- ---------------------------------------------------------------------------
+-- Colégio (protótipo em fases): uma escola só; cada aula é uma fase em uma sala diferente.
+-- Fase 1 Sala de aula (NO), 2 Ginásio (SO), 3 Laboratório de Química (NE), 4 Refeitório (SE).
+-- Ocupa x -60..60 (mais a diretoria até x 84) e z -48..48.
+-- ---------------------------------------------------------------------------
+local function sign(parent, text, position, size, face, color, textColor)
+	local board = solid(parent, "Placa_" .. text, size, position, color or rgb(36, 58, 92), Enum.Material.SmoothPlastic)
+	board.CanCollide = false
+	local surface = Instance.new("SurfaceGui")
+	surface.Face = face
+	surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	surface.PixelsPerStud = 40
+	surface.Parent = board
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.TextColor3 = textColor or rgb(255, 244, 200)
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.Text = text
+	label.Parent = surface
+	return board
+end
+
+local function stagePoint(parent, name, size, position, color, taskName, stageNumber, material)
+	local point = taskPoint(parent, name, size, position, color, taskName, material)
+	point:SetAttribute("Fase", stageNumber)
+	return point
+end
+
+local function hideSpot(part, text)
+	part:SetAttribute("Esconderijo", true)
+	part:SetAttribute("EsconderijoTexto", text)
+	return part
+end
+
+local function chalkboard(parent, name, center, width, text, face)
+	local group = folder(parent, "Model", name)
+	solid(group, "Moldura", Vector3.new(width + 1, 8, 0.5), center, rgb(132, 83, 48), Enum.Material.Wood)
+	local lousa = solid(group, "Lousa", Vector3.new(width, 7, 0.2), center + Vector3.new(0, 0, face), rgb(38, 95, 78), Enum.Material.SmoothPlastic)
+	local surface = Instance.new("SurfaceGui")
+	surface.Face = if face > 0 then Enum.NormalId.Back else Enum.NormalId.Front
+	surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	surface.PixelsPerStud = 40
+	surface.Parent = lousa
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.TextColor3 = rgb(245, 245, 238)
+	label.Font = Enum.Font.Cartoon
+	label.TextScaled = true
+	label.Text = text
+	label.Parent = surface
+	return group, lousa
+end
+
+function MapFactory.buildColegio()
+	local model = Instance.new("Model")
+	model.Name = "Colegio"
+	local floors = folder(model, "Model", "Pisos")
+	local walls = folder(model, "Model", "Paredes")
+	local exclusives = folder(model, "Folder", "PontosExclusivos")
+	local decor = folder(model, "Model", "Decoracao")
+	local smooth = Enum.Material.SmoothPlastic
+	local paint = rgb(250, 232, 190)
+	local paintSide = rgb(238, 214, 168)
+
+	-- Pisos
+	solid(floors, "PisoSala", Vector3.new(60, 1, 40), Vector3.new(-30, 0.5, -28), rgb(218, 185, 130), Enum.Material.WoodPlanks)
+	solid(floors, "PisoLab", Vector3.new(60, 1, 40), Vector3.new(30, 0.5, -28), rgb(190, 214, 222), smooth)
+	solid(floors, "PisoGinasio", Vector3.new(60, 1, 40), Vector3.new(-30, 0.5, 28), rgb(214, 150, 84), Enum.Material.WoodPlanks)
+	solid(floors, "PisoRefeitorio", Vector3.new(60, 1, 40), Vector3.new(30, 0.5, 28), rgb(240, 214, 160), smooth)
+	solid(floors, "PisoCorredor", Vector3.new(120, 1, 16), Vector3.new(0, 0.5, 0), rgb(222, 222, 214), smooth)
+	solid(model, "PisoDiretoria", Vector3.new(24, 1, 24), Vector3.new(72, 0.5, 0), rgb(120, 70, 86), Enum.Material.Fabric)
+	-- Faixa colorida no corredor e linhas da quadra
+	solid(floors, "FaixaCorredor", Vector3.new(120, 0.1, 2), Vector3.new(0, 1.05, 0), rgb(92, 153, 178), smooth).CanCollide = false
+	local lineColor = rgb(250, 250, 245)
+	for _, spec in {
+		{ Vector3.new(50, 0.1, 0.6), Vector3.new(-30, 1.05, 14) }, { Vector3.new(50, 0.1, 0.6), Vector3.new(-30, 1.05, 42) },
+		{ Vector3.new(0.6, 0.1, 28), Vector3.new(-55, 1.05, 28) }, { Vector3.new(0.6, 0.1, 28), Vector3.new(-5, 1.05, 28) },
+		{ Vector3.new(0.6, 0.1, 28), Vector3.new(-30, 1.05, 28) },
+	} do
+		solid(floors, "LinhaQuadra", spec[1], spec[2], lineColor, smooth).CanCollide = false
+	end
+	local circle = solid(floors, "CirculoCentral", Vector3.new(0.1, 10, 10), Vector3.new(-30, 1.05, 28), rgb(240, 120, 70), smooth)
+	circle.Shape = Enum.PartType.Cylinder
+	circle.Orientation = Vector3.new(0, 0, 90)
+	circle.CanCollide = false
+	circle.Transparency = 0.5
+
+	-- Paredes
+	wallWithGaps(walls, "ExtNorte", -60, -48, 60, -48, nil, paint)
+	wallWithGaps(walls, "ExtSul", -60, 48, 60, 48, nil, paint)
+	wallWithGaps(walls, "ExtOeste", -60, -48, -60, 48, nil, paintSide)
+	wallWithGaps(walls, "ExtLeste", 60, -48, 60, 48, { { -4, 4 } }, paintSide)
+	wallWithGaps(walls, "CorredorNorte", -60, -8, 60, -8, { { -34, -26 }, { 26, 34 } }, paint)
+	wallWithGaps(walls, "CorredorSul", -60, 8, 60, 8, { { -36, -24 }, { 24, 36 } }, paint)
+	wallWithGaps(walls, "DivisoriaNorte", 0, -48, 0, -8, nil, paintSide)
+	wallWithGaps(walls, "DivisoriaSul", 0, 8, 0, 48, nil, paintSide)
+	wallWithGaps(walls, "DiretoriaNorte", 60, -12, 84, -12, nil, paint)
+	wallWithGaps(walls, "DiretoriaSul", 60, 12, 84, 12, nil, paint)
+	wallWithGaps(walls, "DiretoriaLeste", 84, -12, 84, 12, nil, paintSide)
+
+	-- Placas nas portas (lado do corredor)
+	sign(decor, "SALA DE AULA", Vector3.new(-30, 12.6, -7.4), Vector3.new(14, 2.4, 0.3), Enum.NormalId.Back, rgb(54, 110, 160))
+	sign(decor, "LABORATÓRIO", Vector3.new(30, 12.6, -7.4), Vector3.new(14, 2.4, 0.3), Enum.NormalId.Back, rgb(60, 150, 110))
+	sign(decor, "GINÁSIO", Vector3.new(-30, 12.6, 7.4), Vector3.new(14, 2.4, 0.3), Enum.NormalId.Front, rgb(220, 120, 50))
+	sign(decor, "REFEITÓRIO", Vector3.new(30, 12.6, 7.4), Vector3.new(14, 2.4, 0.3), Enum.NormalId.Front, rgb(190, 70, 70))
+	sign(decor, "DIRETORIA", Vector3.new(59.4, 12.4, 0), Vector3.new(12, 2.4, 0.3), Enum.NormalId.Front, rgb(110, 50, 70)).Orientation = Vector3.new(0, 90, 0)
+
+	-- ===== Fase 1: Sala de aula (x -60..0, z -48..-8) =====
+	local salaBoard = chalkboard(model, "Quadro", Vector3.new(-30, 9, -47.2), 19, "Hoje: PROVA SURPRESA!", 0.32)
+	salaBoard:SetAttribute("Fase", 1)
+	local teacherDesk = folder(model, "Model", "MesaDoProfessor")
+	teacherDesk:SetAttribute("Fase", 1)
+	solid(teacherDesk, "Tampo", Vector3.new(8, 0.5, 3.5), Vector3.new(-8, 4, -43), rgb(146, 92, 56), Enum.Material.Wood)
+	for _, x in { -11.3, -4.7 } do
+		for _, z in { -44.3, -41.7 } do
+			solid(teacherDesk, "Pe", Vector3.new(0.4, 3, 0.4), Vector3.new(x, 2.5, z), rgb(104, 68, 49), smooth)
+		end
+	end
+	solid(teacherDesk, "Livro", Vector3.new(2, 0.2, 1.3), Vector3.new(-9, 4.36, -43), rgb(195, 73, 65), smooth)
+	local desks = folder(model, "Folder", "Carteiras")
+	desks:SetAttribute("Fase", 1)
+	local deskIndex = 0
+	for _, z in { -32, -23, -14 } do
+		for _, x in { -52, -42, -18, -8 } do
+			deskIndex += 1
+			MapFactory.desk(desks, `Carteira_{deskIndex}`, x, z)
+		end
+	end
+	for _, z in { -36, -22, -10 } do
+		local glass = solid(decor, "JanelaSala", Vector3.new(0.3, 5, 8), Vector3.new(-59.35, 8, z), rgb(143, 207, 222), Enum.Material.Glass)
+		glass.Transparency = 0.4
+		solid(decor, "MolduraJanela", Vector3.new(0.2, 5.6, 8.6), Vector3.new(-59.45, 8, z), rgb(240, 238, 222), smooth)
+	end
+	solid(decor, "Tapete", Vector3.new(14, 0.08, 4), Vector3.new(-30, 1.05, -40), rgb(215, 112, 96), Enum.Material.Fabric).CanCollide = false
+	solid(decor, "Armario", Vector3.new(5, 7, 2), Vector3.new(-57, 4.5, -44), rgb(103, 161, 155), Enum.Material.Wood)
+	solid(decor, "Lixeira", Vector3.new(2, 2.4, 2), Vector3.new(-2.5, 2.2, -12), rgb(87, 126, 135), Enum.Material.Metal)
+
+	-- ===== Fase 2: Ginásio (x -60..0, z 8..48) =====
+	local _, gymBoard = chalkboard(model, "Prancheta", Vector3.new(-30, 9, 47.1), 16, "ESTRATÉGIA: 4-4-2", -0.32)
+	gymBoard.Color = rgb(250, 250, 245)
+	gymBoard.Parent:SetAttribute("Fase", 2)
+	for _, child in gymBoard.Parent:GetChildren() do
+		if child.Name == "Moldura" then
+			child.Color = rgb(60, 70, 90)
+		end
+	end
+	local gymLabel = gymBoard:FindFirstChildOfClass("SurfaceGui")
+	if gymLabel then
+		gymLabel:FindFirstChildOfClass("TextLabel").TextColor3 = rgb(40, 60, 100)
+	end
+	local gymProps = folder(model, "Model", "Quadra")
+	gymProps:SetAttribute("Fase", 2)
+	for _, x in { -57, -3 } do
+		solid(gymProps, "PosteCesta", Vector3.new(1, 12, 1), Vector3.new(x, 7, 28), rgb(190, 190, 195), Enum.Material.Metal)
+		local dir = if x < -30 then 1 else -1
+		solid(gymProps, "Tabela", Vector3.new(0.4, 5, 7), Vector3.new(x + dir, 12, 28), rgb(245, 245, 245), smooth)
+		local ring = solid(gymProps, "Aro", Vector3.new(0.3, 3, 3), Vector3.new(x + dir * 2.5, 10.5, 28), rgb(240, 100, 40), smooth)
+		ring.Shape = Enum.PartType.Cylinder
+		ring.Orientation = Vector3.new(0, 0, 90)
+		ring.CanCollide = false
+	end
+	hideSpot(solid(gymProps, "Colchonetes", Vector3.new(8, 3, 4), Vector3.new(-52, 2.5, 12), rgb(70, 130, 200), smooth), "Esconder-se atrás dos colchonetes")
+	hideSpot(solid(gymProps, "Arquibancada", Vector3.new(3, 7, 16), Vector3.new(-4, 4.5, 38), rgb(180, 140, 90), Enum.Material.Wood), "Esconder-se atrás da arquibancada")
+	solid(gymProps, "DegrauArquibancada", Vector3.new(3, 3.5, 16), Vector3.new(-7, 2.75, 38), rgb(200, 160, 105), Enum.Material.Wood)
+	local ball = stagePoint(exclusives, "Bola_ChutarBola", Vector3.new(4, 4, 4), Vector3.new(-30, 3, 28), rgb(224, 120, 40), "ChutarBola", 2, smooth)
+	ball.Shape = Enum.PartType.Ball
+	stagePoint(exclusives, "Cesto_Cesta", Vector3.new(5, 3, 4), Vector3.new(-52, 2.5, 28), rgb(230, 130, 60), "Cesta", 2, smooth)
+	local score = stagePoint(exclusives, "Placar_TrocarPlacar", Vector3.new(9, 5, 1), Vector3.new(-12, 4.5, 10), rgb(30, 36, 50), "TrocarPlacar", 2, smooth)
+	local scoreGui = Instance.new("SurfaceGui")
+	scoreGui.Face = Enum.NormalId.Back
+	scoreGui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	scoreGui.PixelsPerStud = 40
+	scoreGui.Parent = score
+	local scoreText = Instance.new("TextLabel")
+	scoreText.Size = UDim2.fromScale(1, 1)
+	scoreText.BackgroundTransparency = 1
+	scoreText.TextColor3 = rgb(255, 80, 70)
+	scoreText.Font = Enum.Font.Arcade
+	scoreText.TextScaled = true
+	scoreText.Text = "CASA 0 x 0 VISITANTE"
+	scoreText.Parent = scoreGui
+
+	-- ===== Fase 3: Laboratório de Química (x 0..60, z -48..-8) =====
+	local labBoard = chalkboard(model, "QuadroLab", Vector3.new(30, 9, -47.2), 19, "H2O + NaCl = ???", 0.32)
+	labBoard:SetAttribute("Fase", 3)
+	local labProps = folder(model, "Model", "Bancadas")
+	labProps:SetAttribute("Fase", 3)
+	for _, x in { 14, 46 } do
+		solid(labProps, "TampoBancada", Vector3.new(12, 0.5, 4), Vector3.new(x, 4.25, -30), rgb(40, 50, 60), smooth)
+		solid(labProps, "CorpoBancada", Vector3.new(11, 3, 3.4), Vector3.new(x, 2.5, -30), rgb(210, 220, 225), smooth)
+	end
+	local misturar = stagePoint(exclusives, "Bancada_Misturar", Vector3.new(6, 3.4, 3.4), Vector3.new(14, 2.7, -30), rgb(110, 190, 120), "Misturar", 3, smooth)
+	misturar.Material = Enum.Material.Neon
+	misturar.Transparency = 0.15
+	stagePoint(exclusives, "Bancada_Microscopio", Vector3.new(6, 3.4, 3.4), Vector3.new(46, 2.7, -30), rgb(150, 130, 210), "Microscopio", 3, smooth)
+	stagePoint(exclusives, "Bancada_Explodir", Vector3.new(7, 3.4, 3.4), Vector3.new(30, 2.7, -18), rgb(235, 100, 80), "Explodir", 3, smooth)
+	for index, x in { 11, 14, 17, 43, 46, 49 } do
+		local flask = solid(labProps, "Frasco", Vector3.new(1.2, 1.8, 1.2), Vector3.new(x, 5.4, -30 - (index % 2)), Color3.fromHSV(index / 7, 0.6, 1), Enum.Material.Neon)
+		flask.Shape = Enum.PartType.Cylinder
+		flask.Orientation = Vector3.new(0, 0, 90)
+		flask.CanCollide = false
+	end
+	for _, spec in { { 3, -22 }, { 57, -22 } } do
+		hideSpot(solid(labProps, "ArmarioReagentes", Vector3.new(2, 9, 10), Vector3.new(spec[1], 5.5, spec[2]), rgb(90, 140, 160), smooth), "Esconder-se atrás do armário")
+	end
+	local tank = solid(labProps, "TanqueBorbulhante", Vector3.new(4, 7, 4), Vector3.new(56, 4.5, -40), rgb(120, 255, 180), Enum.Material.Glass)
+	tank.Shape = Enum.PartType.Cylinder
+	tank.Orientation = Vector3.new(0, 0, 90)
+	tank.Size = Vector3.new(7, 4, 4)
+	tank.Transparency = 0.45
+	local tankLight = Instance.new("PointLight")
+	tankLight.Color = rgb(120, 255, 180)
+	tankLight.Range = 14
+	tankLight.Parent = tank
+	sign(decor, "TABELA PERIÓDICA", Vector3.new(59.3, 9, -26), Vector3.new(0.3, 5, 14), Enum.NormalId.Left, rgb(240, 240, 235), rgb(60, 60, 90))
+
+	-- ===== Fase 4: Refeitório (x 0..60, z 8..48) =====
+	local _, menu = chalkboard(model, "Cardapio", Vector3.new(59.1, 9, 28), 16, "CARDÁPIO: SOPA DO DIA", -0.32)
+	menu.Parent:SetAttribute("Fase", 4)
+	for _, child in menu.Parent:GetChildren() do
+		if child:IsA("BasePart") then
+			child.Orientation = Vector3.new(0, 90, 0)
+		end
+	end
+	local menuGui = menu:FindFirstChildOfClass("SurfaceGui")
+	if menuGui then
+		menuGui.Face = Enum.NormalId.Front
+	end
+	menu.Position = Vector3.new(59.1 - 0.32, 9, 28)
+	local tables = folder(model, "Model", "MesasRefeitorio")
+	tables:SetAttribute("Fase", 4)
+	for _, x in { 12, 44 } do
+		for _, z in { 18, 28, 38 } do
+			solid(tables, "TampoMesa", Vector3.new(12, 0.4, 3.5), Vector3.new(x, 3.7, z), rgb(176, 120, 76), Enum.Material.Wood)
+			solid(tables, "BaseMesa", Vector3.new(11, 2.6, 0.6), Vector3.new(x, 2.3, z), rgb(150, 96, 60), Enum.Material.Wood)
+			for _, dz in { -2.6, 2.6 } do
+				solid(tables, "Banco", Vector3.new(11, 0.4, 1.4), Vector3.new(x, 2.4, z + dz), rgb(205, 80, 70), smooth)
+			end
+		end
+	end
+	stagePoint(exclusives, "Balcao_RoubarMerenda", Vector3.new(16, 4, 3), Vector3.new(24, 3, 45.5), rgb(120, 120, 130), "RoubarMerenda", 4, smooth)
+	stagePoint(exclusives, "Mesa_GuerraDeComida", Vector3.new(8, 3, 3), Vector3.new(30, 2.5, 36), rgb(230, 150, 70), "GuerraDeComida", 4, smooth)
+	stagePoint(exclusives, "Bebedouro_TrocarSuco", Vector3.new(3, 4, 5), Vector3.new(55, 3, 14), rgb(90, 170, 220), "TrocarSuco", 4, smooth)
+	for _, x in { 20, 40 } do
+		hideSpot(solid(tables, "Pilar", Vector3.new(3, 13, 3), Vector3.new(x, 7.5, 24), rgb(235, 220, 190), smooth), "Esconder-se atrás do pilar")
+	end
+	solid(decor, "Fruteira", Vector3.new(4, 0.4, 4), Vector3.new(36, 4, 45.5), rgb(210, 160, 60), Enum.Material.Wood)
+
+	-- ===== Corredor, armários e Diretoria =====
+	local lockers = folder(model, "Model", "Armarios")
+	local northDoors = { { -34, -26 }, { 26, 34 } }
+	local southDoors = { { -36, -24 }, { 24, 36 } }
+	local function blocked(x, gaps)
+		for _, gap in gaps do
+			if x + 3.5 > gap[1] and x - 3.5 < gap[2] then
+				return true
+			end
+		end
+		return false
+	end
+	for locker = 1, 9 do
+		local x = -56 + (locker - 1) * 14
+		local color = rgb(80 + (locker % 3) * 30, 120, 150)
+		if not blocked(x, northDoors) then
+			solid(lockers, `ArmarioN_{locker}`, Vector3.new(5, 7, 1.5), Vector3.new(x, 4.5, -6.9), color, Enum.Material.Metal)
+		end
+		if not blocked(x, southDoors) then
+			solid(lockers, `ArmarioS_{locker}`, Vector3.new(5, 7, 1.5), Vector3.new(x, 4.5, 6.9), color, Enum.Material.Metal)
+		end
+	end
+	solid(model, "MesaDiretor", Vector3.new(10, 0.5, 4), Vector3.new(76, 4, -8), rgb(100, 70, 50), Enum.Material.Wood)
+	solid(model, "SofaDiretoria", Vector3.new(3, 2, 10), Vector3.new(82, 2, 4), rgb(150, 60, 60), Enum.Material.Fabric)
+
+	-- ===== Pontos de partida por fase, entrada e castigo =====
+	local spawnSets = {
+		[1] = { Professor = { -30, -42 }, Alunos = { { -47, -27 }, { -13, -27 }, { -30, -30 }, { -30, -20 }, { -47, -18 }, { -13, -18 } } },
+		[2] = { Professor = { -30, 42 }, Alunos = { { -48, 16 }, { -12, 16 }, { -48, 38 }, { -12, 30 }, { -22, 16 }, { -38, 38 } } },
+		[3] = { Professor = { 30, -42 }, Alunos = { { 14, -40 }, { 46, -40 }, { 10, -18 }, { 50, -18 }, { 22, -14 }, { 38, -14 } } },
+		[4] = { Professor = { 54, 28 }, Alunos = { { 26, 22 }, { 34, 22 }, { 26, 31 }, { 34, 31 }, { 30, 18 }, { 30, 42 } } },
+	}
+	for stageNumber, set in spawnSets do
+		local spawns = folder(model, "Folder", if stageNumber == 1 then "Spawns" else `Spawns{stageNumber}`)
+		marker(spawns, "Professor", Vector3.new(set.Professor[1], 4, set.Professor[2]))
+		for number, position in set.Alunos do
+			marker(spawns, `Aluno{number}`, Vector3.new(position[1], 4, position[2]))
+		end
+	end
+	marker(model, "Entrada", Vector3.new(-30, 4, 0))
+	marker(model, "Diretoria", Vector3.new(74, 4, 0))
+
+	local patrol = folder(model, "Folder", "Patrulha")
+	for stageNumber, points in {
+		[1] = { { -30, -28 }, { -47, -18 }, { -13, -28 }, { -30, -14 } },
+		[2] = { { -30, 20 }, { -30, 38 }, { -48, 28 }, { -12, 28 } },
+		[3] = { { 30, -36 }, { 14, -18 }, { 46, -18 }, { 30, -12 } },
+		[4] = { { 24, 28 }, { 55, 38 }, { 55, 18 }, { 30, 28 } },
+	} do
+		for number, position in points do
+			local point = marker(patrol, `Fase{stageNumber}_{number}`, Vector3.new(position[1], 3, position[2]))
+			point:SetAttribute("Fase", stageNumber)
+		end
+	end
+
+	-- Fases: nome, meta de pontos e dica mostrada na tela.
+	local stages = folder(model, "Folder", "Fases")
+	for number, info in {
+		{ "Sala de aula", 12, "Prova surpresa! Cole, jogue bolinhas e troque a cadeira do professor." },
+		{ "Ginásio", 12, "Aula de Educação Física: chute a bola, cesta e mexa no placar." },
+		{ "Laboratório de Química", 14, "Misture, mexa no microscópio e prepare uma explosãozinha." },
+		{ "Refeitório", 16, "Hora do lanche: roube merenda, troque o suco e comece a guerra de comida." },
+	} do
+		local entry = folder(stages, "Folder", `Fase{number}`)
+		entry:SetAttribute("Ordem", number)
+		entry:SetAttribute("Nome", info[1])
+		entry:SetAttribute("Meta", info[2])
+		entry:SetAttribute("Dica", info[3])
+	end
+
+	-- Alunos do ambiente (passeiam pelo corredor e pelos pátios)
+	model:SetAttribute("AlunosAmbiente", 8)
+	local ambient = folder(model, "Folder", "Ambiente")
+	for number, position in {
+		{ -45, 0 }, { -20, 0 }, { 0, 3 }, { 20, 0 }, { 45, 0 }, { -30, -36 }, { 30, -36 }, { -30, 36 }, { 30, 22 }, { 54, 0 },
+	} do
+		marker(ambient, `Ponto{number}`, Vector3.new(position[1], 3, position[2]))
+	end
+	return model
+end
+
 function MapFactory.custom()
-	return { Escola = MapFactory.buildEscola }
+	return { Escola = MapFactory.buildEscola, Colegio = MapFactory.buildColegio }
 end
 
 return MapFactory

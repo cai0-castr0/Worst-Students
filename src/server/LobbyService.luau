@@ -47,6 +47,53 @@ function LobbyService.spawnPosition(): Vector3
 	return Vector3.new(random:NextNumber(-15, 15), 4, CENTER_Z + random:NextNumber(-6, 4))
 end
 
+-- Enfeites do lobby: piso xadrez, rodapé colorido, plantas e o quadro com as aulas do dia.
+local function decorate(lobby)
+	local decor = lobby:FindFirstChild("Decoracao") or Instance.new("Folder")
+	decor.Name = "Decoracao"
+	decor.Parent = lobby
+	local light, dark = Color3.fromRGB(122, 184, 188), Color3.fromRGB(92, 150, 158)
+	for column = 0, 15 do
+		for row = 0, 8 do
+			local tile = makePart(
+				decor,
+				`Piso_{column}_{row}`,
+				Vector3.new(5, 0.1, 5),
+				Vector3.new(-37.5 + column * 5, 1.02, CENTER_Z - 20 + row * 5),
+				if (column + row) % 2 == 0 then light else dark
+			)
+			tile.CanCollide = false
+		end
+	end
+	local stripe = Color3.fromRGB(240, 120, 70)
+	makePart(decor, "RodapeFundo", Vector3.new(80, 1.2, 0.3), Vector3.new(0, 1.6, CENTER_Z + 22.8), stripe).CanCollide = false
+	makePart(decor, "RodapeFrente", Vector3.new(80, 1.2, 0.3), Vector3.new(0, 1.6, CENTER_Z - 22.8), stripe).CanCollide = false
+	for index, spot in { { -36, 20 }, { 36, 20 }, { -36, -20 }, { 36, -20 } } do
+		local pot = makePart(decor, `Vaso{index}`, Vector3.new(3, 3, 3), Vector3.new(spot[1], 2.5, CENTER_Z + spot[2]), Color3.fromRGB(190, 100, 70))
+		pot.Material = Enum.Material.Concrete
+		local leaves = makePart(decor, `Planta{index}`, Vector3.new(5, 5, 5), Vector3.new(spot[1], 6, CENTER_Z + spot[2]), Color3.fromRGB(70, 150, 80))
+		leaves.Shape = Enum.PartType.Ball
+		leaves.Material = Enum.Material.Grass
+	end
+	local board = makePart(decor, "QuadroAulas", Vector3.new(0.4, 12, 26), Vector3.new(-39.8, 9, CENTER_Z), Color3.fromRGB(38, 70, 62))
+	board.CanCollide = false
+	local gui = board:FindFirstChild("Texto") or Instance.new("SurfaceGui")
+	gui.Name = "Texto"
+	gui.Face = Enum.NormalId.Right
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 30
+	gui.Parent = board
+	local label = gui:FindFirstChild("Rotulo") or Instance.new("TextLabel")
+	label.Name = "Rotulo"
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.TextColor3 = Color3.fromRGB(250, 244, 220)
+	label.Font = Enum.Font.Cartoon
+	label.TextScaled = true
+	label.Text = "AULAS DE HOJE\n1. Sala de aula\n2. Ginásio\n3. Laboratório\n4. Refeitório\nFaça bagunça sem ser pego!"
+	label.Parent = gui
+end
+
 function LobbyService.build(): Model
 	local lobby = Workspace:FindFirstChild("Lobby")
 	if not lobby then
@@ -93,6 +140,7 @@ function LobbyService.build(): Model
 		)
 	end
 
+	decorate(lobby)
 	local pads = lobby:FindFirstChild("Salas") or Instance.new("Folder")
 	pads.Name = "Salas"
 	pads.Parent = lobby

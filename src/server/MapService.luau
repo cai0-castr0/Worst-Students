@@ -63,7 +63,35 @@ local function ensureStructure(model: Model)
 	end
 end
 
+-- Visual geral: cores mais vivas, brilho suave e névoa leve (criado uma vez).
+local function styleLighting()
+	local Lighting = game:GetService("Lighting")
+	if Lighting:FindFirstChild("EstiloWorstStudents") then
+		return
+	end
+	local marker = Instance.new("BoolValue")
+	marker.Name = "EstiloWorstStudents"
+	marker.Parent = Lighting
+	Lighting.ClockTime = 14
+	Lighting.Brightness = 2.6
+	Lighting.ExposureCompensation = 0
+	Lighting.EnvironmentDiffuseScale = 0.6
+	Lighting.EnvironmentSpecularScale = 0.4
+	local function effect(className, properties)
+		local instance = Lighting:FindFirstChildOfClass(className) or Instance.new(className)
+		for key, value in properties do
+			instance[key] = value
+		end
+		instance.Parent = Lighting
+	end
+	effect("ColorCorrectionEffect", { Contrast = 0.08, Saturation = 0.18, TintColor = Color3.fromRGB(255, 248, 238) })
+	effect("BloomEffect", { Intensity = 0.1, Size = 20, Threshold = 2.2 })
+	effect("SunRaysEffect", { Intensity = 0.06, Spread = 0.6 })
+	effect("Atmosphere", { Density = 0.2, Offset = 0.2, Haze = 0.4, Color = Color3.fromRGB(205, 220, 240) })
+end
+
 function MapService.prepare()
+	styleLighting()
 	local maps = ServerStorage:FindFirstChild("Maps") or Instance.new("Folder")
 	maps.Name = "Maps"
 	maps.Parent = ServerStorage
@@ -151,7 +179,8 @@ function MapService.spawn(player: Player, role: string, index: number)
 	if not activeMap then
 		return
 	end
-	local spawns = activeMap:FindFirstChild("Spawns")
+	local stage = activeMap:GetAttribute("Fase")
+	local spawns = (stage and stage > 1 and activeMap:FindFirstChild(`Spawns{stage}`)) or activeMap:FindFirstChild("Spawns")
 	local point = spawns
 		and spawns:FindFirstChild(if role == "Professor" then "Professor" else `Aluno{index}`)
 	if point and point:IsA("BasePart") then

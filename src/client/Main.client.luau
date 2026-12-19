@@ -152,6 +152,21 @@ progressFill.BorderSizePixel = 0
 UITheme.corner(progressFill, 3)
 progressFill.Parent = progress
 
+-- Fundo com gradiente atrás do texto (o gradiente direto no rótulo escurece as letras).
+local function backdrop(label, radius, thickness, transparency)
+	label.BackgroundTransparency = 1
+	local back = Instance.new("Frame")
+	back.Name = "Fundo"
+	back.Size = UDim2.fromScale(1, 1)
+	back.BackgroundColor3 = Color3.new(1, 1, 1)
+	back.BorderSizePixel = 0
+	back.ZIndex = 0
+	UITheme.gradient(back, UITheme.Colors.BoardLight, UITheme.Colors.Board)
+	UITheme.corner(back, radius)
+	UITheme.stroke(back, UITheme.Colors.Chalk, thickness, transparency)
+	back.Parent = label
+end
+
 -- Cena de entrada do professor: câmera lateral enquanto ele caminha até o quadro.
 local banner = Instance.new("TextLabel")
 banner.Name = "Cena"
@@ -165,14 +180,53 @@ banner.Font = UITheme.Fonts.Title
 banner.TextScaled = true
 banner.Text = "O professor chegou!"
 banner.Visible = false
-UITheme.gradient(banner, UITheme.Colors.BoardLight, UITheme.Colors.Board)
-UITheme.corner(banner, 14)
-UITheme.stroke(banner, UITheme.Colors.Chalk, 2, 0.6)
+backdrop(banner, 14, 2, 0.6)
 local bannerFit = Instance.new("UISizeConstraint")
 bannerFit.MaxSize = Vector2.new(380, 56)
 bannerFit.Parent = banner
 banner.Size = UDim2.new(0.9, 0, 0, 56)
 banner.Parent = gui
+-- Troca de aula: faixa grande com o nome da nova fase.
+local stageBanner = Instance.new("TextLabel")
+stageBanner.Name = "FaseNova"
+stageBanner.AnchorPoint = Vector2.new(0.5, 0.5)
+stageBanner.Position = UDim2.fromScale(0.5, 0.38)
+stageBanner.Size = UDim2.new(0.9, 0, 0, 84)
+stageBanner.BackgroundColor3 = Color3.new(1, 1, 1)
+stageBanner.TextColor3 = UITheme.Colors.Accent
+stageBanner.Font = UITheme.Fonts.Title
+stageBanner.TextScaled = true
+stageBanner.Visible = false
+backdrop(stageBanner, 18, 3, 0.4)
+local stageFit = Instance.new("UISizeConstraint")
+stageFit.MaxSize = Vector2.new(560, 84)
+stageFit.Parent = stageBanner
+stageBanner.Parent = gui
+local lastStage = nil
+local function showStage()
+	local number = ReplicatedStorage:GetAttribute("Stage")
+	local playing = ReplicatedStorage:GetAttribute(RoundState.ATTR_STATE) == RoundState.Playing
+	if not number or not playing then
+		lastStage = nil
+		return
+	end
+	if number == lastStage then
+		return
+	end
+	lastStage = number
+	stageBanner.Text = `🔔 Aula {number}: {ReplicatedStorage:GetAttribute("StageName")}`
+	stageBanner.Visible = true
+	local token = os.clock()
+	stageBanner:SetAttribute("Token", token)
+	task.delay(Config.STAGE_TRANSITION, function()
+		if stageBanner:GetAttribute("Token") == token then
+			stageBanner.Visible = false
+		end
+	end)
+end
+ReplicatedStorage:GetAttributeChangedSignal("Stage"):Connect(showStage)
+ReplicatedStorage:GetAttributeChangedSignal(RoundState.ATTR_STATE):Connect(showStage)
+
 local sceneConnection = nil
 local function endScene()
 	if sceneConnection then
@@ -563,7 +617,10 @@ local function update()
 	progress.Visible = state == RoundState.Playing and goal > 0
 	progressFill.Size = UDim2.fromScale(math.clamp(done / math.max(goal, 1), 0, 1), 1)
 	if state == RoundState.Playing then
-		title.Text = `Aula em andamento — {timeLeft}s`
+		local stageNumber = ReplicatedStorage:GetAttribute("Stage")
+		title.Text = if stageNumber
+			then `Aula {stageNumber}/{ReplicatedStorage:GetAttribute("StageCount")}: {ReplicatedStorage:GetAttribute("StageName")} — {timeLeft}s`
+			else `Aula em andamento — {timeLeft}s`
 		if player:GetAttribute("Eliminado") then
 			detail.Text = "Você foi para a diretoria!"
 			instructions.Text = "Aguarde o fim da rodada."
@@ -584,7 +641,7 @@ local function update()
 			detail.Text = `Aluno • Tarefas: {done}/{goal} • Advertências: {player:GetAttribute(
 				"Advertencias"
 			) or 0}`
-			instructions.Text = "Faça as tarefas nas carteiras e na mesa, mas cuidado com o professor!"
+			instructions.Text = ReplicatedStorage:GetAttribute("StageHint") or "Faça as tarefas nas carteiras e na mesa, mas cuidado com o professor!"
 		else
 			detail.Text = "Você está no lobby"
 			instructions.Text = "Aguarde a próxima rodada."
@@ -633,6 +690,8 @@ for _, name in
 		"TasksGoal",
 		"StudentsRemaining",
 		"Catches",
+		"Stage",
+		"StageHint",
 	}
 do
 	ReplicatedStorage:GetAttributeChangedSignal(name):Connect(update)

@@ -54,6 +54,27 @@ local hideReady = {} -- [jogador] = os.clock() em que pode se esconder de novo
 local boardPoint = nil
 local activeMap = nil
 local entranceUntil = 0
+-- Fases (aulas em sequência): só o mapa com a pasta Fases usa; stage == nil nos demais.
+local stageInfo = {}
+local stage = nil
+local stageScore = 0
+local cleared = false
+local boards = {}
+local noise = nil -- último barulho { position, at }: o professor-bot investiga
+local addScore -- definida depois de unhide (usa as funções de baixo)
+
+-- Fase de uma peça do mapa (atributo Fase no próprio objeto ou em um ancestral).
+local function stageOf(instance)
+	local current = instance
+	while current and current ~= activeMap do
+		local value = current:GetAttribute("Fase")
+		if value then
+			return value
+		end
+		current = current.Parent
+	end
+	return nil
+end
 
 local function entering()
 	return os.clock() < entranceUntil
@@ -159,8 +180,14 @@ local function near(player, part, distance)
 end
 
 local function setScore()
-	ReplicatedStorage:SetAttribute("TasksDone", score)
-	ReplicatedStorage:SetAttribute("TasksGoal", Config.TASK_GOAL)
+	if stage then
+		local info = stageInfo[stage]
+		ReplicatedStorage:SetAttribute("TasksDone", math.min(stageScore, info.goal))
+		ReplicatedStorage:SetAttribute("TasksGoal", info.goal)
+	else
+		ReplicatedStorage:SetAttribute("TasksDone", score)
+		ReplicatedStorage:SetAttribute("TasksGoal", Config.TASK_GOAL)
+	end
 	ReplicatedStorage:SetAttribute("Catches", catches)
 	local remaining = 0
 	for player in participants do
@@ -330,6 +357,21 @@ local function setupTask(part, definition)
 	prompt.RequiresLineOfSight = false
 	prompt:SetAttribute("RequiredRole", "Aluno")
 	prompt.Parent = part
+	local taskStage = stageOf(part)
+	prompt.Enabled = taskStage == nil or taskStage == stage
+	-- Nas fases, a tarefa da aula atual ganha contorno para ser fácil de achar.
+	local glow = nil
+	if stage then
+		glow = Instance.new("Highlight")
+		glow.Name = "Destaque"
+		glow.FillTransparency = 1
+		glow.OutlineColor = Color3.fromRGB(255, 226, 120)
+		glow.OutlineTransparency = 0.25
+		glow.DepthMode = Enum.HighlightDepthMode.Occluded
+		glow.Enabled = prompt.Enabled
+		glow.Adornee = part
+		glow.Parent = part
+	end
 	local function begin(player)
 		if
 			not eligible(player, "Aluno")
@@ -373,6 +415,7 @@ local function setupTask(part, definition)
 			minigameEvent:FireClient(player, "Iniciar", session.challenge.id, minigame.Kind, data)
 		end
 		if definition == TaskDefinitions.Cola then
+			noise = { position = part.Position, at = os.clock() }
 			for _, listener in Players:GetPlayers() do
 				if near(listener, part, 30) then
 					feedback:FireClient(listener, "Paper")
@@ -407,9 +450,8 @@ local function setupTask(part, definition)
 		started[player] = nil
 		player:SetAttribute("FazendoTarefa", false)
 		stopAnimation(player, "Task")
-		score += definition.Points
 		notify(player, "Success")
-		setScore()
+		addScore(definition.Points)
 	end
 	-- Resolve a resposta do minigame de um jogador real (o servidor decide).
 	local function resolve(player, id, answer)
@@ -446,15 +488,15 @@ local function setupTask(part, definition)
 			started[player] = nil
 			player:SetAttribute("FazendoTarefa", false)
 			stopAnimation(player, "Task")
-			score += definition.Points
 			notify(player, "Success")
 			minigameEvent:FireClient(player, "Resultado", id, true)
-			setScore()
+			addScore(definition.Points)
 		else
 			cancel(player)
 			notify(player, "Caught")
 			minigameEvent:FireClient(player, "Resultado", id, false)
 			-- Erro faz barulho: quem está perto escuta.
+			noise = { position = part.Position, at = os.clock() }
 			for _, listener in Players:GetPlayers() do
 				if near(listener, part, 30) then
 					notify(listener, "Paper")
@@ -487,14 +529,13 @@ local function setupTask(part, definition)
 		finish = finish,
 		cancel = cancel,
 		resolve = resolve,
+		stage = taskStage,
+		prompt = prompt,
+		glow = glow,
 	})
 end
 
-local function setupBoard(map)
-	local board = map:FindFirstChild("Lousa", true)
-	if not board or not board:IsA("BasePart") then
-		return
-	end
+local function addBoard(board)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "EscreverNoQuadro"
 	prompt.ActionText = "Escrever no quadro"
@@ -526,7 +567,20 @@ local function setupBoard(map)
 	connect(prompt.PromptButtonHoldBegan, begin)
 	connect(prompt.PromptButtonHoldEnded, stop)
 	connect(prompt.Triggered, stop)
-	boardPoint = { part = board, begin = begin, stop = stop }
+	local entry = { part = board, begin = begin, stop = stop, prompt = prompt, stage = stageOf(board) }
+	prompt.Enabled = entry.stage == nil or entry.stage == stage
+	table.insert(boards, entry)
+	if not boardPoint and prompt.Enabled then
+		boardPoint = entry
+	end
+end
+
+local function setupBoard(map)
+	for _, descendant in map:GetDescendants() do
+		if descendant.Name == "Lousa" and descendant:IsA("BasePart") then
+			addBoard(descendant)
+		end
+	end
 end
 
 -- Habilidades (3.3): validação de papel, estado, frequência e recarga; efeitos por habilidade.
@@ -588,6 +642,7 @@ function effects.Distracao(player, definition, from)
 	label.Parent = gui
 	marker.Parent = activeMap or workspace
 	game:GetService("Debris"):AddItem(marker, definition.Duration + 1.5)
+	noise = { position = marker.Position, at = os.clock() }
 	for _, listener in Players:GetPlayers() do
 		if near(listener, marker, 40) then
 			feedback:FireClient(listener, "Paper")
@@ -634,6 +689,70 @@ local function unhide(player, restore)
 	end
 end
 
+-- Troca de aula: toca o sinal, todos vão para a sala da próxima fase.
+local function advanceStage()
+	if not stage or cleared then
+		return
+	end
+	if stage >= #stageInfo then
+		cleared = true
+		return
+	end
+	local nextStage = stage + 1
+	for player in participants do
+		started[player] = nil
+		if connected(player) then
+			player:SetAttribute("FazendoTarefa", false)
+			player:SetAttribute("DeCostas", false)
+			player:SetAttribute("Atencao", false)
+		end
+		attentionUntil[player] = nil
+		stopAnimation(player, "Task")
+		stopAnimation(player, "Board")
+		unhide(player)
+	end
+	stage, stageScore = nextStage, 0
+	if activeMap then
+		activeMap:SetAttribute("Fase", nextStage)
+	end
+	for _, entry in taskPoints do
+		entry.prompt.Enabled = entry.stage == nil or entry.stage == nextStage
+		if entry.glow then
+			entry.glow.Enabled = entry.prompt.Enabled
+		end
+	end
+	boardPoint = nil
+	for _, entry in boards do
+		local current = entry.stage == nil or entry.stage == nextStage
+		entry.prompt.Enabled = current
+		if current and not boardPoint then
+			boardPoint = entry
+		end
+	end
+	ReplicatedStorage:SetAttribute("Stage", nextStage)
+	ReplicatedStorage:SetAttribute("StageName", stageInfo[nextStage].name)
+	ReplicatedStorage:SetAttribute("StageHint", stageInfo[nextStage].hint)
+	entranceUntil = os.clock() + Config.STAGE_TRANSITION
+	for player in participants do
+		notify(player, "Bell")
+		if not player:GetAttribute("Eliminado") then
+			MapService.spawn(player, player:GetAttribute("Role"), player:GetAttribute("RoundSpawnIndex"))
+		end
+	end
+end
+
+function addScore(points)
+	score += points
+	if stage then
+		stageScore += points
+		if stageScore >= stageInfo[stage].goal then
+			setScore()
+			advanceStage()
+		end
+	end
+	setScore()
+end
+
 local function hide(player, spot)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -674,6 +793,7 @@ local function hide(player, spot)
 	player:SetAttribute("Escondido", true)
 	player:SetAttribute("EscondidoAte", workspace:GetServerTimeNow() + Config.HIDE_MAX)
 	-- Entrar faz barulho: quem está perto ouve.
+	noise = { position = spot.Position, at = os.clock() }
 	for _, listener in Players:GetPlayers() do
 		if listener ~= player and near(listener, spot, Config.HIDE_NOISE_RADIUS) then
 			notify(listener, "Paper")
@@ -752,10 +872,30 @@ local botApi = {
 	end,
 	eligible = eligible,
 	taskPoints = function()
-		return taskPoints
+		if not stage then
+			return taskPoints
+		end
+		local list = {}
+		for _, point in taskPoints do
+			if point.stage == nil or point.stage == stage then
+				table.insert(list, point)
+			end
+		end
+		return list
 	end,
 	board = function()
 		return boardPoint
+	end,
+	lastNoise = function()
+		return noise
+	end,
+	teacherPosition = function()
+		local part = teacher and root(teacher)
+		return part and part.Position or nil
+	end,
+	teacherLook = function()
+		local part = teacher and root(teacher)
+		return part and part.CFrame.LookVector or nil
 	end,
 	tryCatch = handleCatch,
 	canSee = canSee,
@@ -786,7 +926,7 @@ local botApi = {
 	end,
 	patrolPoints = function()
 		local list = {}
-		local spawns = activeMap and activeMap:FindFirstChild("Spawns")
+		local spawns = activeMap and ((stage and stage > 1 and activeMap:FindFirstChild(`Spawns{stage}`)) or activeMap:FindFirstChild("Spawns"))
 		if spawns then
 			for _, point in spawns:GetChildren() do
 				if point:IsA("BasePart") and string.sub(point.Name, 1, 5) == "Aluno" then
@@ -798,7 +938,7 @@ local botApi = {
 		local patrol = activeMap and activeMap:FindFirstChild("Patrulha")
 		if patrol then
 			for _, point in patrol:GetChildren() do
-				if point:IsA("BasePart") then
+				if point:IsA("BasePart") and (stage == nil or point:GetAttribute("Fase") == nil or point:GetAttribute("Fase") == stage) then
 					table.insert(list, point.Position)
 				end
 			end
@@ -862,10 +1002,38 @@ function GameService.start(players, mapName)
 	attentionUntil = {}
 	abilityReady = {}
 	score, catches = 0, 0
+	noise = nil
+	boards = {}
+	stageInfo, stage, stageScore, cleared = {}, nil, 0, false
 	active = true
 	startEvents()
 	local map = MapService.load(mapName)
 	activeMap = map
+	local stageFolder = map:FindFirstChild("Fases")
+	if stageFolder then
+		local entries = stageFolder:GetChildren()
+		table.sort(entries, function(a, b)
+			return (a:GetAttribute("Ordem") or 0) < (b:GetAttribute("Ordem") or 0)
+		end)
+		for _, entry in entries do
+			table.insert(stageInfo, {
+				name = entry:GetAttribute("Nome") or entry.Name,
+				goal = entry:GetAttribute("Meta") or Config.TASK_GOAL,
+				hint = entry:GetAttribute("Dica") or "",
+			})
+		end
+		if #stageInfo > 0 then
+			stage = 1
+			map:SetAttribute("Fase", 1)
+		end
+	end
+	local function publishStage()
+		ReplicatedStorage:SetAttribute("Stage", stage)
+		ReplicatedStorage:SetAttribute("StageCount", if stage then #stageInfo else nil)
+		ReplicatedStorage:SetAttribute("StageName", if stage then stageInfo[stage].name else nil)
+		ReplicatedStorage:SetAttribute("StageHint", if stage then stageInfo[stage].hint else nil)
+	end
+	publishStage()
 	local candidates = players
 	if Config.TEACHER_PREFERENCE then
 		local filtered = {}
@@ -1057,7 +1225,7 @@ function GameService.winner()
 	if not connected(teacher) then
 		return "None"
 	end
-	if score >= Config.TASK_GOAL then
+	if cleared or (not stage and score >= Config.TASK_GOAL) then
 		return "Students"
 	end
 	local alive = 0
@@ -1075,6 +1243,10 @@ end
 function GameService.stop()
 	eventRun += 1
 	clearEvent()
+	stage, stageInfo, boards = nil, {}, {}
+	for _, name in { "Stage", "StageCount", "StageName", "StageHint" } do
+		ReplicatedStorage:SetAttribute(name, nil)
+	end
 	for player in hidden do
 		unhide(player)
 	end

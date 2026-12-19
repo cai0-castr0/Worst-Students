@@ -4,7 +4,7 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const readline = require("node:readline");
 
-const scenarios = { round: 2, round3: 3, task: 2, task2: 2, chair: 2, board: 2, hud: 2, click: 2, button: 2, catch: 2, leave: 2, marathon: 2, random: 2, rate: 2, warning: 2, settings: 2, join: 2, media: 2, rooms: 3, botstudents: 1, botteacher: 1, entrance: 2, spectate: 3, ambient: 1, abilities: 3, abilityui: 2, botlab: 1, botcafe: 1, botescola: 1, vote: 2, minigamewrong: 2, minigamefast: 2, minigameui: 2, hide: 2, events: 2 };
+const scenarios = { round: 2, round3: 3, task: 2, task2: 2, chair: 2, board: 2, hud: 2, click: 2, button: 2, catch: 2, leave: 2, marathon: 2, random: 2, rate: 2, warning: 2, settings: 2, join: 2, media: 2, rooms: 3, botstudents: 1, botteacher: 1, entrance: 2, spectate: 3, ambient: 1, abilities: 3, abilityui: 2, botlab: 1, botcafe: 1, botescola: 1, vote: 2, minigamewrong: 2, minigamefast: 2, minigameui: 2, hide: 2, events: 2, fases: 1 };
 const selected = process.argv.slice(2);
 const names = selected.length ? selected : Object.keys(scenarios);
 if (names.some((name) => !Object.hasOwn(scenarios, name))) {
@@ -51,7 +51,7 @@ async function call(name, args = {}) { return content(await request("tools/call"
   try {
     await request("initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "worst-students-tests", version: "1" } });
     proc.stdin.write(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n");
-    const studios = JSON.parse(await call("list_roblox_studios")).studios;
+    const studios = JSON.parse(await call("list_roblox_studios")).studios.filter((studio) => studio.responsive !== false);
     if (studios.length !== 1 || studios[0].mode !== "Edit") throw Error("Abra apenas um Studio com o mapa em modo de edição.");
     studioId = studios[0].id;
     const setup = `local serverParent=game:GetService("ServerScriptService"); local clientParent=game:GetService("StarterPlayer").StarterPlayerScripts

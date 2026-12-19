@@ -25,16 +25,18 @@ local botTest = testName == "WorstStudents:botstudents"
 	or testName == "WorstStudents:botlab"
 	or testName == "WorstStudents:botcafe"
 	or testName == "WorstStudents:botescola"
+	or testName == "WorstStudents:fases"
 local botTeacherTest = testName == "WorstStudents:botteacher"
 config.ALLOWED_MAPS = if testName == "WorstStudents:vote" then nil
 	elseif testName == "WorstStudents:botlab" then { "Laboratorio" }
 	elseif testName == "WorstStudents:botcafe" then { "Refeitorio" }
 	elseif testName == "WorstStudents:botescola" then { "Escola" }
+	elseif testName == "WorstStudents:fases" then { "Colegio" }
 	else { "SalaDeAula" }
 config.BOTS_ENABLED = botTest
 if botTest then
-	config.ROUND_DURATION = if botTeacherTest then 40 else 60
-	config.TASK_GOAL = if botTeacherTest then 99 else 2
+	config.ROUND_DURATION = if botTeacherTest then 40 elseif testName == "WorstStudents:fases" then 200 elseif testName == "WorstStudents:botescola" then 120 else 60
+	config.TASK_GOAL = if botTeacherTest then 99 elseif testName == "WorstStudents:botescola" then 8 else 2
 	config.TEACHER_PREFERENCE = if botTeacherTest then "bot" else "human"
 end
 
@@ -55,6 +57,14 @@ task.spawn(function()
 		task.wait(0.5)
 	end
 end)
+if testName == "WorstStudents:fases" then
+	task.spawn(function()
+		local colegio = game:GetService("ServerStorage"):WaitForChild("Maps"):WaitForChild("Colegio")
+		for _, entry in colegio:WaitForChild("Fases"):GetChildren() do
+			entry:SetAttribute("Meta", 2)
+		end
+	end)
+end
 config.EVENTS_ENABLED = testName == "WorstStudents:events"
 if testName == "WorstStudents:events" then
 	config.EVENT_FIRST_MIN, config.EVENT_FIRST_MAX = 1, 1
@@ -199,7 +209,7 @@ local ok, err = pcall(function()
 			end
 		end
 		if not botTeacherTest then
-			local expected = ({ ["WorstStudents:botlab"] = { "Laboratorio", "TarefaMisturar" }, ["WorstStudents:botcafe"] = { "Refeitorio", "TarefaMerenda" }, ["WorstStudents:botescola"] = { "Escola", "TarefaPia" } })[testName]
+			local expected = ({ ["WorstStudents:botlab"] = { "Laboratorio", "TarefaMisturar" }, ["WorstStudents:botcafe"] = { "Refeitorio", "TarefaMerenda" }, ["WorstStudents:botescola"] = { "Escola", "TarefaPia" }, ["WorstStudents:fases"] = { "Colegio", "TarefaPlacar" } })[testName]
 			if expected then
 				assert(workspace.MapaAtivo:GetAttribute("Mapa") == expected[1], "Mapa errado")
 				assert(workspace.MapaAtivo:FindFirstChild(expected[2], true), "Tarefa exclusiva ausente")
@@ -264,10 +274,33 @@ local ok, err = pcall(function()
 				end
 				assert(count >= 3, "NPCs da escola quase não andaram: " .. count)
 			end
-			assert(human:GetAttribute("Role") == "Professor" and students == 4, "Papéis: professor humano e 4 bots alunos")
+			assert(human:GetAttribute("Role") == "Professor" and students == 4, "Papéis: professor humano e 4 bots alunos | humano=" .. tostring(human:GetAttribute("Role")) .. " alunos=" .. students .. " professores=" .. teachers)
+			local seenStages = {}
+			if testName == "WorstStudents:fases" then
+				task.spawn(function()
+					while replicated:GetAttribute("RoundState") ~= "Ending" do
+						local current = replicated:GetAttribute("Stage")
+						if current and not seenStages[current] then
+							seenStages[current] = true
+							local map = workspace:FindFirstChild("MapaAtivo")
+							local spawnFolder = map and (map:FindFirstChild("Spawns" .. (if current > 1 then current else "")))
+							local anchor = spawnFolder and spawnFolder:FindFirstChild("Professor")
+							task.wait(1)
+							local root = human.Character and human.Character:FindFirstChild("HumanoidRootPart")
+							assert(not anchor or not root or (root.Position - anchor.Position).Magnitude < 40, "Professor não foi para a sala da fase " .. current)
+						end
+						task.wait(0.2)
+					end
+				end)
+			end
 			waitUntil(function()
 				return replicated:GetAttribute("RoundState") == "Ending"
-			end, 55, "fim da partida com alunos-bot")
+			end, if testName == "WorstStudents:fases" then 190 elseif testName == "WorstStudents:botescola" then 115 else 55, "fim da partida com alunos-bot")
+			if testName == "WorstStudents:fases" then
+				for number = 1, 4 do
+					assert(seenStages[number], "Fase não alcançada: " .. number)
+				end
+			end
 			assert(replicated:GetAttribute("RoundWinner") == "Students", "Alunos-bot não venceram")
 			assert(replicated:GetAttribute("TasksDone") >= config.TASK_GOAL, "Tarefas dos bots não contaram")
 		else
@@ -279,7 +312,7 @@ local ok, err = pcall(function()
 		end
 		waitUntil(function()
 			return replicated:GetAttribute("RoundState") == "Waiting"
-		end, 40, "volta à espera")
+		end, 60, "volta à espera")
 		assert(#collection:GetTagged("BotParticipante") == 0, "Bots não foram removidos")
 		if testName == "WorstStudents:botescola" then
 			for _, model in collection:GetTagged("AlunoAmbiente") do

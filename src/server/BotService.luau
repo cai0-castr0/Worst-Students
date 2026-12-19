@@ -172,40 +172,112 @@ local function rootOf(bot)
 	return bot.Model:FindFirstChild("HumanoidRootPart")
 end
 
--- Caminha até o ponto (com caminho calculado quando possível). Retorna se chegou.
-local function moveTo(bot, target, timeout)
+local function flat(vector)
+	return Vector3.new(vector.X, 0, vector.Z)
+end
+
+-- Navegação (padrão da documentação de Pathfinding): caminho calculado com ComputeAsync, avanço
+-- ponto a ponto, recálculo quando o caminho é bloqueado e detecção de travamento (pula e recalcula).
+-- target pode ser um Vector3 ou uma função que devolve o destino atual (para perseguir alguém).
+-- Retorna se chegou a menos de `arrive` studs.
+local function moveTo(bot, target, timeout, arrive)
 	local humanoid = bot.Model:FindFirstChildOfClass("Humanoid")
 	local root = rootOf(bot)
 	if not humanoid or not root then
 		return false
 	end
-	local points = { target }
-	local path = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 5, AgentCanJump = false })
-	local ok = pcall(function()
-		path:ComputeAsync(root.Position, target)
-	end)
-	if ok and path.Status == Enum.PathStatus.Success then
-		points = {}
-		for _, waypoint in path:GetWaypoints() do
-			table.insert(points, waypoint.Position)
+	arrive = arrive or 3.5
+	local function goal()
+		return if type(target) == "function" then target() else target
+	end
+	local path = PathfindingService:CreatePath({
+		AgentRadius = 2,
+		AgentHeight = 5,
+		AgentCanJump = true,
+		WaypointSpacing = 6,
+	})
+	local waypoints, index = nil, 1
+	local blocked = false
+	local blockedConnection = path.Blocked:Connect(function(blockedIndex)
+		if waypoints and blockedIndex >= index then
+			blocked = true
 		end
+	end)
+	local function compute(destination)
+		local ok = pcall(function()
+			path:ComputeAsync(root.Position, destination)
+		end)
+		if ok and path.Status == Enum.PathStatus.Success then
+			waypoints, index, blocked = path:GetWaypoints(), 2, false
+			return true
+		end
+		waypoints, index = nil, 1
+		return false
 	end
 	local deadline = os.clock() + timeout
-	for _, point in points do
-		humanoid:MoveTo(point)
-		while bot.running and os.clock() < deadline do
-			local delta = Vector3.new(point.X - root.Position.X, 0, point.Z - root.Position.Z)
-			if delta.Magnitude < 2.5 then
-				break
-			end
-			task.wait(0.1)
-		end
-		if not bot.running or os.clock() >= deadline then
+	local destination = goal()
+	local plannedFor = destination
+	local lastCheck, lastPosition = os.clock(), root.Position
+	local stuck = 0
+	local lastPlan = 0
+	local reached = false
+	while bot.running and os.clock() < deadline and humanoid.Health > 0 do
+		destination = goal()
+		if not destination then
 			break
 		end
+		if (flat(destination - root.Position)).Magnitude <= arrive then
+			reached = true
+			break
+		end
+		-- Recalcula: primeira vez, caminho bloqueado, destino móvel ou sem caminho.
+		local moved = (flat(destination - plannedFor)).Magnitude > 5
+		if (not waypoints or blocked or moved or index > #waypoints) and os.clock() - lastPlan > 0.4 then
+			lastPlan = os.clock()
+			plannedFor = destination
+			if not compute(destination) then
+				-- Sem caminho: anda reto e deixa a detecção de travamento agir.
+				humanoid:MoveTo(destination)
+			end
+		end
+		if waypoints and waypoints[index] then
+			local waypoint = waypoints[index]
+			humanoid:MoveTo(waypoint.Position)
+			if waypoint.Action == Enum.PathWaypointAction.Jump then
+				humanoid.Jump = true
+			end
+			-- Chegou (ou passou) do ponto: avança, pulando pontos já ultrapassados.
+			local toPoint = flat(waypoint.Position - root.Position)
+			if toPoint.Magnitude < 2.5 then
+				index += 1
+			elseif waypoints[index + 1] then
+				local nextDelta = flat(waypoints[index + 1].Position - root.Position)
+				if nextDelta.Magnitude < toPoint.Magnitude and toPoint.Magnitude < 5 then
+					index += 1
+				end
+			end
+		end
+		-- Travamento: quase não saiu do lugar em ~0,9 s.
+		if os.clock() - lastCheck >= 0.9 then
+			if (root.Position - lastPosition).Magnitude < 0.8 then
+				stuck += 1
+				humanoid.Jump = true
+				blocked = true
+				if stuck >= 5 then
+					break
+				end
+			else
+				stuck = 0
+			end
+			lastCheck, lastPosition = os.clock(), root.Position
+		end
+		task.wait(0.1)
 	end
-	local delta = Vector3.new(target.X - root.Position.X, 0, target.Z - root.Position.Z)
-	return bot.running and delta.Magnitude < 4
+	blockedConnection:Disconnect()
+	if humanoid.Parent then
+		humanoid:MoveTo(root.Position)
+	end
+	return reached or (bot.running and destination ~= nil and (flat(destination - root.Position)).Magnitude <= arrive + 1)
 end
 
 local function faceTowards(bot, position)
@@ -215,28 +287,71 @@ local function faceTowards(bot, position)
 	end
 end
 
+local function positionOf(player)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	return root and root.Position or nil
+end
+
+-- Aluno-bot: escolhe a tarefa pelo custo-benefício (perto, longe do professor, professor de costas),
+-- foge quando o professor se aproxima olhando para ele e vai à diretoria... só se for pego.
 local function studentBrain(bot, api)
 	local random = Random.new()
 	task.wait(random:NextNumber(1, 3))
+	local function teacherThreat()
+		local position, look = api.teacherPosition(), api.teacherLook()
+		local root = rootOf(bot)
+		if not position or not look or not root then
+			return nil
+		end
+		local delta = root.Position - position
+		return delta.Magnitude, look:Dot(delta.Unit)
+	end
 	while bot.running and api.active() do
 		if not api.eligible(bot, "Aluno") then
 			task.wait(1)
 			continue
 		end
-		local choices = {}
-		for _, point in api.taskPoints() do
-			if not api.occupied(point) then
-				table.insert(choices, point)
+		local root = rootOf(bot)
+		-- Professor muito perto e olhando: disfarça afastando-se antes de tentar qualquer coisa.
+		local distance, facing = teacherThreat()
+		if root and distance and distance < 12 and facing and facing > 0.3 then
+			local away = flat(root.Position - api.teacherPosition())
+			if away.Magnitude > 0.1 then
+				moveTo(bot, root.Position + away.Unit * 14, 4, 4)
 			end
 		end
-		local point = choices[random:NextInteger(1, math.max(#choices, 1))]
+		-- Pontua cada tarefa livre; sorteio ponderado para os bots não andarem em fila.
+		local options, total = {}, 0
+		for _, point in api.taskPoints() do
+			if not api.occupied(point) and root then
+				local score = 40 - (point.part.Position - root.Position).Magnitude * 0.6 + point.definition.Points * 2
+				local teacherPosition = api.teacherPosition()
+				if teacherPosition then
+					local gap = (point.part.Position - teacherPosition).Magnitude
+					score += math.clamp(gap - 20, -25, 25) * 0.7
+				end
+				score = math.max(score, 1)
+				total += score
+				table.insert(options, { point = point, score = score })
+			end
+		end
+		local point = nil
+		local roll = random:NextNumber() * total
+		for _, option in options do
+			roll -= option.score
+			if roll <= 0 then
+				point = option.point
+				break
+			end
+		end
 		if not point then
 			task.wait(1)
 			continue
 		end
 		local part = point.part
-		local target = Vector3.new(part.Position.X + part.Size.X / 2 + 2.5, 3, part.Position.Z)
-		moveTo(bot, target, 14)
+		local side = if root and root.Position.X < part.Position.X then -1 else 1
+		local target = Vector3.new(part.Position.X + side * (part.Size.X / 2 + 2.5), 3, part.Position.Z)
+		moveTo(bot, target, 18)
 		-- Espera o professor parar de olhar, com um limite de paciência.
 		local waited = 0
 		while bot.running and api.active() and api.isWatching(bot) and waited < Config.BOT_PATIENCE do
@@ -245,6 +360,10 @@ local function studentBrain(bot, api)
 		end
 		if not (bot.running and api.active() and api.eligible(bot, "Aluno")) then
 			continue
+		end
+		local rootNow = rootOf(bot)
+		if not rootNow or (flat(part.Position - rootNow.Position)).Magnitude > 9 then
+			continue -- não chegou perto o bastante (caminho bloqueado ou troca de aula)
 		end
 		faceTowards(bot, part.Position)
 		point.begin(bot)
@@ -274,25 +393,43 @@ local function studentBrain(bot, api)
 		if bot:GetAttribute("FazendoTarefa") and os.clock() - startedAt >= point.definition.Duration then
 			point.finish(bot)
 		end
-		task.wait(random:NextNumber(1, 3))
+		task.wait(random:NextNumber(3, 6))
 	end
 end
 
+-- Professor-bot: patrulha cobrindo a sala (prefere pontos há mais tempo sem visita), investiga barulhos,
+-- persegue quem viu fazendo bagunça e usa as habilidades de forma reativa.
 local function teacherBrain(bot, api)
 	local random = Random.new()
 	local lastCatch = 0
+	local visited = {}
+	local handledNoise = 0
+	local chasing = nil -- aluno visto fazendo bagunça (posição atualizada)
 	task.spawn(function()
 		local seen = {}
 		while bot.running and api.active() do
 			task.wait(0.2)
 			local doing, visible = 0, 0
+			chasing = nil
+			local heard, heardDistance = nil, 24
+			local myRoot = rootOf(bot)
 			for _, student in api.students() do
 				if student:GetAttribute("FazendoTarefa") then
 					doing += 1
 					if api.canSee(bot, student) then
 						visible += 1
+						chasing = chasing or student
+					else
+						-- Ouve movimento por perto e se vira para olhar (não enxerga através de paredes).
+						local position = positionOf(student)
+						if myRoot and position and (position - myRoot.Position).Magnitude < heardDistance then
+							heard, heardDistance = position, (position - myRoot.Position).Magnitude
+						end
 					end
 				end
+			end
+			if heard and visible == 0 and not bot:GetAttribute("DeCostas") and random:NextNumber() < 0.25 then
+				faceTowards(bot, heard)
 			end
 			if doing > 0 and random:NextNumber() < 0.1 then
 				if bot:GetAttribute("DeCostas") then
@@ -324,11 +461,20 @@ local function teacherBrain(bot, api)
 	end)
 	task.wait(random:NextNumber(2, 4))
 	while bot.running and api.active() do
+		local root = rootOf(bot)
+		local noise = api.lastNoise()
 		local board = api.board()
-		if board and random:NextNumber() < 0.3 then
+		if bot:GetAttribute("DeCostas") then
+			task.wait(0.3)
+		elseif noise and noise.at > handledNoise and os.clock() - noise.at < 7 and root then
+			-- Ouviu barulho: vai até lá e olha em volta.
+			handledNoise = noise.at
+			moveTo(bot, noise.position + Vector3.new(0, 3 - noise.position.Y, 0), 10, 8)
+			task.wait(random:NextNumber(0.6, 1.2))
+		elseif board and random:NextNumber() < 0.25 then
 			local part = board.part
 			local target = Vector3.new(part.Position.X + random:NextNumber(-5, 5), 3, part.Position.Z + 3.5)
-			if moveTo(bot, target, 14) then
+			if moveTo(bot, target, 16) then
 				faceTowards(bot, part.Position)
 				board.begin(bot)
 				task.wait(3.3)
@@ -336,14 +482,31 @@ local function teacherBrain(bot, api)
 			end
 		else
 			local points = api.patrolPoints()
-			local target = points[random:NextInteger(1, math.max(#points, 1))]
-			if target then
-				moveTo(bot, target, 14)
+			-- Prefere o ponto menos visitado (com sorteio para não ficar previsível).
+			local best, bestScore = nil, -math.huge
+			for _, point in points do
+				local key = string.format("%d,%d", point.X, point.Z)
+				local score = (os.clock() - (visited[key] or 0)) + random:NextNumber(0, 25)
+				if root then
+					score -= (point - root.Position).Magnitude * 0.15
+				end
+				if score > bestScore then
+					best, bestScore = point, score
+				end
+			end
+			if best then
+				visited[string.format("%d,%d", best.X, best.Z)] = os.clock()
+				-- Caminha, mas desvia para perseguir quem for visto fazendo bagunça.
+				moveTo(bot, function()
+					local student = chasing
+					local position = student and positionOf(student)
+					return position or best
+				end, 14, 5)
 				local students = api.students()
 				local watched = students[random:NextInteger(1, math.max(#students, 1))]
-				local root = watched and watched.Character and watched.Character:FindFirstChild("HumanoidRootPart")
-				if root then
-					faceTowards(bot, root.Position)
+				local studentPosition = watched and positionOf(watched)
+				if studentPosition then
+					faceTowards(bot, studentPosition)
 				end
 				task.wait(random:NextNumber(1, 2.2))
 			else

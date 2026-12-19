@@ -26,6 +26,10 @@ return {
 	DerrubarLivros = { Name = "TarefaLivros", ActionText = "Derrubar livros", ObjectText = "Carrinho", Duration = 5, Points = 2 },
 	EntuparPia = { Name = "TarefaPia", ActionText = "Entupir a pia", ObjectText = "Pia", Duration = 5, Points = 3, Minigame = { Kind = "Sequencia", Length = 4, MaxTime = 9 } },
 	ChutarBola = { Name = "TarefaBola", ActionText = "Chutar a bola", ObjectText = "Bola", Duration = 4, Points = 2, Minigame = { Kind = "Momento", Period = 1.3, Width = 0.14, MaxTime = 8 } },
+	Cesta = { Name = "TarefaCesta", ActionText = "Arremessar bolas na cesta", ObjectText = "Cesto de bolas", Duration = 4, Points = 2, Minigame = { Kind = "Momento", Period = 1.2, Width = 0.15, MaxTime = 8 } },
+	TrocarPlacar = { Name = "TarefaPlacar", ActionText = "Trocar o placar", ObjectText = "Placar", Duration = 5, Points = 3, Minigame = { Kind = "Sequencia", Length = 4, MaxTime = 9 } },
+	Explodir = { Name = "TarefaExplodir", ActionText = "Misturar reagentes errados", ObjectText = "Bancada", Duration = 6, Points = 3, Minigame = { Kind = "Sequencia", Length = 5, MaxTime = 10 } },
+	TrocarSuco = { Name = "TarefaSuco", ActionText = "Trocar o suco por vinagre", ObjectText = "Bebedouro", Duration = 5, Points = 2, Minigame = { Kind = "Momento", Period = 1.0, Width = 0.12, MaxTime = 8 } },
 	Cadeira = {
 		Name = "TarefaCadeira",
 		ActionText = "Trocar cadeira do professor",
