@@ -35,6 +35,12 @@ local Config = {
 	TASK_GOAL = 6, -- bolinhas de papel necessárias para os alunos vencerem
 	TASK_DURATION = 3,
 	-- Eventos aleatórios da partida (apagão e chamada surpresa)
+	NOTE_ENABLED = true, -- bilhete passado de mão em mão (3.13)
+	NOTE_PASSES = 3, -- passes para entregar o bilhete
+	NOTE_POINTS = 1, -- pontos por passe
+	NOTE_BONUS = 6, -- pontos extras na entrega
+	NOTE_HOLD = 25, -- segundos até o bilhete se perder na mão de alguém
+	NOTE_RESPAWN = 12, -- segundos até um novo bilhete aparecer
 	EVENTS_ENABLED = true,
 	EVENT_FIRST_MIN = 25, -- espera antes do primeiro evento
 	EVENT_FIRST_MAX = 40,

@@ -419,7 +419,7 @@ catchButton.Activated:Connect(function()
 	for _, actor in actors() do
 		local other = actor.holder
 		local target = actor.character and actor.character:FindFirstChild("HumanoidRootPart")
-		if other:GetAttribute("Role") == "Aluno" and other:GetAttribute("FazendoTarefa") and target then
+		if other:GetAttribute("Role") == "Aluno" and (other:GetAttribute("FazendoTarefa") or other:GetAttribute("Bilhete")) and target then
 			local direction = target.Position - myRoot.Position
 			if direction.Magnitude > 0 and direction.Magnitude <= Config.CATCH_DISTANCE then
 				local dot = myRoot.CFrame.LookVector:Dot(direction.Unit)
@@ -715,4 +715,14 @@ end)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(update)
 update()
 refreshPrompts()
+-- O próprio portador do bilhete não vê o botão de passar (só os colegas veem).
+workspace.DescendantAdded:Connect(function(item)
+	if item:IsA("ProximityPrompt") and item.Name == "PassarBilhete" then
+		task.defer(function()
+			if player.Character and item:IsDescendantOf(player.Character) then
+				item.Enabled = false
+			end
+		end)
+	end
+end)
 print(`[Worst-Students] Cliente iniciado para {player.Name}`)

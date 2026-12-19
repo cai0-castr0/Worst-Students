@@ -80,6 +80,8 @@ local boards = {}
 local noise = nil -- último barulho { position, at }: o professor-bot investiga
 local zones = {} -- zonas temporárias: fumaça (esconde) e poça (atrasa o professor)
 local speedBase = {} -- [humanoid] = velocidade original do professor
+local note = { part = nil, holder = nil, passes = 0, token = 0 } -- bilhete (3.13)
+local spawnNote, clearNote -- definidas depois de addScore
 local addScore -- definida depois de unhide (usa as funções de baixo)
 
 -- Fase de uma peça do mapa (atributo Fase no próprio objeto ou em um ancestral).
@@ -249,6 +251,7 @@ local function resetPlayer(player)
 	player:SetAttribute("Lento", nil)
 	player:SetAttribute("Vigiando", false)
 	player:SetAttribute("Suspeito", nil)
+	player:SetAttribute("Bilhete", nil)
 	lookouts[player] = nil
 	for id in AbilityDefinitions.Defs do
 		player:SetAttribute("Cd_" .. id, nil)
@@ -301,6 +304,9 @@ end
 local function giveStrike(catcher, target)
 	target:SetAttribute("FazendoTarefa", false)
 	target:SetAttribute("Suspeito", nil)
+	if note.holder == target then
+		spawnNote(Config.NOTE_RESPAWN) -- bilhete confiscado
+	end
 	started[target] = nil
 	stopAnimation(target, "Task")
 	playAnimation(target, "Caught", false)
@@ -329,7 +335,7 @@ local function handleCatch(catcher, target)
 		or catcher:GetAttribute("Distraido")
 		or catcher:GetAttribute("DeCostas")
 		or target:GetAttribute("Escondido")
-		or not target:GetAttribute("FazendoTarefa")
+		or not (target:GetAttribute("FazendoTarefa") or target:GetAttribute("Bilhete"))
 	then
 		return
 	end
@@ -368,6 +374,7 @@ end
 
 -- API interna do servidor; não aceita pedidos diretos de clientes.
 GameService.tryCatch = handleCatch
+GameService.noteState = note -- usado nos testes (handlers dos botões do bilhete)
 GameService.canSee = canSee
 
 function GameService.teacherPosition()
@@ -716,7 +723,7 @@ function effects.Inspecionar(player, definition, from)
 	if not best then
 		return false
 	end
-	if best:GetAttribute("Suspeito") then
+	if best:GetAttribute("Suspeito") or best:GetAttribute("Bilhete") then
 		for _, point in taskPoints do
 			point.cancel(best)
 		end
@@ -863,6 +870,7 @@ local function advanceStage()
 		unhide(player)
 	end
 	stage, stageScore = nextStage, 0
+	spawnNote(Config.NOTE_RESPAWN / 2)
 	if activeMap then
 		activeMap:SetAttribute("Fase", nextStage)
 	end
@@ -987,6 +995,169 @@ function addScore(points, part, definition)
 		end
 	end
 	setScore()
+end
+
+-- Bilhete (3.13): aparece num ponto de tarefa; quem pega e passa a colegas ganha pontos para a turma.
+-- Quem carrega o bilhete pode ser flagrado como quem faz bagunça (confisca e dá advertência).
+local function dropHolder()
+	local holder = note.holder
+	note.holder = nil
+	if holder then
+		if connected(holder) then
+			holder:SetAttribute("Bilhete", nil)
+		end
+		local holderRoot = holder.Character and holder.Character:FindFirstChild("HumanoidRootPart")
+		if holderRoot then
+			for _, name in { "PassarBilhete", "BilheteMarca" } do
+				local item = holderRoot:FindFirstChild(name)
+				if item then
+					item:Destroy()
+				end
+			end
+		end
+	end
+end
+
+function clearNote()
+	note.token += 1
+	dropHolder()
+	if note.part then
+		note.part:Destroy()
+		note.part = nil
+	end
+end
+
+local function giveNote(player, passes)
+	note.token += 1
+	local token = note.token
+	if note.part then
+		note.part:Destroy()
+		note.part = nil
+	end
+	dropHolder()
+	note.holder, note.passes = player, passes
+	player:SetAttribute("Bilhete", true)
+	notify(player, "Paper")
+	local holderRoot = root(player)
+	if not holderRoot then
+		return
+	end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "PassarBilhete"
+	prompt.ActionText = "Pegar o bilhete"
+	prompt.ObjectText = "Bilhete secreto"
+	prompt.HoldDuration = 0.4
+	prompt.MaxActivationDistance = 7
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = holderRoot
+	local mark = Instance.new("BillboardGui")
+	mark.Name = "BilheteMarca"
+	mark.Size = UDim2.fromOffset(90, 26)
+	mark.StudsOffset = Vector3.new(0, 4.2, 0)
+	mark.AlwaysOnTop = true
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundColor3 = Color3.fromRGB(255, 240, 160)
+	label.TextColor3 = Color3.fromRGB(60, 50, 20)
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.Text = `Bilhete {passes}/{Config.NOTE_PASSES}`
+	label.Parent = mark
+	mark.Parent = holderRoot
+	note.passHandler = function(other)
+		if
+			note.token ~= token
+			or other == player
+			or not eligible(other, "Aluno")
+			or other:GetAttribute("Escondido")
+			or entering()
+			or not allowRequest(other, "bilhete")
+		then
+			return
+		end
+		local receiver = root(other)
+		if not receiver then
+			return
+		end
+		local total = passes + 1
+		if total >= Config.NOTE_PASSES then
+			-- Entrega: o bilhete chegou ao destino.
+			note.token += 1
+			dropHolder()
+			notify(player, "Success")
+			notify(other, "Success")
+			addScore(Config.NOTE_POINTS + Config.NOTE_BONUS, receiver)
+			spawnNote(Config.NOTE_RESPAWN)
+		else
+			addScore(Config.NOTE_POINTS, receiver)
+			giveNote(other, total)
+		end
+	end
+	prompt.Triggered:Connect(note.passHandler)
+	task.delay(Config.NOTE_HOLD, function()
+		if note.token == token and note.holder == player then
+			spawnNote(Config.NOTE_RESPAWN) -- ninguém passou a tempo: o bilhete se perde
+		end
+	end)
+end
+
+function spawnNote(delaySeconds)
+	clearNote()
+	if not Config.NOTE_ENABLED then
+		return
+	end
+	local token = note.token
+	task.delay(delaySeconds or 0, function()
+		if note.token ~= token or not active or not activeMap then
+			return
+		end
+		local options = {}
+		for _, entry in taskPoints do
+			if entry.prompt.Enabled and entry.part.Parent then
+				table.insert(options, entry.part)
+			end
+		end
+		if #options == 0 then
+			return
+		end
+		local base = options[math.random(#options)]
+		local part = Instance.new("Part")
+		part.Name = "Bilhete"
+		part.Size = Vector3.new(1.6, 0.15, 2)
+		part.Anchored, part.CanCollide, part.CanQuery = true, false, true
+		part.Material = Enum.Material.Neon
+		part.Color = Color3.fromRGB(255, 240, 160)
+		part.CFrame = CFrame.new(base.Position + Vector3.new(0, base.Size.Y / 2 + 2.2, 0)) * CFrame.Angles(0, math.rad(math.random(360)), 0)
+		local gui = Instance.new("BillboardGui")
+		gui.Size = UDim2.fromOffset(110, 28)
+		gui.StudsOffset = Vector3.new(0, 2, 0)
+		gui.AlwaysOnTop = true
+		local text = Instance.new("TextLabel")
+		text.Size = UDim2.fromScale(1, 1)
+		text.BackgroundColor3 = Color3.fromRGB(255, 240, 160)
+		text.TextColor3 = Color3.fromRGB(60, 50, 20)
+		text.Font = Enum.Font.GothamBold
+		text.TextScaled = true
+		text.Text = "Bilhete!"
+		text.Parent = gui
+		gui.Parent = part
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "PegarBilhete"
+		prompt.ActionText = "Pegar o bilhete"
+		prompt.ObjectText = "Bilhete secreto"
+		prompt.HoldDuration = 0.5
+		prompt.MaxActivationDistance = 8
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = part
+		part.Parent = activeMap
+		note.part = part
+		note.takeHandler = function(player)
+			if note.token == token and eligible(player, "Aluno") and not player:GetAttribute("Escondido") and not entering() then
+				giveNote(player, 0)
+			end
+		end
+		prompt.Triggered:Connect(note.takeHandler)
+	end)
 end
 
 local function hide(player, spot)
@@ -1370,6 +1541,7 @@ function GameService.start(players, mapName)
 		end
 	end
 	setupBoard(map)
+	spawnNote(6)
 	connect(minigameEvent.OnServerEvent, function(player, id, answer)
 		local session = started[player]
 		if not session or not session.challenge or not allowRequest(player, "minigame") then
@@ -1515,6 +1687,7 @@ function GameService.stop()
 	ReplicatedStorage:SetAttribute("StageReached", stage)
 	eventRun += 1
 	clearEvent()
+	clearNote()
 	stage, stageInfo, boards = nil, {}, {}
 	for _, name in { "Stage", "StageName", "StageHint" } do
 		ReplicatedStorage:SetAttribute(name, nil)
