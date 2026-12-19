@@ -934,6 +934,79 @@ local ok, err = pcall(function()
 			return replicated:GetAttribute("RoundState") == "Ending"
 		end, 5, "vitória por flagrantes")
 		assert(replicated:GetAttribute("RoundWinner") == "Teacher", "Vitória do professor")
+	elseif testName == "WorstStudents:progress" then
+		-- Fase 4: moedas, vitórias, leaderstats, loja e persistência após reconexão (armazenamento em memória).
+		local server = game:GetService("ServerScriptService").Server
+		local service = require(server.GameService)
+		local data = require(server.DataService)
+		local shop = require(server.ShopService)
+		local rewards = config.REWARDS
+		local memory = data.memoryStore()
+		for _, player in { teacher, students[1] } do
+			data.release(player) -- salva no armazenamento original antes da troca
+		end
+		data.setStore(memory)
+		for _, player in { teacher, students[1] } do
+			data.load(player)
+			assert(data.isPersistent(player), "Perfil não carregou no armazenamento de teste")
+			assert(data.get(player).Coins == 0, "Perfil novo deveria começar sem moedas")
+		end
+		assert(teacher:FindFirstChild("leaderstats") and teacher.leaderstats:FindFirstChild("Moedas"), "Leaderstats ausente")
+		local student = students[1]
+		teacher.Character.HumanoidRootPart.Anchored = true
+		student.Character.HumanoidRootPart.Anchored = true
+		teacher.Character:PivotTo(CFrame.lookAt(Vector3.new(0, 6, -65), Vector3.new(0, 6, -55)))
+		student.Character:PivotTo(CFrame.new(0, 6, -55))
+		task.wait(0.5)
+		for _ = 1, config.MAX_STRIKES do
+			student:SetAttribute("FazendoTarefa", true)
+			service.tryCatch(teacher, student)
+		end
+		waitUntil(function()
+			return replicated:GetAttribute("RoundState") == "Ending"
+		end, 5, "vitória por flagrantes")
+		task.wait(0.5)
+		local expected = rewards.Catch * config.MAX_STRIKES + rewards.Participation + rewards.Win
+		local profile = data.get(teacher)
+		assert(profile.Coins == expected, `Moedas do professor: {profile.Coins} (esperado {expected})`)
+		assert(profile.Wins == 1 and profile.Catches == config.MAX_STRIKES and profile.Games == 1, "Estatísticas do professor")
+		assert(teacher:GetAttribute("MoedasRodada") == expected, "Resumo da partida diferente do saldo")
+		assert(teacher.leaderstats["Moedas"].Value == expected and teacher.leaderstats["Vitórias"].Value == 1, "Leaderstats desatualizado")
+		assert(data.get(student).Coins == rewards.Participation and data.get(student).Wins == 0, "Moedas do aluno")
+		-- Loja: item barato compra, item caro recusa, pedido inválido recusa.
+		local cheap, pricey = nil, nil
+		for _, item in require(replicated.Shared.CosmeticDefinitions).Items do
+			if item.Slot == "Chapeu" and (not cheap or item.Price < cheap.Price) then
+				cheap = item
+			end
+			if not pricey or item.Price > pricey.Price then
+				pricey = item
+			end
+		end
+		assert(cheap.Price <= expected and pricey.Price > expected - cheap.Price, "Preços do catálogo não servem para o teste")
+		assert(shop.request(teacher, "Comprar", cheap.Id).Ok, "Compra válida recusada")
+		task.wait(0.4)
+		assert(not shop.request(teacher, "Comprar", "ItemQueNaoExiste").Ok, "Item inexistente aceito")
+		task.wait(0.4)
+		assert(not shop.request(teacher, "Comprar", pricey.Id).Ok, "Compra sem saldo aceita")
+		task.wait(0.4)
+		assert(not shop.request(teacher, "Equipar", pricey.Id).Ok, "Equipou item que não tem")
+		local balance = expected - cheap.Price
+		assert(data.get(teacher).Coins == balance, "Saldo após compra")
+		local hat = teacher.Character:FindFirstChild("Cosmetico_Chapeu")
+		assert(hat and hat:GetAttribute("Cosmetico") == cheap.Id, "Cosmético não apareceu no personagem")
+		-- Reconexão com duas falhas do DataStore: as novas tentativas recuperam os dados.
+		data.release(teacher)
+		assert(data.get(teacher) == nil, "Perfil não foi liberado")
+		memory.failures = 2
+		data.load(teacher)
+		local reloaded = data.get(teacher)
+		assert(data.isPersistent(teacher), "Novas tentativas não recuperaram o perfil")
+		assert(reloaded.Coins == balance and reloaded.Owned[cheap.Id] and reloaded.Equipped.Chapeu == cheap.Id, "Dados não persistiram após reconexão")
+		assert(reloaded.Wins == 1, "Vitórias não persistiram")
+		-- Trava de sessão: outro servidor com o jogador impede salvar por cima.
+		memory.values["Jogador_" .. teacher.UserId].Lock = { JobId = "outro-servidor", Time = os.time() }
+		assert(not data.save(teacher, false), "Salvou por cima de outro servidor")
 	else
 		error("Cenário desconhecido: " .. testName)
 	end

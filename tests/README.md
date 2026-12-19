@@ -15,3 +15,5 @@ node tests/run-studio-tests.cjs task catch
 ```
 
 Os scripts de teste são inseridos temporariamente no Studio e removidos ao final. Se o processo for interrompido antes da limpeza, remova `WorstStudentsTemporaryTest` de `ServerScriptService` e `WorstStudentsTemporaryClient` de `StarterPlayerScripts` no Studio. Os testes não publicam o jogo. Eles complementam, mas não substituem, partidas com pessoas reais.
+
+O cenário `progress` (Fase 4) troca o DataStore por um armazenamento em memória durante o teste, então não precisa do acesso às APIs no Studio e não mexe em dados reais. Para testar o DataStore de verdade, habilite *Game Settings > Security > Enable Studio Access to API Services*; no Studio o jogo usa lojas com o sufixo `_Studio`.

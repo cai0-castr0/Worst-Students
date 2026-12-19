@@ -138,93 +138,27 @@ Os cenários de teste ficam em `tests/`; rode `node tests/run-studio-tests.cjs` 
 
 **Objetivo:** preparar retenção, economia, apresentação e acesso público.
 
-- [ ] **4.1 — Dados:** salvar progresso com tratamento de falhas e novas tentativas; cobrir entrada, saída e encerramento do servidor. **Teste:** dados persistem após reconexão.
-- [ ] **4.2 — Moedas:** conceder recompensas por tarefas, flagras e vitória, e salvá-las. **Teste:** valores do resultado batem com o saldo após reconexão.
-- [ ] **4.3 — Leaderstats:** mostrar moedas e vitórias na lista de jogadores.
-- [ ] **4.4 — Placar global:** apresentar líderes por vitórias no lobby, com atualização controlada e tratamento de erro.
-- [ ] **4.5 — Cosméticos:** criar catálogo e equipar chapéus e mochilas visíveis aos demais jogadores.
-- [ ] **4.6 — Loja:** comprar cosméticos com moedas e salvar posse e equipamento. **Depende de 4.1 e 4.2.** **Teste:** compra, saldo e item persistem após reconexão.
+- [ ] **4.1 — Dados:** *(implementado em `DataService`, falta rodar o cenário `progress` no Studio: UpdateAsync com 4 tentativas, trava de sessão por servidor, salvamento ao sair, automático (`DATA_AUTOSAVE`), ao fim de cada partida e no `BindToClose`. Se o carregamento falhar, o jogador joga mas nada é salvo e um aviso aparece. No Studio usa o DataStore `_Studio` ou memória, sem tocar nos dados reais.)* salvar progresso com tratamento de falhas e novas tentativas; cobrir entrada, saída e encerramento do servidor. **Teste:** dados persistem após reconexão.
+- [ ] **4.2 — Moedas:** *(implementado em `ProgressService`, valores em `Config.REWARDS`; partidas com bots rendem metade; o resultado mostra “+N moedas”.)* conceder recompensas por tarefas, flagras e vitória, e salvá-las. **Teste:** valores do resultado batem com o saldo após reconexão.
+- [ ] **4.3 — Leaderstats:** *(implementado: Moedas e Vitórias.)* mostrar moedas e vitórias na lista de jogadores.
+- [ ] **4.4 — Placar global:** *(implementado em `LeaderboardService`: quadro `PlacarGlobal` na parede direita do lobby, top 10 por vitórias, gravação agrupada e leitura a cada `LEADERBOARD_REFRESH` s, aviso se o serviço falhar.)* apresentar líderes por vitórias no lobby, com atualização controlada e tratamento de erro.
+- [ ] **4.5 — Cosméticos:** *(implementado: 4 chapéus e 3 mochilas em `CosmeticDefinitions`, montados com peças simples no servidor, sem colisão nem bloqueio do flagra; somem junto com o aluno escondido.)* criar catálogo e equipar chapéus e mochilas visíveis aos demais jogadores.
+- [ ] **4.6 — Loja:** *(implementada em `ShopService` + `Progress.client.luau`: botão Loja no lobby, comprar, equipar e tirar, validado no servidor; compra bloqueada se o progresso não carregou.)* comprar cosméticos com moedas e salvar posse e equipamento. **Depende de 4.1 e 4.2.** **Teste:** compra, saldo e item persistem após reconexão.
 - [ ] **4.7 — Game Pass (opcional):** se os dois aprovarem, definir benefício, criar o passe e verificar compra e concessão conforme o fluxo vigente do Roblox.
-- [ ] **4.8 — Tutorial:** ensinar objetivos e controles por papel na primeira partida; registrar a conclusão.
-- [ ] **4.9 — Analytics:** medir entrada, primeira rodada e retorno, com eventos suficientes para identificar abandono e problemas.
-- [ ] **4.10 — Insígnias:** conceder insígnias por primeira vitória, primeiro flagra e 100 tarefas, com IDs e tratamento de falhas.
+- [ ] **4.8 — Tutorial:** *(implementado: cartão de 3 passos na primeira partida como Aluno e como Professor, sem travar o jogo; conclusão salva por papel.)* ensinar objetivos e controles por papel na primeira partida; registrar a conclusão.
+- [ ] **4.9 — Analytics:** *(implementado em `AnalyticsTracker`: funil de entrada em 5 passos (entrou, fila, primeira partida, tutorial, primeira partida concluída), eventos PartidaIniciada, PartidaTerminada, SaiuNaPartida, Retorno e TutorialConcluido, e economia de moedas (ganho e loja).)* medir entrada, primeira rodada e retorno, com eventos suficientes para identificar abandono e problemas.
+- [ ] **4.10 — Insígnias:** *(implementado; **falta criar as 3 insígnias no Creator Dashboard e colocar os IDs em `Config.BADGES`** (0 = desligada). Quem já cumpriu a condição recebe na próxima entrada.)* conceder insígnias por primeira vitória, primeiro flagra e 100 tarefas, com IDs e tratamento de falhas.
 - [ ] **4.11 — Fidelidade ao original:** comparar as telas, fluxos e mecânicas do jogo que nos inspira com o nosso e ajustar o que falta, usando identidade própria (nome, arte, sons, textos e código nossos) e sem copiar assets ou marca. Ver Decisões.
 - [ ] Criar ou selecionar cosméticos, animações, sons, ícone e imagens; conferir permissões de uso e publicar os assets necessários.
 - [ ] Preparar nome e descrições em português e inglês, imagens da página, limite de jogadores e classificação etária.
 - [ ] Testar dados, compras com moeda do jogo, cosméticos e insígnias em ambiente apropriado; confirmar que falhas não causam perda ou duplicação de progresso.
+
+**Estado da Fase 4:** 4.1 a 4.6 e 4.8 a 4.10 implementadas em código, coberto pelo cenário `progress` (moedas, vitórias, leaderstats, loja, reconexão com falhas simuladas e trava de sessão), que ainda precisa rodar no Studio. Ficam para decisão ou ação de vocês: 4.7 (Game Pass, opcional), 4.11 (comparação com o original), IDs das insígnias, habilitar o acesso às APIs no Studio para testar o DataStore de verdade e o teste em servidor publicado privado.
 
 **Pronto quando:** o conteúdo previsto funciona de ponta a ponta e os dados sobrevivem a novas sessões.
 
 ## Fase 5 — Testes finais e publicação
 - [ ] **Última etapa — Celular (por decisão do dono):** só depois de a mecânica e o protótipo estarem sólidos. Foco em HUD, faixa de troca de aula, minigames em retrato e paisagem (Device Simulator), botões de toque e uma partida completa em aparelho real. Até lá, o foco total é mecânica e jogo funcional no computador.
-
-- [ ] Executar testes de regressão para cada papel, vitória, mapa, tarefa, habilidade e fluxo de progresso.
-- [ ] Testar dois a seis jogadores, entrada e saída durante partidas, reconexão, encerramento de servidor, empate de votação e falhas de dados.
-- [ ] Testar interface e controles em computador, celular e console quando disponíveis; corrigir erros novos no Output e problemas de desempenho.
-- [ ] Fazer teste fechado com convidados, recolher feedback e corrigir problemas que impeçam entender ou concluir uma partida.
-- [ ] Conferir na documentação e no Creator Dashboard os requisitos **atuais** de publicação, classificação, idade, privacidade, monetização e permissões. O PDF lista regras específicas, mas elas podem mudar e precisam ser verificadas antes do lançamento.
-- [ ] Revisar juntos titularidade, acesso, divisão de receita, nome, conteúdo da página e configuração de público.
-- [ ] Publicar a versão aprovada e verificar que novos jogadores conseguem encontrar e entrar na experiência.
-- [ ] Monitorar erros e indicadores nos primeiros dias e corrigir problemas prioritários.
-- [ ] Preparar, testar e publicar a primeira atualização após o lançamento.
-
-**Projeto concluído para lançamento quando:** todos os marcos das fases 0 a 4 estiverem atendidos, os testes finais forem aprovados pelos dois e a experiência estiver pública e acessível.
-
-## Decisões e dúvidas para resolver juntos
-
-- [ ] Confirmar a distribuição de tarefas entre Caio e Gabriel, especialmente a divergência sobre a entrega 1.1.
-- [ ] Confirmar se o limite será de seis jogadores no total ou seis alunos mais um professor; alinhar spawns, testes e configuração do servidor.
-- [ ] Definir números finais de duração, meta de tarefas, advertências, recompensas e recargas após testes.
-- [ ] Definir o funcionamento da diretoria, do modo espectador, de jogadores que saem no meio da rodada e de desconexão do professor.
-- [ ] Decidir se haverá Game Pass, qual benefício terá e como evitar prejudicar o equilíbrio.
-- [ ] Listar quais mecânicas, mapas, tarefas e telas do jogo original queremos igualar e quais teremos de forma própria. Dizer qual é o jogo, para eu usar como referência (não sei qual é pelo repositório e não vou supor as regras dele).
-- [ ] Decidir como as salas funcionam (2.12): várias partidas no mesmo servidor ou servidores reservados por teleporte; tamanhos de sala, mínimo para iniciar e tempo da fila.
-- [ ] Definir como bots e alunos do ambiente aparecem para os jogadores (nome, visual, se contam para a meta) e a dificuldade padrão dos bots.
-- [ ] Decidir a regra de troca de aula (3.15): por horário, por escolha do professor ou por sala, e quantas aulas entram na primeira versão.
-- [ ] Escolher quais mecânicas de 3.12 e 3.13 entram na primeira versão e o equilíbrio entre esconder, vigiar e flagrar.
-- [ ] Definir onde guardar cópias recuperáveis dos mapas, já que os arquivos de place estão fora do Git.
-
-## Ideias para depois do lançamento
-
-- [ ] Considerar eventos sazonais, novos mapas e modo com dois professores após a primeira versão estar estável.
-
-## Segurança do trabalho (Rojo e place)
-
-- O Rojo só sincroniza `src/` (scripts); isso está no Git. O que **só existe no `Place1.rbxl`**: o mapa `ServerStorage.Maps.SalaDeAula` e as animações geradas (os IDs delas estão em `ASSETS.md`/`Config`). `backups/Place1.rbxl` é uma cópia versionada: atualize-a (salvar no Studio e copiar) depois de mexer em mapas.
-- [x] `SalaDeAula` exportada como código (`MapFactory.buildSalaDeAula`, idêntica à do place: 149 partes com mesmas posições e tamanhos). Se o place não tiver o mapa, o código recria; o do place continua valendo se existir.
-- Se o plugin Rojo mostrar “Synced há horas” e o Studio estiver com código antigo, clique em Disconnect e Connect de novo e aceite a revisão.
- avaliar e escolher entre: itens para os alunos (por exemplo bilhete passado de mão em mão, fone ou cola), distração a distância (derrubar objeto, abrir janela), ações de equipe (um vigia para o colega), armadilhas e investigação do professor (inspecionar mochila ou carteira, conferir presença), e eventos aleatórios (apagão, sinal antecipado, chamada surpresa). Cada ideia entra como entrega própria com teste e balanceamento antes de ir para o jogo.
-- [ ] Refazer `Laboratorio` e `Refeitorio` à mão (hoje são gerados por código, sem arte) com estrutura compatível de spawns, diretoria, quadro ou equivalente e pontos de tarefa.
-- [ ] Testar votação, carregamento, caminhos, interações e retorno ao lobby nos três mapas.
-
-**Estado da Fase 3:** feitas 3.1 a 3.8, 3.10 a 3.12 e 3.14 (versão 1) em versão funcional. Faltam 3.9 (balanceamento, precisa de partidas reais), 3.13, 3.15 e 3.16 (mais mecânicas, aulas diferentes e ginásio) e a arte dos mapas.
-
-**Visual (UI):** tema compartilhado em `UITheme` (lousa, giz amarelo, botões com resposta) aplicado ao HUD e aos minigames. Falta aplicar às telas de votação, fila, espectador e habilidades, e arte própria (ícones, prompts de interação) feita à mão ou com assets de licença conferida.
-
-**Pronto quando:** a escola grande, o laboratório e o refeitório funcionam com tarefas, minigames e habilidades equilibrados.
-
-## Fase 4 — Lançamento: progresso e conteúdo final
-
-**Objetivo:** preparar retenção, economia, apresentação e acesso público.
-
-- [ ] **4.1 — Dados:** salvar progresso com tratamento de falhas e novas tentativas; cobrir entrada, saída e encerramento do servidor. **Teste:** dados persistem após reconexão.
-- [ ] **4.2 — Moedas:** conceder recompensas por tarefas, flagras e vitória, e salvá-las. **Teste:** valores do resultado batem com o saldo após reconexão.
-- [ ] **4.3 — Leaderstats:** mostrar moedas e vitórias na lista de jogadores.
-- [ ] **4.4 — Placar global:** apresentar líderes por vitórias no lobby, com atualização controlada e tratamento de erro.
-- [ ] **4.5 — Cosméticos:** criar catálogo e equipar chapéus e mochilas visíveis aos demais jogadores.
-- [ ] **4.6 — Loja:** comprar cosméticos com moedas e salvar posse e equipamento. **Depende de 4.1 e 4.2.** **Teste:** compra, saldo e item persistem após reconexão.
-- [ ] **4.7 — Game Pass (opcional):** se os dois aprovarem, definir benefício, criar o passe e verificar compra e concessão conforme o fluxo vigente do Roblox.
-- [ ] **4.8 — Tutorial:** ensinar objetivos e controles por papel na primeira partida; registrar a conclusão.
-- [ ] **4.9 — Analytics:** medir entrada, primeira rodada e retorno, com eventos suficientes para identificar abandono e problemas.
-- [ ] **4.10 — Insígnias:** conceder insígnias por primeira vitória, primeiro flagra e 100 tarefas, com IDs e tratamento de falhas.
-- [ ] **4.11 — Fidelidade ao original:** comparar as telas, fluxos e mecânicas do jogo que nos inspira com o nosso e ajustar o que falta, usando identidade própria (nome, arte, sons, textos e código nossos) e sem copiar assets ou marca. Ver Decisões.
-- [ ] Criar ou selecionar cosméticos, animações, sons, ícone e imagens; conferir permissões de uso e publicar os assets necessários.
-- [ ] Preparar nome e descrições em português e inglês, imagens da página, limite de jogadores e classificação etária.
-- [ ] Testar dados, compras com moeda do jogo, cosméticos e insígnias em ambiente apropriado; confirmar que falhas não causam perda ou duplicação de progresso.
-
-**Pronto quando:** o conteúdo previsto funciona de ponta a ponta e os dados sobrevivem a novas sessões.
-
-## Fase 5 — Testes finais e publicação
 
 - [ ] Executar testes de regressão para cada papel, vitória, mapa, tarefa, habilidade e fluxo de progresso.
 - [ ] Testar dois a seis jogadores, entrada e saída durante partidas, reconexão, encerramento de servidor, empate de votação e falhas de dados.

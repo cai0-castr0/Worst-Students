@@ -43,6 +43,24 @@ local Config = {
 	EVENT_WARN = 2, -- aviso antes do efeito
 	EVENT_DURATION = 8,
 	BLACKOUT_VISION = 0.5, -- fração do alcance da visão do professor no apagão
+	-- Fase 4: progresso salvo, moedas, placar e insígnias
+	DATA_STORE_ENABLED = true, -- desligado: progresso só em memória (some ao sair)
+	DATA_STORE_NAME = "Progresso_v1", -- no Studio ganha o sufixo _Studio para não mexer nos dados reais
+	DATA_AUTOSAVE = 120, -- segundos entre salvamentos automáticos
+	DATA_LOCK_TIMEOUT = 900, -- segundos até uma sessão travada de outro servidor ser considerada abandonada
+	LEADERBOARD_NAME = "Vitorias_v1",
+	LEADERBOARD_SIZE = 10,
+	LEADERBOARD_REFRESH = 120, -- segundos entre leituras do placar global
+	REWARDS = {
+		TaskPoint = 2, -- moedas por ponto de tarefa concluída
+		Catch = 5, -- moedas por flagra do professor
+		Win = 20, -- moedas para quem está no lado vencedor
+		Participation = 5, -- moedas por terminar a partida
+		BotMultiplier = 0.5, -- partidas com bots rendem menos (evita farmar no Treino)
+	},
+	-- IDs das insígnias criadas no Creator Dashboard (0 = ainda não criada, não concede).
+	BADGES = { PrimeiraVitoria = 0, PrimeiroFlagra = 0, CemTarefas = 0 },
+	BADGE_TASKS = 100,
 	CATCH_DISTANCE = 50,
 	CATCH_VIEW_DOT = 0.5,
 	ANIMATIONS = {

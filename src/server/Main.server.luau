@@ -1,8 +1,15 @@
 --!strict
--- Ponto de entrada do servidor: controla o ciclo lobby -> partida -> fim.
+-- Ponto de entrada do servidor: progresso salvo, loja e placar; depois o ciclo lobby -> partida -> fim.
+local DataService = require(script.Parent.DataService)
+local ProgressService = require(script.Parent.ProgressService)
+local ShopService = require(script.Parent.ShopService)
+local LeaderboardService = require(script.Parent.LeaderboardService)
 local RoundManager = require(script.Parent.RoundManager)
 
 print("[Worst-Students] Servidor iniciado")
 
--- TODO: sortear o Professor e distribuir os Alunos no início da rodada.
-RoundManager.start()
+DataService.start()
+ProgressService.start()
+ShopService.start()
+RoundManager.start() -- constrói o lobby, onde fica o placar
+LeaderboardService.start()

@@ -9,6 +9,7 @@ local MapService = require(script.Parent.MapService)
 local GameService = require(script.Parent.GameService)
 local RoomQueue = require(script.Parent.RoomQueue)
 local BotService = require(script.Parent.BotService)
+local ProgressService = require(script.Parent.ProgressService)
 
 local RoundManager = {}
 local running = false
@@ -154,6 +155,7 @@ local function play(players, mapName): string
 		return "None"
 	end
 	GameService.start(present, mapName)
+	ProgressService.roundStarted(GameService.roster(), mapName)
 	BotService.startSchool(MapService.active(), GameService.teacherPosition)
 	GameService.entrance()
 	setState(RoundState.Playing, Config.ROUND_DURATION)
@@ -170,6 +172,8 @@ end
 
 local function ending(winner: string)
 	ReplicatedStorage:SetAttribute(RoundState.ATTR_WINNER, winner)
+	local roster = GameService.roster()
+	ProgressService.roundEnded(roster, winner)
 	setState(RoundState.Ending, Config.ENDING_DURATION)
 	GameService.stop()
 	BotService.stopSchool()

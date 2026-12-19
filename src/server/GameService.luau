@@ -13,6 +13,16 @@ local BotService = require(script.Parent.BotService)
 local CollectionService = game:GetService("CollectionService")
 
 local GameService = {}
+-- Ouvintes de estatísticas (Fase 4: moedas, insígnias, analytics). Recebem (tipo, jogador, valor).
+local statListeners = {}
+function GameService.onStat(callback)
+	table.insert(statListeners, callback)
+end
+local function emitStat(kind, player, value)
+	for _, callback in statListeners do
+		task.spawn(callback, kind, player, value)
+	end
+end
 local feedback = Instance.new("RemoteEvent")
 feedback.Name = "GameFeedback"
 feedback.Parent = ReplicatedStorage
@@ -303,6 +313,7 @@ local function giveStrike(catcher, target)
 	end
 	notify(catcher, "Caught")
 	notify(target, "Caught")
+	emitStat("Catch", catcher, target)
 	setScore()
 end
 
@@ -519,6 +530,7 @@ local function setupTask(part, definition)
 		notify(player, "Success")
 		markSuspect(player)
 		addScore(definition.Points, part, definition)
+		emitStat("Task", player, definition.Points)
 	end
 	-- Resolve a resposta do minigame de um jogador real (o servidor decide).
 	local function resolve(player, id, answer)
@@ -559,6 +571,7 @@ local function setupTask(part, definition)
 			minigameEvent:FireClient(player, "Resultado", id, true)
 			markSuspect(player)
 			addScore(definition.Points, part, definition)
+			emitStat("Task", player, definition.Points)
 		else
 			cancel(player)
 			notify(player, "Caught")
@@ -1485,6 +1498,15 @@ function GameService.winner()
 		return "Teacher"
 	end
 	return nil
+end
+
+-- Participantes e papéis da partida atual (chamar antes de stop, que limpa os papéis).
+function GameService.roster()
+	local list = {}
+	for player in participants do
+		table.insert(list, { player = player, role = player:GetAttribute("Role"), bot = isBot(player) })
+	end
+	return list
 end
 
 function GameService.stop()
