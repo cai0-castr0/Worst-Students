@@ -593,6 +593,11 @@ local ok, err = pcall(function()
 			return state.part ~= nil
 		end, 15, "bilhete aparecer")
 		assert(state.part:FindFirstChild("PegarBilhete"), "Botão de pegar ausente")
+		waitUntil(function()
+			local _, list = findRoles()
+			students = list
+			return #list >= 2
+		end, 10, "dois alunos")
 		local a, b = students[1], students[2]
 		task.wait(5) -- entrada da turma
 		state.takeHandler(teacher)
