@@ -60,7 +60,7 @@ O `.rbxl` normal é ignorado pelo Git, mas **`backups/Place1.rbxl` é versionado
 
 > Abra o place **sem publicar**. Não use Arquivo → Publicar: isso criaria uma experiência na sua conta. O jogo é testado localmente.
 
-Animações: os IDs em `src/shared/Config.luau` pertencem à conta do Gabriel. Se na sua conta as animações não tocarem (aparece erro de permissão no Output), isso **não afeta** a lógica nem os testes; o jogo segue funcionando sem elas. Detalhes em `ASSETS.md`.
+Animações: os IDs em `src/shared/Config.luau` pertencem à conta do Gabriel. Se na sua conta as animações não tocarem (aparece erro de permissão no Output), isso não afeta a lógica e o jogo segue funcionando sem elas, **mas os cenários task, task2, chair, board e minigame* falham** (eles exigem que a animação baixe). Ver `tests/RESULTADOS.md`. Detalhes em `ASSETS.md`.
 
 ## 4. Conecte o Rojo
 
