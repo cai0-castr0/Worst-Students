@@ -291,6 +291,7 @@ function Minigame.init(gui)
 	end
 
 	event.OnClientEvent:Connect(function(kind, id, second, data)
+		-- "Iniciar": second = tipo, data = desafio. "Resultado": second = acertou, data = segundos que faltam.
 		if kind == "Iniciar" then
 			if current then
 				hide()
@@ -328,9 +329,13 @@ function Minigame.init(gui)
 			session.resolved = true
 			disconnectAll()
 			flash(if second then Colors.Good else Colors.Bad)
-			hint.Text = if second then "Boa! Tarefa concluída." else "Errou! A turma ouviu o barulho."
+			local remaining = if type(data) == "number" then math.ceil(data) else 0
+			hint.Text = if not second
+				then "Errou! A turma ouviu o barulho."
+				elseif remaining > 0 then `Acertou! Fique perto por mais {remaining} s.`
+				else "Boa! Tarefa concluída."
 			hint.TextColor3 = if second then Colors.Good else Colors.Bad
-			task.delay(0.8, function()
+			task.delay(if second and remaining > 0 then 1.6 else 0.8, function()
 				if current == session then
 					hint.TextColor3 = Colors.Muted
 					hide()

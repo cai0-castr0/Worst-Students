@@ -518,6 +518,15 @@ local function setupTask(part, definition)
 			stopAnimation(player, "Task")
 		end
 	end
+	local function complete(player)
+		started[player] = nil
+		player:SetAttribute("FazendoTarefa", false)
+		stopAnimation(player, "Task")
+		notify(player, "Success")
+		markSuspect(player)
+		addScore(definition.Points, part, definition)
+		emitStat("Task", player, definition.Points)
+	end
 	local function finish(player)
 		local session = started[player]
 		if
@@ -532,13 +541,7 @@ local function setupTask(part, definition)
 		if minigame and not isBot(player) then
 			return -- jogadores reais concluem pelo resultado do minigame
 		end
-		started[player] = nil
-		player:SetAttribute("FazendoTarefa", false)
-		stopAnimation(player, "Task")
-		notify(player, "Success")
-		markSuspect(player)
-		addScore(definition.Points, part, definition)
-		emitStat("Task", player, definition.Points)
+		complete(player)
 	end
 	-- Resolve a resposta do minigame de um jogador real (o servidor decide).
 	local function resolve(player, id, answer)
@@ -572,14 +575,14 @@ local function setupTask(part, definition)
 		end
 		session.challenge = nil
 		if ok then
-			started[player] = nil
-			player:SetAttribute("FazendoTarefa", false)
-			stopAnimation(player, "Task")
-			notify(player, "Success")
-			minigameEvent:FireClient(player, "Resultado", id, true)
-			markSuspect(player)
-			addScore(definition.Points, part, definition)
-			emitStat("Task", player, definition.Points)
+			-- Acertar rápido não encurta a tarefa: o aluno segue exposto até completar a duração dela.
+			local remaining = math.max(definition.Duration - elapsed, 0)
+			minigameEvent:FireClient(player, "Resultado", id, true, remaining)
+			task.delay(remaining, function()
+				if started[player] == session and eligible(player, "Aluno") and near(player, part, 10) then
+					complete(player)
+				end
+			end)
 		else
 			cancel(player)
 			notify(player, "Caught")
