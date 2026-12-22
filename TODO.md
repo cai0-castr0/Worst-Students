@@ -188,7 +188,9 @@ Os cenários de teste ficam em `tests/`; rode `node tests/run-studio-tests.cjs` 
 | Mítico pela caixa Premium | cerca de 1.067 partidas (mais de 100 horas) |
 | Quem já tem tudo e só abre caixas | sempre fica sem moedas; recebe de volta de 35% a 45% do gasto |
 
-O ritmo de cerca de 30 horas para um lendário e 100 para um mítico foi aprovado pelo Caio.
+O ritmo de cerca de 30 horas para um lendário e 100 para um mítico foi aprovado pelo Caio, com esses números sem missões.
+
+- [ ] **Rever o ritmo com as missões.** Com as moedas da 4.16, quem joga 10 partidas por dia chegaria ao lendário em cerca de 16 horas e ao mítico em cerca de 59. *Sugestão em aberto:* dobrar as garantias da 4.15 (lendário em 800, 300 e 100 caixas; mítico em 400). Na simulação da Premium, isso volta a dar cerca de 30 e 113 horas.
 
 ### 4.13 — Classes
 
@@ -256,29 +258,52 @@ O ritmo de cerca de 30 horas para um lendário e 100 para um mítico foi aprovad
 
 - [ ] Criar o quadro de missões: **diárias, semanais, do passe e gerais da conta**.
 - [ ] Focar em manter o jogador jogando: concluir X partidas, fazer X tarefas, ganhar X jogos.
-- [ ] Recompensar com moedas, caixas e skins, estas **no máximo Incomuns**. As missões do passe pago seguem a regra da 4.17.
-- [ ] Definir os valores das recompensas e incluí-los na simulação da 4.12.
+- [ ] Recompensar as diárias, semanais e gerais com moedas, caixas e skins, estas **no máximo Incomuns**. As **missões do passe dão XP do passe**.
+- [ ] Pagar em média o valor de **2,5 partidas** por missão (cerca de 850 moedas), variando com a dificuldade. Os valores de cada nível são proposta:
+
+| Dificuldade | Moedas | Equivale a |
+| --- | --- | --- |
+| Fácil | 500 | cerca de 1,5 partida |
+| Média | 850 | cerca de 2,5 partidas |
+| Difícil | 1.200 | cerca de 3,5 partidas |
+
+- [ ] *Sugestão em aberto:* 3 missões diárias e 3 semanais, uma de cada dificuldade. É a quantidade usada na conta do ritmo da 4.12.
 - [ ] *Sugestão em aberto:* partidas com bots contam metade, como já acontece com as moedas.
 
 **Teste:** o progresso conta uma vez por ação, persiste após reconexão e as diárias e semanais renovam no horário certo.
 
 ### 4.17 — Passe por temporada
 
-Detalha a 4.7. O passe é **por temporada**, com uma versão gratuita e uma paga.
+Detalha a 4.7. Cada temporada dura **no máximo um trimestre** e chega junto com uma atualização de conteúdo do jogo. O passe tem **150 níveis**, com uma versão gratuita e uma paga.
 
 | | Gratuito | Pago |
 | --- | --- | --- |
 | Missões do passe | sim | mais missões que o gratuito |
-| Recompensas | 1 a cada 3 a 5 níveis | em todos os níveis, e melhores |
+| Recompensas | 1 a cada 3 a 5 níveis (30 a 50 no total) | em todos os níveis (150), e melhores |
 | Destaques | 1 ou 2 skins raras e poucas comuns espalhadas | 1 lendário no nível 1, assim que compra, e 1 mítico ao concluir |
 | Moedas | várias vezes, em pequena quantidade | não |
-| Caixas | a definir | não |
+| Caixas | possível, ver a regra abaixo | não |
 
-- [ ] Dar no passe pago **somente itens fixos**, sem moedas nem caixas, por causa da regra de itens aleatórios da 4.15. Isso vale também para as missões extras do passe pago.
-- [ ] Definir a duração da temporada, a quantidade de níveis e o preço.
-- [ ] Escolher o tipo de produto do Roblox. O Game Pass é uma compra única, então temporadas que se repetem podem exigir outro produto.
+**XP (proposta):** 1.000 XP por nível, ou 150.000 no total. Toda semana entram missões do passe de 1.000, 2.000 e 3.000 XP: duas de cada no gratuito (12 níveis por semana) e três de cada no pago (18 níveis por semana). Em 13 semanas:
 
-**Teste:** a compra libera o nível 1 na hora, cada recompensa é entregue uma única vez e o progresso reinicia só na troca de temporada.
+| Missões concluídas | Gratuito termina em | Pago termina em |
+| --- | --- | --- |
+| Todas | nível 150, na 13ª semana | nível 150, na 9ª semana |
+| 80% | nível 124 | nível 150, na 11ª semana |
+| 60% | nível 93 | nível 140 |
+
+- [ ] *Sugestão em aberto:* manter abertas até o fim da temporada as missões das semanas anteriores, para quem começou depois ou perdeu uma semana.
+- [ ] **Preço (proposta, falta o Caio confirmar): 399 Robux, cerca de R$ 30.** Em 22/12/2026, R$ 29,90 compram 400 Robux no aplicativo ou 500 no site ([tabela](https://antihype.com.br/c/games/quanto-custa-robux-em-reais/)). Os passes pesquisados custam de 399 a 799 Robux. Conferir os preços de novo antes de publicar.
+- [ ] *Sugestão em aberto:* criar um Game Pass novo a cada temporada. Ele é uma [compra única](https://create.roblox.com/docs/production/monetization/passes) e já vem com [preço regional](https://create.roblox.com/docs/production/monetization/regional-pricing) ligado, que pode reduzir o valor conforme a região.
+- [ ] Dar no passe pago **somente itens fixos**, sem moedas nem caixas, por causa da regra de itens aleatórios da 4.15.
+- [ ] **Planejar o conteúdo:** 150 níveis pagos pedem 150 recompensas fixas por trimestre, e hoje o jogo tem 7 cosméticos. *Sugestão em aberto:* deixar itens grandes para cada 10 níveis e preencher o resto com variações de cor, títulos, adesivos e emotes.
+
+**Caixas no passe gratuito:** a [documentação do Roblox](https://create.roblox.com/docs/production/monetization/paid-random-items) trata como restrito o item aleatório comprado direta ou indiretamente com Robux. Recompensa aleatória por uma ação que não envolve pagamento não exige mostrar as chances, e a página cita itens aleatórios dados de graça em marcos do jogo como alternativa para quem não pode comprá-los. A página não fala de passes. Para manter as caixas gratuitas:
+
+- [ ] Não vender níveis, XP nem aceleradores do passe por Robux.
+- [ ] Decidir se o passe gratuito dará caixas. **Ponto sem resposta na documentação:** as missões extras do passe pago aceleram também as recompensas gratuitas. *Sugestão em aberto:* contar o XP dessas missões só na trilha paga, ou dar as caixas apenas em missões abertas a todos.
+
+**Teste:** a compra libera o nível 1 na hora, cada recompensa é entregue uma única vez, o XP não conta em dobro e o progresso reinicia só na troca de temporada.
 
 ### 4.18 — Loja por Robux
 
