@@ -286,7 +286,7 @@ Detalha a 4.7. Cada temporada dura **no máximo um trimestre** e chega junto com
 | Recompensas | 1 a cada 3 a 5 níveis | em todos os níveis, e melhores |
 | Destaques | 1 ou 2 skins raras e poucas comuns espalhadas | 1 lendário no nível 1, assim que compra, e 1 mítico ao concluir |
 | Itens estéticos fixos | alguns | a maior parte da trilha |
-| Moeda da temporada | sim, menos que o preço do passe | sim |
+| Moeda da temporada | pouca, para poucas compras na loja da temporada | mais que no gratuito |
 | Moedas comuns | várias vezes, em pequena quantidade | não |
 | Caixas | não | não |
 
@@ -307,19 +307,20 @@ Quem tem o passe pago recebe também a trilha gratuita.
 - [ ] Não vender níveis, XP nem aceleradores do passe por Robux.
 - [ ] *Sugestão em aberto:* contar o XP das missões extras só na trilha paga. Sem isso, quem paga recebe mais rápido as moedas comuns da trilha gratuita, e a [documentação do Roblox](https://create.roblox.com/docs/production/monetization/paid-random-items) não diz como trata esse caso.
 
-**Moeda da temporada:** fica guardada de uma temporada para outra. Compra itens estéticos fixos numa loja própria e também o passe pago. **Nunca compra caixas nem moedas comuns.** O nome ainda será escolhido.
+**Moeda da temporada:** só compra itens estéticos fixos na loja da temporada. **Não compra o passe, caixas nem moedas comuns.** O nome ainda será escolhido.
 
-- [ ] Cobrar **1.000 moedas da temporada** pelo passe pago (proposta). O acesso comprado assim fica salvo no perfil do jogador, porque não passa pelo Game Pass.
-- [ ] Dar **650 na trilha gratuita** (proposta), em 13 recompensas de 50, do nível 10 ao 130. Uma temporada nunca basta para o passe:
+- [ ] Criar a loja da temporada, com itens só visuais e preço à vista, sem sorteio. Preços propostos:
 
-| Missões concluídas | Moeda por temporada | Junta o passe em |
-| --- | --- | --- |
-| Todas | 650 | 2 temporadas |
-| 80% | 600 | 2 temporadas |
-| 60% | 450 | 3 temporadas |
+| Item da loja | Preço |
+| --- | --- |
+| Pequeno (variação de cor, título, adesivo) | 75 |
+| Médio (emote, efeito, moldura de perfil) | 150 |
+| Skin da temporada | 500 |
 
-- [ ] Dar **850 na trilha paga** (proposta), em 17 recompensas de 50, para gastar na loja da temporada.
-- [ ] **A decidir: quem tem o passe pago pode renová-lo só com a moeda?** Somando as duas trilhas são 1.500 por temporada, então quem conclui tudo e não gasta na loja pagaria com Robux só na primeira vez. *Sugestão em aberto:* aceitar a moeda no passe só em temporadas alternadas, o que mantém a compra com Robux em metade delas.
+- [ ] Dar **300 na trilha gratuita** (proposta), em 10 recompensas de 30, uma a cada 15 níveis. Dá para poucas coisas, como 1 item médio e 2 pequenos, e não chega a uma skin. Quem conclui 80% das missões recebe 240.
+- [ ] Dar **850 na trilha paga** (proposta), em 17 recompensas de 50. Somando a trilha gratuita são 1.150, o que compra, por exemplo, 1 skin, 2 itens médios e 4 pequenos.
+- [ ] Manter a loja maior do que o jogador consegue comprar. Com 2 skins, 4 itens médios e 8 pequenos, ela custaria 2.200 no total, e quem tem o passe pago compraria cerca de metade.
+- [ ] *Sugestão em aberto:* guardar a moeda que sobrar para a temporada seguinte. Assim, quem conclui o passe gratuito consegue uma skin em 2 temporadas e ninguém perde o que juntou.
 
 **Distribuição das recompensas (proposta):**
 
@@ -327,13 +328,13 @@ Quem tem o passe pago recebe também a trilha gratuita.
 | --- | --- | --- |
 | Itens grandes | 2 skins raras e 4 comuns | 1 lendário no nível 1 e 15 itens grandes, um a cada 10 níveis (o do nível 150 é o mítico) |
 | Itens estéticos pequenos | 6 | 117 (variações de cor, títulos, adesivos, emotes, efeitos e molduras de perfil) |
-| Moeda da temporada | 13 vezes | 17 vezes |
+| Moeda da temporada | 10 vezes, 30 cada | 17 vezes, 50 cada |
 | Moedas comuns | 13 vezes, 200 cada | nenhuma |
-| **Total** | **38** | **150** |
+| **Total** | **35** | **150** |
 
-- [ ] **Planejar o conteúdo:** são 133 itens fixos por trimestre na trilha paga, e hoje o jogo tem 7 cosméticos. Pacotes com o conteúdo mostrado antes da compra, sem sorteio, também contam como recompensa fixa.
+- [ ] **Planejar o conteúdo:** são 133 itens fixos por trimestre na trilha paga, mais os da loja da temporada, e hoje o jogo tem 7 cosméticos. Pacotes com o conteúdo mostrado antes da compra, sem sorteio, também contam como recompensa fixa.
 
-**Teste:** a compra libera o nível 1 na hora, cada recompensa é entregue uma única vez, o XP não conta em dobro, a moeda da temporada continua no perfil na temporada seguinte e o progresso reinicia só na troca de temporada.
+**Teste:** a compra libera o nível 1 na hora, cada recompensa é entregue uma única vez, o XP não conta em dobro, a loja da temporada recusa compra sem saldo e o progresso reinicia só na troca de temporada.
 
 ### 4.18 — Loja por Robux
 
