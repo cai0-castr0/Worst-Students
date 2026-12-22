@@ -183,8 +183,7 @@ Os cenários de teste ficam em `tests/`; rode `node tests/run-studio-tests.cjs` 
 | --- | --- |
 | Média por partida | 346 moedas (173 com bots) |
 | Primeira classe, sem missões | cerca de 9 partidas |
-| As 4 classes de aluno e o Inspetor, sem missões | cerca de 41 partidas |
-| As 10 classes pagas, sem missões | cerca de 70 partidas |
+| As 16 classes pagas (42.000 moedas), sem missões | cerca de 122 partidas |
 | Quem já tem tudo e só abre caixas | sempre fica sem moedas; recebe de volta de 32% a 43% do gasto |
 
 Ritmo pela caixa Premium para quem joga 10 partidas por dia e faz todas as missões da 4.16:
@@ -207,6 +206,12 @@ O Caio aprovou o ritmo de cerca de 30 horas para um lendário e 100 para um mít
 | Nerd | Aluno | 3.000 | conclui tarefas mais rápido (*sugestão em aberto:* uma seta a menos ou faixa de acerto maior) | fica "suspeito" para o Inspecionar por mais tempo (30 s em vez de 20 s); mantém 3 advertências |
 | Descolado | Aluno | 3.000 | Distração mais longa (3,5 s em vez de 2,5 s) e colegas próximos concluem tarefas um pouco mais rápido | a Distração revela onde ele está |
 | Olheiro | Aluno | 3.000 | Vigiar alcança 26 studs em vez de 18 | Correr acelera 25% em vez de 50% |
+| Bagunceiro | Aluno | 3.000 | atira a Distração a até 20 studs em vez de 4 | a Distração recarrega em 40 s em vez de 30 s |
+| Atleta | Aluno | 3.000 | Correr recarrega em 18 s em vez de 25 s | só aguenta 4 s escondido em vez de 7 s |
+| Queridinho | Aluno | 3.000 | fica "suspeito" por 10 s em vez de 20 s | o Vigiar dos colegas não o salva |
+| Quietinho | Aluno | 3.000 | esconde-se sem barulho e por até 10 s em vez de 7 s | a Distração dura 1,5 s em vez de 2,5 s |
+| Dorminhoco | Aluno | 3.000 | o Chamar atenção só o atinge a até 15 studs em vez de 30 | anda 10% mais devagar |
+| Fofoqueiro | Aluno | 3.000 | passa o bilhete a até 14 studs em vez de 7 | o Vigiar dura 6 s em vez de 10 s |
 | Inspetor | Professor | 2.000 | Inspecionar recarrega em 12 s em vez de 18 s | flagra a até 35 studs em vez de 50 |
 | Carrasco | Professor | 2.000 | Chamar atenção trava os alunos por 4,5 s em vez de 3 s | o alcance dessa habilidade cai de 30 para 22 studs |
 | Educação Física | Professor | 2.000 | anda 10% mais rápido; no ginásio, 5% | Inspecionar recarrega em 21 s em vez de 18 s |
@@ -217,11 +222,12 @@ O Caio aprovou o ritmo de cerca de 30 horas para um lendário e 100 para um mít
 - [ ] Limitar a **2 jogadores por classe** em cada sala; o Novato não tem limite. Se a classe já estiver cheia, o jogador troca por outra que tenha comprado ou, se não tiver outra, joga como Novato.
 - [ ] Salvar uma classe para cada papel, porque o professor é sorteado.
 - [ ] **Testar a Educação Física no ginásio.** Lá todo professor já anda 40% mais rápido, por isso o bônus da classe cai para 5%. Ele chega a 23,5 studs por segundo, e o aluno usando o Correr faz 24, na velocidade padrão do Roblox. Ver se dá mesmo para fugir com essa diferença.
+- [ ] **Corrigir o bilhete antes de criar o Fofoqueiro.** Pela leitura do código, dois alunos lado a lado podem passá-lo entre si 3 vezes e ganhar 9 pontos em segundos.
+- [ ] **Testar o Bagunceiro.** A Distração atirada a até 20 studs não pode atravessar paredes.
 - [ ] **Testar o Substituto.** Se ele ainda ficar fraco nessa versão, tirar a classe.
 - [ ] *Sugestão em aberto:* mostrar ao aluno quando ele está "suspeito". Hoje a tela não avisa.
 - [ ] *Sugestão em aberto:* a ajuda do Descolado não acumula com a de outro Descolado.
 - [ ] *Sugestão em aberto:* observar nos testes dois Olheiros se revezando. Se protegerem demais, um colega salvo pelo Vigiar esperaria 15 s até poder ser salvo de novo.
-- [ ] *Sugestão em aberto:* outras classes de aluno para depois: Sorrateiro (esconde-se com menos barulho, minigames mais difíceis) e Bagunceiro (fumaça e poças duram mais, erros fazem barulho mais longe).
 
 **Nota técnica:** em 10 das 14 tarefas quem define o tempo é o minigame, não a duração. "Mais rápido" ou "mais lento" precisa mudar o minigame de cada jogador, com validação no servidor. O aviso "PROFESSOR OLHANDO!" é calculado na tela do aluno com o alcance e o ângulo padrão, então precisa seguir a classe do professor. Hoje só o professor-bot sabe de onde vem o barulho; a Bibliotecária exige enviar essa posição ao jogador.
 
