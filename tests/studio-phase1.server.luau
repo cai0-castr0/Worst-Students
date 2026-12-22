@@ -600,18 +600,41 @@ local ok, err = pcall(function()
 		end, 10, "dois alunos")
 		local a, b = students[1], students[2]
 		task.wait(5) -- entrada da turma
+		-- O servidor confere a distância: os dois alunos ficam ao lado do bilhete.
+		local function gather()
+			for index, student in { a, b } do
+				student.Character.HumanoidRootPart.Anchored = true
+				student.Character:PivotTo(CFrame.new(state.part.Position + Vector3.new(index * 4 - 6, 0, 3)))
+			end
+			task.wait(0.2)
+		end
+		local passDelay = config.NOTE_PASS_DELAY + 0.3
+		gather()
 		state.takeHandler(teacher)
 		assert(state.holder == nil, "Professor pegou o bilhete")
 		state.takeHandler(a)
 		assert(state.holder == a and a:GetAttribute("Bilhete") == true, "Aluno não pegou o bilhete")
+		state.passHandler(b)
+		assert(state.holder == a, "Passou o bilhete antes da espera")
+		task.wait(passDelay)
 		assert(a.Character.HumanoidRootPart:FindFirstChild("PassarBilhete"), "Botão de passar ausente")
 		state.passHandler(a)
 		assert(state.holder == a, "Passou o bilhete para si mesmo")
+		-- Com dois alunos, um passe já percorre a turma inteira: entrega com 1 ponto + bônus de um passe.
 		local before = replicated:GetAttribute("TasksDone") or 0
-		state.passHandler(b)
-		assert(state.holder == b and a:GetAttribute("Bilhete") == nil and b:GetAttribute("Bilhete") == true, "Passe 1")
-		assert(state.passes == 1, "Contagem de passes")
+		local handler = state.passHandler
+		handler(b)
+		assert(state.holder == nil and a:GetAttribute("Bilhete") == nil and b:GetAttribute("Bilhete") == nil, "Entrega")
+		handler(a)
+		local gained = (replicated:GetAttribute("TasksDone") or 0) - before
+		assert(gained == config.NOTE_POINTS + config.NOTE_BONUS, "Pontos da entrega: " .. tostring(gained))
 		-- O professor flagra quem carrega o bilhete: advertência e bilhete confiscado.
+		waitUntil(function()
+			return state.part ~= nil
+		end, 25, "novo bilhete")
+		gather()
+		state.takeHandler(b)
+		assert(state.holder == b, "Segundo bilhete não foi pego")
 		local teacherRoot, bRoot = teacher.Character.HumanoidRootPart, b.Character.HumanoidRootPart
 		teacherRoot.Anchored, bRoot.Anchored = true, true
 		teacher.Character:PivotTo(CFrame.lookAt(Vector3.new(0, 6, -65), Vector3.new(0, 6, -55)))
@@ -620,18 +643,6 @@ local ok, err = pcall(function()
 		service.tryCatch(teacher, b)
 		assert(b:GetAttribute("Advertencias") == 1, "Flagrante do portador do bilhete")
 		assert(state.holder == nil and b:GetAttribute("Bilhete") == nil, "Bilhete não foi confiscado")
-		-- Novo bilhete e entrega completa em três passes.
-		waitUntil(function()
-			return state.part ~= nil
-		end, 25, "novo bilhete")
-		state.takeHandler(a)
-		state.passHandler(b)
-		state.passHandler(a)
-		assert(state.holder == a and state.passes == 2, "Passe 2")
-		state.passHandler(b)
-		assert(state.holder == nil and b:GetAttribute("Bilhete") == nil, "Entrega não terminou o bilhete")
-		local gained = (replicated:GetAttribute("TasksDone") or 0) - before
-		assert(gained >= 3 + config.NOTE_BONUS, "Pontos dos passes e da entrega: " .. tostring(gained))
 	elseif testName == "WorstStudents:zones" then
 		local gameService = require(game:GetService("ServerScriptService"):WaitForChild("Server"):WaitForChild("GameService"))
 		local origin = Vector3.new(0, 400, 0)

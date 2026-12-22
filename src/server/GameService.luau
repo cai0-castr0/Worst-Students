@@ -80,7 +80,7 @@ local boards = {}
 local noise = nil -- último barulho { position, at }: o professor-bot investiga
 local zones = {} -- zonas temporárias: fumaça (esconde) e poça (atrasa o professor)
 local speedBase = {} -- [humanoid] = velocidade original do professor
-local note = { part = nil, holder = nil, passes = 0, token = 0 } -- bilhete (3.13)
+local note = { part = nil, holder = nil, passes = 0, token = 0, seen = {} } -- bilhete (3.13); seen = quem já o teve
 local spawnNote, clearNote -- definidas depois de addScore
 local addScore -- definida depois de unhide (usa as funções de baixo)
 
@@ -252,6 +252,7 @@ local function resetPlayer(player)
 	player:SetAttribute("Vigiando", false)
 	player:SetAttribute("Suspeito", nil)
 	player:SetAttribute("Bilhete", nil)
+	player:SetAttribute("JaTeveBilhete", nil)
 	lookouts[player] = nil
 	for id in AbilityDefinitions.Defs do
 		player:SetAttribute("Cd_" .. id, nil)
@@ -999,6 +1000,8 @@ end
 
 -- Bilhete (3.13): aparece num ponto de tarefa; quem pega e passa a colegas ganha pontos para a turma.
 -- Quem carrega o bilhete pode ser flagrado como quem faz bagunça (confisca e dá advertência).
+-- Cada aluno recebe o mesmo bilhete uma vez só e precisa segurá-lo um pouco antes de passar:
+-- sem isso, dois alunos lado a lado somavam 9 pontos em segundos.
 local function dropHolder()
 	local holder = note.holder
 	note.holder = nil
@@ -1018,9 +1021,26 @@ local function dropHolder()
 	end
 end
 
+-- Quantos alunos ainda podem receber este bilhete (bots não pegam bilhetes).
+local function receiversLeft()
+	local count = 0
+	for player in participants do
+		if not isBot(player) and not note.seen[player] and eligible(player, "Aluno") then
+			count += 1
+		end
+	end
+	return count
+end
+
 function clearNote()
 	note.token += 1
 	dropHolder()
+	for player in note.seen do
+		if connected(player) then
+			player:SetAttribute("JaTeveBilhete", nil)
+		end
+	end
+	note.seen = {}
 	if note.part then
 		note.part:Destroy()
 		note.part = nil
@@ -1036,7 +1056,9 @@ local function giveNote(player, passes)
 	end
 	dropHolder()
 	note.holder, note.passes = player, passes
+	note.seen[player] = true
 	player:SetAttribute("Bilhete", true)
+	player:SetAttribute("JaTeveBilhete", true)
 	notify(player, "Paper")
 	local holderRoot = root(player)
 	if not holderRoot then
@@ -1049,7 +1071,16 @@ local function giveNote(player, passes)
 	prompt.HoldDuration = 0.4
 	prompt.MaxActivationDistance = 7
 	prompt.RequiresLineOfSight = false
-	prompt.Parent = holderRoot
+	prompt:SetAttribute("RequiredRole", "Aluno")
+	local readyAt = os.clock() + Config.NOTE_PASS_DELAY
+	-- O botão só aparece quando o passe é permitido.
+	task.delay(Config.NOTE_PASS_DELAY, function()
+		if note.token == token and holderRoot.Parent then
+			prompt.Parent = holderRoot
+		else
+			prompt:Destroy()
+		end
+	end)
 	local mark = Instance.new("BillboardGui")
 	mark.Name = "BilheteMarca"
 	mark.Size = UDim2.fromOffset(90, 26)
@@ -1061,36 +1092,41 @@ local function giveNote(player, passes)
 	label.TextColor3 = Color3.fromRGB(60, 50, 20)
 	label.Font = Enum.Font.GothamBold
 	label.TextScaled = true
-	label.Text = `Bilhete {passes}/{Config.NOTE_PASSES}`
+	label.Text = `Bilhete {passes}/{math.min(Config.NOTE_PASSES, passes + receiversLeft())}`
 	label.Parent = mark
 	mark.Parent = holderRoot
 	note.passHandler = function(other)
 		if
 			note.token ~= token
-			or other == player
+			or os.clock() < readyAt
+			or note.seen[other]
+			or not eligible(player, "Aluno")
 			or not eligible(other, "Aluno")
+			or player:GetAttribute("Escondido")
 			or other:GetAttribute("Escondido")
 			or entering()
 			or not allowRequest(other, "bilhete")
 		then
 			return
 		end
-		local receiver = root(other)
-		if not receiver then
+		local receiver, sender = root(other), root(player)
+		if not receiver or not sender or not near(other, sender, 10) then
 			return
 		end
 		local total = passes + 1
-		if total >= Config.NOTE_PASSES then
-			-- Entrega: o bilhete chegou ao destino.
-			note.token += 1
-			dropHolder()
+		note.seen[other] = true
+		if total >= Config.NOTE_PASSES or receiversLeft() == 0 then
+			-- Entrega: o bilhete chegou ao destino (ou já passou por toda a turma).
 			notify(player, "Success")
 			notify(other, "Success")
-			addScore(Config.NOTE_POINTS + Config.NOTE_BONUS, receiver)
 			spawnNote(Config.NOTE_RESPAWN)
+			addScore(Config.NOTE_POINTS + Config.NOTE_BONUS * total, receiver)
 		else
 			addScore(Config.NOTE_POINTS, receiver)
-			giveNote(other, total)
+			-- O ponto pode ter encerrado a aula, que já recolhe o bilhete.
+			if note.token == token then
+				giveNote(other, total)
+			end
 		end
 	end
 	prompt.Triggered:Connect(note.passHandler)
@@ -1109,6 +1145,10 @@ function spawnNote(delaySeconds)
 	local token = note.token
 	task.delay(delaySeconds or 0, function()
 		if note.token ~= token or not active or not activeMap then
+			return
+		end
+		-- Sem dois jogadores reais como alunos não há para quem passar: seria só uma armadilha.
+		if receiversLeft() < 2 then
 			return
 		end
 		local options = {}
@@ -1152,7 +1192,13 @@ function spawnNote(delaySeconds)
 		part.Parent = activeMap
 		note.part = part
 		note.takeHandler = function(player)
-			if note.token == token and eligible(player, "Aluno") and not player:GetAttribute("Escondido") and not entering() then
+			if
+				note.token == token
+				and eligible(player, "Aluno")
+				and near(player, part, 11)
+				and not player:GetAttribute("Escondido")
+				and not entering()
+			then
 				giveNote(player, 0)
 			end
 		end

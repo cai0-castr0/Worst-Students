@@ -591,6 +591,10 @@ local function updatePrompt(prompt)
 	local requiredRole = prompt:GetAttribute("RequiredRole")
 	if requiredRole then
 		prompt.Enabled = role == requiredRole and not eliminated
+		-- Quem já teve este bilhete (inclusive o portador) não pode recebê-lo de novo.
+		if prompt.Name == "PassarBilhete" and player:GetAttribute("JaTeveBilhete") then
+			prompt.Enabled = false
+		end
 	end
 end
 
@@ -699,7 +703,7 @@ for _, name in
 do
 	ReplicatedStorage:GetAttributeChangedSignal(name):Connect(update)
 end
-for _, name in { "Role", "Advertencias", "Eliminado", "FilaTexto", "Atencao", "Distraido" } do
+for _, name in { "Role", "Advertencias", "Eliminado", "FilaTexto", "Atencao", "Distraido", "JaTeveBilhete" } do
 	player:GetAttributeChangedSignal(name):Connect(function()
 		update()
 		if name ~= "Advertencias" then
@@ -715,14 +719,4 @@ end)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(update)
 update()
 refreshPrompts()
--- O próprio portador do bilhete não vê o botão de passar (só os colegas veem).
-workspace.DescendantAdded:Connect(function(item)
-	if item:IsA("ProximityPrompt") and item.Name == "PassarBilhete" then
-		task.defer(function()
-			if player.Character and item:IsDescendantOf(player.Character) then
-				item.Enabled = false
-			end
-		end)
-	end
-end)
 print(`[Worst-Students] Cliente iniciado para {player.Name}`)

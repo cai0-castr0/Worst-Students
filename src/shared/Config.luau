@@ -36,9 +36,10 @@ local Config = {
 	TASK_DURATION = 3,
 	-- Eventos aleatórios da partida (apagão e chamada surpresa)
 	NOTE_ENABLED = true, -- bilhete passado de mão em mão (3.13)
-	NOTE_PASSES = 3, -- passes para entregar o bilhete
+	NOTE_PASSES = 3, -- passes para entregar o bilhete (menos se já passou por toda a turma)
 	NOTE_POINTS = 1, -- pontos por passe
-	NOTE_BONUS = 6, -- pontos extras na entrega
+	NOTE_BONUS = 2, -- pontos extras na entrega, por passe feito (3 passes = 6)
+	NOTE_PASS_DELAY = 4, -- segundos com o bilhete na mão antes de poder passá-lo
 	NOTE_HOLD = 25, -- segundos até o bilhete se perder na mão de alguém
 	NOTE_RESPAWN = 12, -- segundos até um novo bilhete aparecer
 	EVENTS_ENABLED = true,
