@@ -293,7 +293,7 @@ Detalha a 4.7. Cada temporada dura **no máximo um trimestre** e chega junto com
 | 60% | nível 93 | nível 140 |
 
 - [ ] *Sugestão em aberto:* manter abertas até o fim da temporada as missões das semanas anteriores, para quem começou depois ou perdeu uma semana.
-- [ ] **Preço (proposta, falta o Caio confirmar): 399 Robux, cerca de R$ 30.** Em 22/12/2026, R$ 29,90 compram 400 Robux no aplicativo ou 500 no site ([tabela](https://antihype.com.br/c/games/quanto-custa-robux-em-reais/)). Os passes pesquisados custam de 399 a 799 Robux. Conferir os preços de novo antes de publicar.
+- [ ] **Preço: 399 Robux, cerca de R$ 30** (aprovado pelo Caio em 22/12/2026, falta confirmar com o Gabriel). Em 22/12/2026, R$ 29,90 compram 400 Robux no aplicativo ou 500 no site ([tabela](https://antihype.com.br/c/games/quanto-custa-robux-em-reais/)). Os passes pesquisados custam de 399 a 799 Robux. Conferir os preços de novo antes de publicar.
 - [ ] *Sugestão em aberto:* criar um Game Pass novo a cada temporada. Ele é uma [compra única](https://create.roblox.com/docs/production/monetization/passes) e já vem com [preço regional](https://create.roblox.com/docs/production/monetization/regional-pricing) ligado, que pode reduzir o valor conforme a região.
 - [ ] Dar no passe pago **somente itens fixos**, sem moedas nem caixas, por causa da regra de itens aleatórios da 4.15.
 - [ ] **Planejar o conteúdo:** 150 níveis pagos pedem 150 recompensas fixas por trimestre, e hoje o jogo tem 7 cosméticos. *Sugestão em aberto:* deixar itens grandes para cada 10 níveis e preencher o resto com variações de cor, títulos, adesivos e emotes.
