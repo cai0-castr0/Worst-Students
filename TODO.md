@@ -144,7 +144,7 @@ Os cenários de teste ficam em `tests/`; rode `node tests/run-studio-tests.cjs` 
 - [ ] **4.4 — Placar global:** *(implementado em `LeaderboardService`: quadro `PlacarGlobal` na parede direita do lobby, top 10 por vitórias, gravação agrupada e leitura a cada `LEADERBOARD_REFRESH` s, aviso se o serviço falhar.)* apresentar líderes por vitórias no lobby, com atualização controlada e tratamento de erro.
 - [x] **4.5 — Cosméticos:** *(implementado: 4 chapéus e 3 mochilas em `CosmeticDefinitions`, montados com peças simples no servidor, sem colisão nem bloqueio do flagra; somem junto com o aluno escondido.)* criar catálogo e equipar chapéus e mochilas visíveis aos demais jogadores.
 - [x] **4.6 — Loja:** *(implementada em `ShopService` + `Progress.client.luau`: botão Loja no lobby, comprar, equipar e tirar, validado no servidor; compra bloqueada se o progresso não carregou.)* comprar cosméticos com moedas e salvar posse e equipamento. **Depende de 4.1 e 4.2.** **Teste:** compra, saldo e item persistem após reconexão.
-- [ ] **4.7 — Game Pass (opcional):** se os dois aprovarem, definir benefício, criar o passe e verificar compra e concessão conforme o fluxo vigente do Roblox.
+- [ ] **4.7 — Game Pass (opcional):** se os dois aprovarem, definir benefício, criar o passe e verificar compra e concessão conforme o fluxo vigente do Roblox. Proposta detalhada na 4.17 (passe por temporada).
 - [ ] **4.8 — Tutorial:** *(implementado: cartão de 3 passos na primeira partida como Aluno e como Professor, sem travar o jogo; conclusão salva por papel.)* ensinar objetivos e controles por papel na primeira partida; registrar a conclusão.
 - [ ] **4.9 — Analytics:** *(implementado em `AnalyticsTracker`: funil de entrada em 5 passos (entrou, fila, primeira partida, tutorial, primeira partida concluída), eventos PartidaIniciada, PartidaTerminada, SaiuNaPartida, Retorno e TutorialConcluido, e economia de moedas (ganho e loja).)* medir entrada, primeira rodada e retorno, com eventos suficientes para identificar abandono e problemas.
 - [ ] **4.10 — Insígnias:** *(implementado; **falta criar as 3 insígnias no Creator Dashboard e colocar os IDs em `Config.BADGES`** (0 = desligada). Quem já cumpriu a condição recebe na próxima entrada.)* conceder insígnias por primeira vitória, primeiro flagra e 100 tarefas, com IDs e tratamento de falhas.
@@ -156,6 +156,145 @@ Os cenários de teste ficam em `tests/`; rode `node tests/run-studio-tests.cjs` 
 **Estado da Fase 4:** 4.1 a 4.6 e 4.8 a 4.10 implementadas em código. O cenário `progress` passou no Studio em 21/12 (moedas, vitórias, leaderstats, loja, reconexão com falhas simuladas e trava de sessão); ver `tests/RESULTADOS.md`. 4.1, 4.4, 4.8, 4.9 e 4.10 continuam abertas até o teste em place publicado (DataStore real, placar, analytics, insígnias com ID) e o teste do tutorial na tela. Ficam para decisão ou ação de vocês: 4.7 (Game Pass, opcional), 4.11 (comparação com o original), IDs das insígnias, habilitar o acesso às APIs no Studio para testar o DataStore de verdade e o teste em servidor publicado privado.
 
 **Pronto quando:** o conteúdo previsto funciona de ponta a ponta e os dados sobrevivem a novas sessões.
+
+## Proposta — Classes, itens, missões e passe (ideia mutável)
+
+**Objetivo:** dar aos jogadores motivos para voltar (classes, coleção, missões e temporada) sem estragar o equilíbrio da partida.
+
+**Situação:** ideia do Caio, detalhada em 22/12/2026. Nada disto está no código e tudo pode mudar. **Todos os números são pontos de partida, ainda por testar no Studio e com pessoas.** Falta confirmar com o Gabriel, porque regras, balanceamento e monetização são decididos pelos dois. Os pontos marcados como *sugestão em aberto* ainda não foram decididos.
+
+### 4.12 — Economia de moedas
+
+- [ ] Multiplicar por 10 o que o jogo paga (`Config.REWARDS`). Partidas com bots continuam rendendo metade.
+
+| Ação | Hoje | Proposta |
+| --- | --- | --- |
+| Cada ponto de tarefa | 2 | 20 |
+| Cada flagra | 5 | 50 |
+| Terminar a partida | 5 | 50 |
+| Vencer | 20 | 200 |
+
+- [ ] Multiplicar por 10 também os preços da loja atual (hoje de 30 a 200) e dar uma raridade aos 7 cosméticos que já existem.
+- [ ] Rodar no Studio a simulação da economia (moedas ganhas, partidas necessárias, caixas abertas, tentativa de quebrar). O script `simulacao-economia.luau` está guardado nos arquivos do projeto do Caio e só faz contas, sem alterar o place.
+
+**Ensaio feito fora do Studio em 22/12:** 1.000 jogadores simulados por tipo de caixa, supondo sala de 6 sem bots, 50% de vitória para cada lado e catálogo de 42 itens, sem contar moedas de missões.
+
+| Resultado | Valor |
+| --- | --- |
+| Média por partida | 346 moedas (173 com bots) |
+| Primeira classe | cerca de 9 partidas |
+| As cinco classes | cerca de 41 partidas |
+| Lendário pela caixa Premium | cerca de 294 partidas (umas 30 horas) |
+| Mítico pela caixa Premium | cerca de 1.067 partidas (mais de 100 horas) |
+| Quem já tem tudo e só abre caixas | sempre fica sem moedas; recebe de volta de 35% a 45% do gasto |
+
+O ritmo de cerca de 30 horas para um lendário e 100 para um mítico foi aprovado pelo Caio.
+
+### 4.13 — Classes
+
+- [ ] Criar as classes, compradas com moedas do jogo. Todos começam como **Novato**, sem bônus nem desvantagem, igual ao jogo de hoje.
+
+| Classe | Papel | Preço | Ganha | Perde |
+| --- | --- | --- | --- | --- |
+| Novato | Aluno e professor | grátis | nada | nada |
+| Valentão | Aluno | 3.000 | mais resistência (*sugestão em aberto:* 4 advertências em vez de 3) | tarefas um pouco mais demoradas (*sugestão em aberto:* minigames mais difíceis) |
+| Nerd | Aluno | 3.000 | conclui tarefas mais rápido (*sugestão em aberto:* uma seta a menos ou faixa de acerto maior) | fica "suspeito" para o Inspecionar por mais tempo (30 s em vez de 20 s); mantém 3 advertências |
+| Descolado | Aluno | 3.000 | Distração mais longa (3,5 s em vez de 2,5 s) e colegas próximos concluem tarefas um pouco mais rápido | a Distração revela onde ele está |
+| Olheiro | Aluno | 3.000 | Vigiar alcança 26 studs em vez de 18 | Correr acelera 25% em vez de 50% |
+| Inspetor | Professor | 2.000 | Inspecionar recarrega em 12 s em vez de 18 s | flagra a até 35 studs em vez de 50 |
+
+- [ ] Limitar a **2 jogadores por classe** em cada sala; o Novato não tem limite. Se a classe já estiver cheia, o jogador troca por outra que tenha comprado ou, se não tiver outra, joga como Novato.
+- [ ] Salvar uma classe para cada papel, porque o professor é sorteado.
+- [ ] *Sugestão em aberto:* mostrar ao aluno quando ele está "suspeito". Hoje a tela não avisa.
+- [ ] *Sugestão em aberto:* a ajuda do Descolado não acumula com a de outro Descolado.
+- [ ] *Sugestão em aberto:* observar nos testes dois Olheiros se revezando. Se protegerem demais, um colega salvo pelo Vigiar esperaria 15 s até poder ser salvo de novo.
+- [ ] *Sugestão em aberto:* outras classes para depois. Alunos: Sorrateiro (esconde-se com menos barulho, minigames mais difíceis) e Bagunceiro (fumaça e poças duram mais, erros fazem barulho mais longe). Professores: Coruja (vê um ângulo maior, com alcance menor) e Treinador (anda mais rápido fora do ginásio, Chamar atenção demora mais a recarregar).
+
+**Nota técnica:** em 10 das 14 tarefas quem define o tempo é o minigame, não a duração. "Mais rápido" ou "mais lento" precisa mudar o minigame de cada jogador, com validação no servidor.
+
+**Teste:** cada bônus e desvantagem vale só para quem tem a classe, a terceira pessoa com a mesma classe é trocada e a escolha persiste após reconexão.
+
+### 4.14 — Itens, raridades e habilidades
+
+- [ ] Classificar os itens em seis raridades: Comum, Incomum, Raro, Épico, Lendário e Mítico.
+- [ ] Dar aos itens **Lendários e Míticos** uma habilidade simples, ativa ou passiva (um bônus ou uma mudança pequena de jogabilidade). As dos míticos são melhores que as dos lendários.
+- [ ] Permitir **1 habilidade por item e 1 item com habilidade por jogador** na partida. Os demais itens equipados são só visuais.
+- [ ] Salvar um item com habilidade para cada papel, aluno e professor.
+- [ ] Evitar ao máximo vários míticos na mesma sala. *Sugestão em aberto:* 1 mítico ativo por partida, aplicado na sala do lobby; os outros aparecem no visual com efeito de lendário.
+- [ ] *Sugestão em aberto:* lendários só passivos e míticos com um quarto botão, porque o aluno já tem 3 habilidades na tela.
+- [ ] *Sugestão em aberto:* o mítico ter um efeito mais divertido, com vantagem pequena, para não virar "pagar para vencer".
+
+**Regra obrigatória:** nenhuma habilidade pode ser exagerada. É inaceitável, por exemplo, concluir tarefas automaticamente ou anular o professor. Toda habilidade precisa ser avaliada **em conjunto com as classes**, já que os efeitos se somam.
+
+**Teste:** a partida continua jogável para os dois lados com cada combinação de classe e habilidade, e o servidor recusa um segundo item com habilidade.
+
+### 4.15 — Caixas (lootboxes)
+
+- [ ] Criar três caixas, compradas **somente com moedas ganhas jogando** ou recebidas em missões. Caixas com mais raros e épicos custam mais.
+
+| | Simples (500) | Especial (1.000) | Premium (2.500) | Repetido devolve |
+| --- | --- | --- | --- | --- |
+| Comum | 62% | 32% | não vem | 100 |
+| Incomum | 28% | 40% | 25% | 250 |
+| Raro | 8% | 22% | 50% | 600 |
+| Épico | 1,945% | 5,78% | 24,45% | 1.500 |
+| Lendário | 0,05% | 0,2% | 0,5% | 5.000 |
+| Mítico | 0,005% | 0,02% | 0,05% | 15.000 |
+| **Lendário garantido em** | 400 caixas | 150 caixas | 50 caixas | |
+| **Mítico garantido em** | não tem | não tem | 200 caixas | |
+
+- [ ] **Piedade:** cada caixa tem a sua contagem, salva no perfil. Ganhar um lendário ou mítico zera a do lendário; ganhar um mítico zera a do mítico. O item garantido é um que o jogador ainda não tem, enquanto houver.
+- [ ] **Item repetido:** devolve moedas conforme a raridade. Nenhuma caixa pode devolver, em média, mais do que custa; refazer a conta sempre que mudar preço, chance ou devolução.
+- [ ] Ampliar o catálogo antes de lançar as caixas. Com só 7 cosméticos, quase tudo viria repetido.
+- [ ] Mostrar as chances na tela antes da compra (*sugestão em aberto*, recomendada mesmo se a regra abaixo não se aplicar).
+
+**Regra do Roblox:** item aleatório comprado direta ou indiretamente com Robux precisa mostrar as chances e respeitar `ArePaidRandomItemsRestricted`. No Brasil, esse tipo de item é bloqueado para menores de 18 anos e para adultos sem idade verificada. Por isso moedas e caixas não devem vir de nada pago. Fontes, consultadas em 22/12/2026: [itens aleatórios pagos](https://create.roblox.com/docs/production/monetization/paid-random-items) e [regras no Brasil](https://en.help.roblox.com/hc/en-us/articles/48706630819476-Brazil-Digital-ECA-Updates). Conferir de novo antes de publicar.
+
+**Teste:** o servidor sorteia, cobra e entrega; as chances batem numa amostra grande; a piedade e a contagem persistem após reconexão; uma falha no salvamento não perde nem duplica moedas ou itens.
+
+### 4.16 — Missões
+
+- [ ] Criar o quadro de missões: **diárias, semanais, do passe e gerais da conta**.
+- [ ] Focar em manter o jogador jogando: concluir X partidas, fazer X tarefas, ganhar X jogos.
+- [ ] Recompensar com moedas, caixas e skins, estas **no máximo Incomuns**. As missões do passe pago seguem a regra da 4.17.
+- [ ] Definir os valores das recompensas e incluí-los na simulação da 4.12.
+- [ ] *Sugestão em aberto:* partidas com bots contam metade, como já acontece com as moedas.
+
+**Teste:** o progresso conta uma vez por ação, persiste após reconexão e as diárias e semanais renovam no horário certo.
+
+### 4.17 — Passe por temporada
+
+Detalha a 4.7. O passe é **por temporada**, com uma versão gratuita e uma paga.
+
+| | Gratuito | Pago |
+| --- | --- | --- |
+| Missões do passe | sim | mais missões que o gratuito |
+| Recompensas | 1 a cada 3 a 5 níveis | em todos os níveis, e melhores |
+| Destaques | 1 ou 2 skins raras e poucas comuns espalhadas | 1 lendário no nível 1, assim que compra, e 1 mítico ao concluir |
+| Moedas | várias vezes, em pequena quantidade | não |
+| Caixas | a definir | não |
+
+- [ ] Dar no passe pago **somente itens fixos**, sem moedas nem caixas, por causa da regra de itens aleatórios da 4.15. Isso vale também para as missões extras do passe pago.
+- [ ] Definir a duração da temporada, a quantidade de níveis e o preço.
+- [ ] Escolher o tipo de produto do Roblox. O Game Pass é uma compra única, então temporadas que se repetem podem exigir outro produto.
+
+**Teste:** a compra libera o nível 1 na hora, cada recompensa é entregue uma única vez e o progresso reinicia só na troca de temporada.
+
+### 4.18 — Loja por Robux
+
+- [ ] Criar uma loja com todos os itens do jogo, com preço em Robux de acordo com a raridade.
+- [ ] Vender pacotes de itens por Robux. *Sugestão em aberto:* mostrar o conteúdo exato antes da compra, sem sorteio.
+- [ ] Nunca vender moedas do jogo por Robux.
+- [ ] *Sugestão em aberto:* bloquear a compra de itens que o jogador já tem e não devolver moedas por repetidos comprados com Robux, porque essas moedas comprariam caixas.
+
+**Teste:** compra concluída, cancelada e repetida; o item é entregue uma única vez mesmo se o servidor cair no meio.
+
+### Em aberto nesta proposta
+
+- [ ] Confirmar a proposta com o Gabriel e dividir as entregas.
+- [ ] Decidir se isto entra antes ou depois do lançamento.
+- [ ] *Sugestão:* fazer as cinco partidas com amigos (Fase 1) e o balanceamento (3.9) antes de programar classes e habilidades, porque o equilíbrio ainda não foi testado com pessoas.
+- [ ] *Sugestão:* seguir a ordem 4.12, 4.13, 4.14, 4.15, 4.16, 4.17 e 4.18.
 
 ## Fase 5 — Testes finais e publicação
 - [ ] **Última etapa — Celular (por decisão do dono):** só depois de a mecânica e o protótipo estarem sólidos. Foco em HUD, faixa de troca de aula, minigames em retrato e paisagem (Device Simulator), botões de toque e uma partida completa em aparelho real. Até lá, o foco total é mecânica e jogo funcional no computador.
@@ -178,7 +317,7 @@ Os cenários de teste ficam em `tests/`; rode `node tests/run-studio-tests.cjs` 
 - [ ] Confirmar se o limite será de seis jogadores no total ou seis alunos mais um professor; alinhar spawns, testes e configuração do servidor.
 - [ ] Definir números finais de duração, meta de tarefas, advertências, recompensas e recargas após testes.
 - [ ] Definir o funcionamento da diretoria, do modo espectador, de jogadores que saem no meio da rodada e de desconexão do professor.
-- [ ] Decidir se haverá Game Pass, qual benefício terá e como evitar prejudicar o equilíbrio.
+- [ ] Decidir se haverá Game Pass, qual benefício terá e como evitar prejudicar o equilíbrio. Há uma proposta do Caio nas entregas 4.12 a 4.18, a confirmar com o Gabriel.
 - [ ] Listar quais mecânicas, mapas, tarefas e telas do jogo original queremos igualar e quais teremos de forma própria. Dizer qual é o jogo, para eu usar como referência (não sei qual é pelo repositório e não vou supor as regras dele).
 - [ ] Decidir como as salas funcionam (2.12): várias partidas no mesmo servidor ou servidores reservados por teleporte; tamanhos de sala, mínimo para iniciar e tempo da fila.
 - [ ] Definir como bots e alunos do ambiente aparecem para os jogadores (nome, visual, se contam para a meta) e a dificuldade padrão dos bots.
