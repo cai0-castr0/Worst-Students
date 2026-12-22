@@ -209,14 +209,14 @@ O Caio aprovou o ritmo de cerca de 30 horas para um lendário e 100 para um mít
 | Olheiro | Aluno | 3.000 | Vigiar alcança 26 studs em vez de 18 | Correr acelera 25% em vez de 50% |
 | Inspetor | Professor | 2.000 | Inspecionar recarrega em 12 s em vez de 18 s | flagra a até 35 studs em vez de 50 |
 | Carrasco | Professor | 2.000 | Chamar atenção trava os alunos por 4,5 s em vez de 3 s | o alcance dessa habilidade cai de 30 para 22 studs |
-| Educação Física | Professor | 2.000 | anda 10% mais rápido em todas as aulas | Inspecionar recarrega em 21 s em vez de 18 s |
+| Educação Física | Professor | 2.000 | anda 10% mais rápido; no ginásio, 5% | Inspecionar recarrega em 21 s em vez de 18 s |
 | Bibliotecária | Professor | 2.000 | vê na tela, por 2 s, de onde veio um barulho | anda 10% mais devagar |
 | Veterana | Professor | 2.000 | campo de visão de 160° em vez de 120° | flagra a até 40 studs em vez de 50 |
 | Substituto | Professor | 2.000 | o aviso "PROFESSOR OLHANDO!" só aparece para alunos a até 25 studs; ele continua flagrando a até 50 | Chamar atenção trava os alunos por 2 s em vez de 3 s |
 
 - [ ] Limitar a **2 jogadores por classe** em cada sala; o Novato não tem limite. Se a classe já estiver cheia, o jogador troca por outra que tenha comprado ou, se não tiver outra, joga como Novato.
 - [ ] Salvar uma classe para cada papel, porque o professor é sorteado.
-- [ ] **Testar a Educação Física no ginásio.** Lá todo professor já anda 40% mais rápido. Com os 10% da classe, ele chega a 24,6 studs por segundo e passa do aluno usando o Correr (24, na velocidade padrão do Roblox). Ver se ainda dá para fugir; se não der, rever o número com o Caio.
+- [ ] **Testar a Educação Física no ginásio.** Lá todo professor já anda 40% mais rápido, por isso o bônus da classe cai para 5%. Ele chega a 23,5 studs por segundo, e o aluno usando o Correr faz 24, na velocidade padrão do Roblox. Ver se dá mesmo para fugir com essa diferença.
 - [ ] **Testar o Substituto.** Se ele ainda ficar fraco nessa versão, tirar a classe.
 - [ ] *Sugestão em aberto:* mostrar ao aluno quando ele está "suspeito". Hoje a tela não avisa.
 - [ ] *Sugestão em aberto:* a ajuda do Descolado não acumula com a de outro Descolado.
