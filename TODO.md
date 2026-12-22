@@ -183,7 +183,8 @@ Os cenários de teste ficam em `tests/`; rode `node tests/run-studio-tests.cjs` 
 | --- | --- |
 | Média por partida | 346 moedas (173 com bots) |
 | Primeira classe, sem missões | cerca de 9 partidas |
-| As cinco classes, sem missões | cerca de 41 partidas |
+| As 4 classes de aluno e o Inspetor, sem missões | cerca de 41 partidas |
+| As 10 classes pagas, sem missões | cerca de 70 partidas |
 | Quem já tem tudo e só abre caixas | sempre fica sem moedas; recebe de volta de 32% a 43% do gasto |
 
 Ritmo pela caixa Premium para quem joga 10 partidas por dia e faz todas as missões da 4.16:
@@ -207,15 +208,22 @@ O Caio aprovou o ritmo de cerca de 30 horas para um lendário e 100 para um mít
 | Descolado | Aluno | 3.000 | Distração mais longa (3,5 s em vez de 2,5 s) e colegas próximos concluem tarefas um pouco mais rápido | a Distração revela onde ele está |
 | Olheiro | Aluno | 3.000 | Vigiar alcança 26 studs em vez de 18 | Correr acelera 25% em vez de 50% |
 | Inspetor | Professor | 2.000 | Inspecionar recarrega em 12 s em vez de 18 s | flagra a até 35 studs em vez de 50 |
+| Carrasco | Professor | 2.000 | Chamar atenção trava os alunos por 4,5 s em vez de 3 s | o alcance dessa habilidade cai de 30 para 22 studs |
+| Educação Física | Professor | 2.000 | anda 10% mais rápido em todas as aulas | Inspecionar recarrega em 21 s em vez de 18 s |
+| Bibliotecária | Professor | 2.000 | vê na tela, por 2 s, de onde veio um barulho | anda 10% mais devagar |
+| Veterana | Professor | 2.000 | campo de visão de 160° em vez de 120° | flagra a até 40 studs em vez de 50 |
+| Substituto | Professor | 2.000 | o aviso "PROFESSOR OLHANDO!" só aparece para alunos a até 25 studs; ele continua flagrando a até 50 | Chamar atenção trava os alunos por 2 s em vez de 3 s |
 
 - [ ] Limitar a **2 jogadores por classe** em cada sala; o Novato não tem limite. Se a classe já estiver cheia, o jogador troca por outra que tenha comprado ou, se não tiver outra, joga como Novato.
 - [ ] Salvar uma classe para cada papel, porque o professor é sorteado.
+- [ ] **Testar a Educação Física no ginásio.** Lá todo professor já anda 40% mais rápido. Com os 10% da classe, ele chega a 24,6 studs por segundo e passa do aluno usando o Correr (24, na velocidade padrão do Roblox). Ver se ainda dá para fugir; se não der, rever o número com o Caio.
+- [ ] **Testar o Substituto.** Se ele ainda ficar fraco nessa versão, tirar a classe.
 - [ ] *Sugestão em aberto:* mostrar ao aluno quando ele está "suspeito". Hoje a tela não avisa.
 - [ ] *Sugestão em aberto:* a ajuda do Descolado não acumula com a de outro Descolado.
 - [ ] *Sugestão em aberto:* observar nos testes dois Olheiros se revezando. Se protegerem demais, um colega salvo pelo Vigiar esperaria 15 s até poder ser salvo de novo.
-- [ ] *Sugestão em aberto:* outras classes para depois. Alunos: Sorrateiro (esconde-se com menos barulho, minigames mais difíceis) e Bagunceiro (fumaça e poças duram mais, erros fazem barulho mais longe). Professores: Coruja (vê um ângulo maior, com alcance menor) e Treinador (anda mais rápido fora do ginásio, Chamar atenção demora mais a recarregar).
+- [ ] *Sugestão em aberto:* outras classes de aluno para depois: Sorrateiro (esconde-se com menos barulho, minigames mais difíceis) e Bagunceiro (fumaça e poças duram mais, erros fazem barulho mais longe).
 
-**Nota técnica:** em 10 das 14 tarefas quem define o tempo é o minigame, não a duração. "Mais rápido" ou "mais lento" precisa mudar o minigame de cada jogador, com validação no servidor.
+**Nota técnica:** em 10 das 14 tarefas quem define o tempo é o minigame, não a duração. "Mais rápido" ou "mais lento" precisa mudar o minigame de cada jogador, com validação no servidor. O aviso "PROFESSOR OLHANDO!" é calculado na tela do aluno com o alcance e o ângulo padrão, então precisa seguir a classe do professor. Hoje só o professor-bot sabe de onde vem o barulho; a Bibliotecária exige enviar essa posição ao jogador.
 
 **Teste:** cada bônus e desvantagem vale só para quem tem a classe, a terceira pessoa com a mesma classe é trocada e a escolha persiste após reconexão.
 
