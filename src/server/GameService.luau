@@ -1611,7 +1611,6 @@ function GameService.start(players, mapName)
 			end
 		end
 	end)
-	local board = map:FindFirstChild("Lousa", true)
 	local elapsed = 0
 	connect(RunService.Heartbeat, function(dt)
 		elapsed += dt
@@ -1659,7 +1658,7 @@ function GameService.start(players, mapName)
 		if
 			teacher
 			and teacher:GetAttribute("DeCostas")
-			and (not connected(teacher) or not board or not near(teacher, board, 12))
+			and (not connected(teacher) or not boardPoint or not near(teacher, boardPoint.part, 12))
 		then
 			if connected(teacher) then
 				teacher:SetAttribute("DeCostas", false)
