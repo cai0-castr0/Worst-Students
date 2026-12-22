@@ -320,7 +320,7 @@ Quem tem o passe pago recebe também a trilha gratuita.
 - [ ] Dar **300 na trilha gratuita** (proposta), em 10 recompensas de 30, uma a cada 15 níveis. Dá para poucas coisas, como 1 item médio e 2 pequenos, e não chega a uma skin. Quem conclui 80% das missões recebe 240.
 - [ ] Dar **850 na trilha paga** (proposta), em 17 recompensas de 50. Somando a trilha gratuita são 1.150, o que compra, por exemplo, 1 skin, 2 itens médios e 4 pequenos.
 - [ ] Manter a loja maior do que o jogador consegue comprar. Com 2 skins, 4 itens médios e 8 pequenos, ela custaria 2.200 no total, e quem tem o passe pago compraria cerca de metade.
-- [ ] *Sugestão em aberto:* guardar a moeda que sobrar para a temporada seguinte. Assim, quem conclui o passe gratuito consegue uma skin em 2 temporadas e ninguém perde o que juntou.
+- [ ] Guardar a moeda que sobrar para a temporada seguinte. Assim, quem conclui o passe gratuito consegue uma skin em 2 temporadas e ninguém perde o que juntou.
 
 **Distribuição das recompensas (proposta):**
 
@@ -334,7 +334,7 @@ Quem tem o passe pago recebe também a trilha gratuita.
 
 - [ ] **Planejar o conteúdo:** são 133 itens fixos por trimestre na trilha paga, mais os da loja da temporada, e hoje o jogo tem 7 cosméticos. Pacotes com o conteúdo mostrado antes da compra, sem sorteio, também contam como recompensa fixa.
 
-**Teste:** a compra libera o nível 1 na hora, cada recompensa é entregue uma única vez, o XP não conta em dobro, a loja da temporada recusa compra sem saldo e o progresso reinicia só na troca de temporada.
+**Teste:** a compra libera o nível 1 na hora, cada recompensa é entregue uma única vez, o XP não conta em dobro, a loja da temporada recusa compra sem saldo, a moeda que sobra continua no perfil na temporada seguinte e o progresso reinicia só na troca de temporada.
 
 ### 4.18 — Loja por Robux
 
