@@ -771,6 +771,11 @@ function effects.Corrida(player, definition, from)
 	player:SetAttribute("Correndo", true)
 	noise = { position = from.Position, at = os.clock() }
 	task.delay(definition.Duration, function()
+		-- Escondido, a velocidade está guardada: sem isto ele sairia do esconderijo correndo para sempre.
+		local record = hidden[player]
+		if record and record.saved.WalkSpeed == boosted then
+			record.saved.WalkSpeed = original
+		end
 		if humanoid.Parent and humanoid.WalkSpeed == boosted then
 			humanoid.WalkSpeed = original
 		end
