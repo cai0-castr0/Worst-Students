@@ -1737,6 +1737,12 @@ end
 
 function GameService.stop()
 	zones = {}
+	-- Desfaz o bônus do ginásio e a lentidão da poça antes de voltar ao lobby.
+	for humanoid, speed in speedBase do
+		if humanoid.Parent then
+			humanoid.WalkSpeed = speed
+		end
+	end
 	speedBase = {}
 	ReplicatedStorage:SetAttribute("StageReached", stage)
 	eventRun += 1
