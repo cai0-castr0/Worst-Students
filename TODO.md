@@ -177,20 +177,23 @@ Os cenários de teste ficam em `tests/`; rode `node tests/run-studio-tests.cjs` 
 - [ ] Multiplicar por 10 também os preços da loja atual (hoje de 30 a 200) e dar uma raridade aos 7 cosméticos que já existem.
 - [ ] Rodar no Studio a simulação da economia (moedas ganhas, partidas necessárias, caixas abertas, tentativa de quebrar). O script `simulacao-economia.luau` está guardado nos arquivos do projeto do Caio e só faz contas, sem alterar o place.
 
-**Ensaio feito fora do Studio em 22/12:** 1.000 jogadores simulados por tipo de caixa, supondo sala de 6 sem bots, 50% de vitória para cada lado e catálogo de 42 itens, sem contar moedas de missões.
+**Ensaio feito fora do Studio em 22/12:** 1.000 jogadores simulados por caso, supondo sala de 6 sem bots, 50% de vitória para cada lado e catálogo de 42 itens.
 
 | Resultado | Valor |
 | --- | --- |
 | Média por partida | 346 moedas (173 com bots) |
-| Primeira classe | cerca de 9 partidas |
-| As cinco classes | cerca de 41 partidas |
-| Lendário pela caixa Premium | cerca de 294 partidas (umas 30 horas) |
-| Mítico pela caixa Premium | cerca de 1.067 partidas (mais de 100 horas) |
-| Quem já tem tudo e só abre caixas | sempre fica sem moedas; recebe de volta de 35% a 45% do gasto |
+| Primeira classe, sem missões | cerca de 9 partidas |
+| As cinco classes, sem missões | cerca de 41 partidas |
+| Quem já tem tudo e só abre caixas | sempre fica sem moedas; recebe de volta de 32% a 43% do gasto |
 
-O ritmo de cerca de 30 horas para um lendário e 100 para um mítico foi aprovado pelo Caio, com esses números sem missões.
+Ritmo pela caixa Premium para quem joga 10 partidas por dia e faz todas as missões da 4.16:
 
-- [ ] **Rever o ritmo com as missões.** Com as moedas da 4.16, quem joga 10 partidas por dia chegaria ao lendário em cerca de 16 horas e ao mítico em cerca de 59. *Sugestão em aberto:* dobrar as garantias da 4.15 (lendário em 800, 300 e 100 caixas; mítico em 400). Na simulação da Premium, isso volta a dar cerca de 30 e 113 horas.
+| Item | Partidas | Tempo de jogo |
+| --- | --- | --- |
+| Lendário | cerca de 300 | umas 30 horas |
+| Mítico | cerca de 1.130 | umas 113 horas |
+
+O Caio aprovou o ritmo de cerca de 30 horas para um lendário e 100 para um mítico. As garantias da 4.15 foram dobradas para mantê-lo, porque as moedas das missões aceleravam as caixas.
 
 ### 4.13 — Classes
 
@@ -242,8 +245,8 @@ O ritmo de cerca de 30 horas para um lendário e 100 para um mítico foi aprovad
 | Épico | 1,945% | 5,78% | 24,45% | 1.500 |
 | Lendário | 0,05% | 0,2% | 0,5% | 5.000 |
 | Mítico | 0,005% | 0,02% | 0,05% | 15.000 |
-| **Lendário garantido em** | 400 caixas | 150 caixas | 50 caixas | |
-| **Mítico garantido em** | não tem | não tem | 200 caixas | |
+| **Lendário garantido em** | 800 caixas | 300 caixas | 100 caixas | |
+| **Mítico garantido em** | não tem | não tem | 400 caixas | |
 
 - [ ] **Piedade:** cada caixa tem a sua contagem, salva no perfil. Ganhar um lendário ou mítico zera a do lendário; ganhar um mítico zera a do mítico. O item garantido é um que o jogador ainda não tem, enquanto houver.
 - [ ] **Item repetido:** devolve moedas conforme a raridade. Nenhuma caixa pode devolver, em média, mais do que custa; refazer a conta sempre que mudar preço, chance ou devolução.
@@ -267,6 +270,7 @@ O ritmo de cerca de 30 horas para um lendário e 100 para um mítico foi aprovad
 | Média | 850 | cerca de 2,5 partidas |
 | Difícil | 1.200 | cerca de 3,5 partidas |
 
+- [ ] Dar as caixas grátis **só em missões abertas a todos**, nunca nas do passe. A caixa entra no lugar das moedas da missão, pelo preço dela, para não acelerar o ritmo da 4.12.
 - [ ] *Sugestão em aberto:* 3 missões diárias e 3 semanais, uma de cada dificuldade. É a quantidade usada na conta do ritmo da 4.12.
 - [ ] *Sugestão em aberto:* partidas com bots contam metade, como já acontece com as moedas.
 
@@ -279,10 +283,14 @@ Detalha a 4.7. Cada temporada dura **no máximo um trimestre** e chega junto com
 | | Gratuito | Pago |
 | --- | --- | --- |
 | Missões do passe | sim | mais missões que o gratuito |
-| Recompensas | 1 a cada 3 a 5 níveis (30 a 50 no total) | em todos os níveis (150), e melhores |
+| Recompensas | 1 a cada 3 a 5 níveis | em todos os níveis, e melhores |
 | Destaques | 1 ou 2 skins raras e poucas comuns espalhadas | 1 lendário no nível 1, assim que compra, e 1 mítico ao concluir |
-| Moedas | várias vezes, em pequena quantidade | não |
-| Caixas | possível, ver a regra abaixo | não |
+| Itens estéticos fixos | alguns | a maior parte da trilha |
+| Moeda da temporada | sim, menos que o preço do passe | sim |
+| Moedas comuns | várias vezes, em pequena quantidade | não |
+| Caixas | não | não |
+
+Quem tem o passe pago recebe também a trilha gratuita.
 
 **XP (proposta):** 1.000 XP por nível, ou 150.000 no total. Toda semana entram missões do passe de 1.000, 2.000 e 3.000 XP: duas de cada no gratuito (12 níveis por semana) e três de cada no pago (18 níveis por semana). Em 13 semanas:
 
@@ -295,15 +303,37 @@ Detalha a 4.7. Cada temporada dura **no máximo um trimestre** e chega junto com
 - [ ] *Sugestão em aberto:* manter abertas até o fim da temporada as missões das semanas anteriores, para quem começou depois ou perdeu uma semana.
 - [ ] **Preço: 399 Robux, cerca de R$ 30** (aprovado pelo Caio em 22/12/2026, falta confirmar com o Gabriel). Em 22/12/2026, R$ 29,90 compram 400 Robux no aplicativo ou 500 no site ([tabela](https://antihype.com.br/c/games/quanto-custa-robux-em-reais/)). Os passes pesquisados custam de 399 a 799 Robux. Conferir os preços de novo antes de publicar.
 - [ ] *Sugestão em aberto:* criar um Game Pass novo a cada temporada. Ele é uma [compra única](https://create.roblox.com/docs/production/monetization/passes) e já vem com [preço regional](https://create.roblox.com/docs/production/monetization/regional-pricing) ligado, que pode reduzir o valor conforme a região.
-- [ ] Dar no passe pago **somente itens fixos**, sem moedas nem caixas, por causa da regra de itens aleatórios da 4.15.
-- [ ] **Planejar o conteúdo:** 150 níveis pagos pedem 150 recompensas fixas por trimestre, e hoje o jogo tem 7 cosméticos. *Sugestão em aberto:* deixar itens grandes para cada 10 níveis e preencher o resto com variações de cor, títulos, adesivos e emotes.
-
-**Caixas no passe gratuito:** a [documentação do Roblox](https://create.roblox.com/docs/production/monetization/paid-random-items) trata como restrito o item aleatório comprado direta ou indiretamente com Robux. Recompensa aleatória por uma ação que não envolve pagamento não exige mostrar as chances, e a página cita itens aleatórios dados de graça em marcos do jogo como alternativa para quem não pode comprá-los. A página não fala de passes. Para manter as caixas gratuitas:
-
+- [ ] Dar no passe pago **somente itens fixos e moeda da temporada**, sem moedas comuns nem caixas, por causa da regra de itens aleatórios da 4.15.
 - [ ] Não vender níveis, XP nem aceleradores do passe por Robux.
-- [ ] Decidir se o passe gratuito dará caixas. **Ponto sem resposta na documentação:** as missões extras do passe pago aceleram também as recompensas gratuitas. *Sugestão em aberto:* contar o XP dessas missões só na trilha paga, ou dar as caixas apenas em missões abertas a todos.
+- [ ] *Sugestão em aberto:* contar o XP das missões extras só na trilha paga. Sem isso, quem paga recebe mais rápido as moedas comuns da trilha gratuita, e a [documentação do Roblox](https://create.roblox.com/docs/production/monetization/paid-random-items) não diz como trata esse caso.
 
-**Teste:** a compra libera o nível 1 na hora, cada recompensa é entregue uma única vez, o XP não conta em dobro e o progresso reinicia só na troca de temporada.
+**Moeda da temporada:** fica guardada de uma temporada para outra. Compra itens estéticos fixos numa loja própria e também o passe pago. **Nunca compra caixas nem moedas comuns.** O nome ainda será escolhido.
+
+- [ ] Cobrar **1.000 moedas da temporada** pelo passe pago (proposta). O acesso comprado assim fica salvo no perfil do jogador, porque não passa pelo Game Pass.
+- [ ] Dar **650 na trilha gratuita** (proposta), em 13 recompensas de 50, do nível 10 ao 130. Uma temporada nunca basta para o passe:
+
+| Missões concluídas | Moeda por temporada | Junta o passe em |
+| --- | --- | --- |
+| Todas | 650 | 2 temporadas |
+| 80% | 600 | 2 temporadas |
+| 60% | 450 | 3 temporadas |
+
+- [ ] Dar **850 na trilha paga** (proposta), em 17 recompensas de 50, para gastar na loja da temporada.
+- [ ] **A decidir: quem tem o passe pago pode renová-lo só com a moeda?** Somando as duas trilhas são 1.500 por temporada, então quem conclui tudo e não gasta na loja pagaria com Robux só na primeira vez. *Sugestão em aberto:* aceitar a moeda no passe só em temporadas alternadas, o que mantém a compra com Robux em metade delas.
+
+**Distribuição das recompensas (proposta):**
+
+| Tipo | Gratuito | Pago |
+| --- | --- | --- |
+| Itens grandes | 2 skins raras e 4 comuns | 1 lendário no nível 1 e 15 itens grandes, um a cada 10 níveis (o do nível 150 é o mítico) |
+| Itens estéticos pequenos | 6 | 117 (variações de cor, títulos, adesivos, emotes, efeitos e molduras de perfil) |
+| Moeda da temporada | 13 vezes | 17 vezes |
+| Moedas comuns | 13 vezes, 200 cada | nenhuma |
+| **Total** | **38** | **150** |
+
+- [ ] **Planejar o conteúdo:** são 133 itens fixos por trimestre na trilha paga, e hoje o jogo tem 7 cosméticos. Pacotes com o conteúdo mostrado antes da compra, sem sorteio, também contam como recompensa fixa.
+
+**Teste:** a compra libera o nível 1 na hora, cada recompensa é entregue uma única vez, o XP não conta em dobro, a moeda da temporada continua no perfil na temporada seguinte e o progresso reinicia só na troca de temporada.
 
 ### 4.18 — Loja por Robux
 
