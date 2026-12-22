@@ -64,6 +64,7 @@ catchRequest.Parent = ReplicatedStorage
 local participants = {}
 local attentionUntil = {}
 local abilityReady = {}
+local noteSafeUntil = {} -- [aluno] = os.clock() até quando o bilhete não o entrega (salvo pela vigia)
 local lookouts = {} -- [vigia] = { at = posição, token }: quem está de vigia
 local taskPoints = {}
 local hidden = {} -- [jogador] = { saved, original }: quem está escondido
@@ -336,7 +337,10 @@ local function handleCatch(catcher, target)
 		or catcher:GetAttribute("Distraido")
 		or catcher:GetAttribute("DeCostas")
 		or target:GetAttribute("Escondido")
-		or not (target:GetAttribute("FazendoTarefa") or target:GetAttribute("Bilhete"))
+		or not (
+			target:GetAttribute("FazendoTarefa")
+			or (target:GetAttribute("Bilhete") and (noteSafeUntil[target] or 0) <= os.clock())
+		)
 	then
 		return
 	end
@@ -353,6 +357,7 @@ local function handleCatch(catcher, target)
 			and (root(lookout) and (root(lookout).Position - targetRoot.Position).Magnitude <= AbilityDefinitions.Defs.Vigiar.Radius)
 		then
 			endLookout(lookout)
+			noteSafeUntil[target] = os.clock() + AbilityDefinitions.Defs.Vigiar.NoteGrace
 			for _, point in taskPoints do
 				point.cancel(target)
 			end
@@ -1461,6 +1466,7 @@ function GameService.start(players, mapName)
 	hideReady = {}
 	boardPoint = nil
 	attentionUntil = {}
+	noteSafeUntil = {}
 	abilityReady = {}
 	score, catches = 0, 0
 	zones, speedBase = {}, {}

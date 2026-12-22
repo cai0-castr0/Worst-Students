@@ -36,6 +36,7 @@ local AbilityDefinitions = {
 			Duration = 10, -- fica parado; salva UM colega próximo de um flagrante e termina
 			Radius = 18,
 			MoveLimit = 3, -- se andar mais que isso, a vigia acaba
+			NoteGrace = 3, -- segundos em que o colega salvo não é flagrado pelo bilhete que carrega
 		},
 		Corrida = {
 			Name = "Correr",
