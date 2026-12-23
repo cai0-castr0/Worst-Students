@@ -72,13 +72,13 @@ local function styleLighting()
 	local marker = Instance.new("BoolValue")
 	marker.Name = "EstiloWorstStudents"
 	marker.Parent = Lighting
-	Lighting.ClockTime = 14
-	Lighting.Brightness = 2.6
-	Lighting.ExposureCompensation = 0
-	Lighting.Ambient = Color3.fromRGB(140, 140, 146)
-	Lighting.OutdoorAmbient = Color3.fromRGB(150, 150, 158)
-	Lighting.EnvironmentDiffuseScale = 0.25
-	Lighting.EnvironmentSpecularScale = 0.4
+	Lighting.ClockTime = 14.6
+	Lighting.Brightness = 2.1
+	Lighting.ExposureCompensation = -0.05
+	Lighting.Ambient = Color3.fromRGB(134, 132, 127)
+	Lighting.OutdoorAmbient = Color3.fromRGB(151, 149, 143)
+	Lighting.EnvironmentDiffuseScale = 0.2
+	Lighting.EnvironmentSpecularScale = 0.28
 	local function effect(className, properties)
 		local instance = Lighting:FindFirstChildOfClass(className) or Instance.new(className)
 		for key, value in properties do
@@ -86,10 +86,10 @@ local function styleLighting()
 		end
 		instance.Parent = Lighting
 	end
-	effect("ColorCorrectionEffect", { Contrast = 0.08, Saturation = 0.18, TintColor = Color3.fromRGB(255, 248, 238) })
-	effect("BloomEffect", { Intensity = 0.1, Size = 20, Threshold = 2.2 })
-	effect("SunRaysEffect", { Intensity = 0.06, Spread = 0.6 })
-	effect("Atmosphere", { Density = 0.12, Offset = 0.2, Haze = 0.2, Color = Color3.fromRGB(205, 220, 240) })
+	effect("ColorCorrectionEffect", { Contrast = 0.11, Saturation = 0.11, TintColor = Color3.fromRGB(255, 249, 239) })
+	effect("BloomEffect", { Intensity = 0.2, Size = 24, Threshold = 1.75 })
+	effect("SunRaysEffect", { Intensity = 0.05, Spread = 0.2 })
+	effect("Atmosphere", { Density = 0.12, Offset = 0.2, Haze = 0.18, Color = Color3.fromRGB(214, 222, 226) })
 end
 
 function MapService.prepare()

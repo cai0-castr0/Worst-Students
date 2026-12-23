@@ -78,11 +78,10 @@ if replicated:GetAttribute("TestVoteUI") then
 		assert(buttons == 5, "Botões de voto: " .. buttons)
 		local input = game:GetService("UserInputService"):CreateVirtualInput()
 		local inset = game:GetService("GuiService"):GetGuiInset()
+		local choice = gui.Votacao:FindFirstChild("Voto_Refeitorio")
+		assert(choice, "Botão do refeitório ausente")
 		for _ = 1, 6 do
-			local choice = gui.Votacao:FindFirstChild("Voto_Refeitorio")
-			if not choice then
-				break
-			end
+			assert(choice.Parent == gui.Votacao, "Botão foi recriado durante a votação")
 			local position = choice.AbsolutePosition + choice.AbsoluteSize / 2 + inset
 			input:SendMousePosition(position)
 			task.wait(0.4)
@@ -95,6 +94,7 @@ if replicated:GetAttribute("TestVoteUI") then
 			end
 		end
 		assert(player:GetAttribute("Voto") == "Refeitorio", "Clique não registrou o voto")
+		assert(choice.Parent == gui.Votacao, "Botão foi recriado ao registrar o voto")
 	end)
 	response:FireServer(if ok then "PASS" else tostring(err))
 	return
@@ -259,12 +259,12 @@ if replicated:GetAttribute("TestHudReady") then
 	local event = replicated:WaitForChild("TestHudResponse")
 	local panel = player:WaitForChild("PlayerGui"):WaitForChild("WorstStudentsHUD"):WaitForChild("Painel")
 	task.wait(0.3)
-	event:FireServer("Playing", panel.Estado.Text, panel.Papel.Text)
+	event:FireServer("Playing", panel.Estado.Text, panel.Papel.Text, panel.Relogio.Visible and panel.Relogio.Text)
 	repeat
 		task.wait(0.1)
 	until replicated:GetAttribute("RoundState") == "Ending"
 	task.wait(0.3)
-	event:FireServer("Ending", panel.Estado.Text, panel.Papel.Text)
+	event:FireServer("Ending", panel.Estado.Text, panel.Papel.Text, panel.Relogio.Visible and panel.Relogio.Text)
 	return
 end
 if replicated:GetAttribute("TestClickUserId") and player:GetAttribute("Role") == "Professor" then

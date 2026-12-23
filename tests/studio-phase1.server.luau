@@ -344,6 +344,9 @@ local ok, err = pcall(function()
 		local results = {}
 		response.OnServerEvent:Connect(function(player, message)
 			results[player] = message
+			if message ~= "PASS" then
+				replicated:SetAttribute("TestDbg", tostring(message))
+			end
 		end)
 		replicated:SetAttribute("TestVoteUI", true)
 		waitUntil(function()
@@ -1052,9 +1055,9 @@ local ok, err = pcall(function()
 		local event = Instance.new("RemoteEvent")
 		event.Name = "TestHudResponse"
 		event.Parent = replicated
-		event.OnServerEvent:Connect(function(player, phase, title, detail)
+		event.OnServerEvent:Connect(function(player, phase, title, detail, clock)
 			reports[player] = reports[player] or {}
-			reports[player][phase] = { title, detail }
+			reports[player][phase] = { title, detail, clock }
 		end)
 		replicated:SetAttribute("TestHudReady", true)
 		waitUntil(function()
@@ -1070,6 +1073,8 @@ local ok, err = pcall(function()
 			assert(string.find(playing[1], "Aula em andamento", 1, true), "Título da partida")
 			assert(string.find(playing[2], roles[player], 1, true), "Papel na interface")
 			assert(string.find(ending[1], "professor venceu", 1, true), "Resultado na interface")
+			assert(type(playing[3]) == "string" and playing[3]:match("^%d+:%d%d$"), "Relógio da partida")
+			assert(type(ending[3]) == "string" and ending[3]:match("^%d+:%d%d$"), "Relógio de retorno ao lobby")
 		end
 	elseif testName == "WorstStudents:click" or testName == "WorstStudents:button" then
 		local student = students[1]

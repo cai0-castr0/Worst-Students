@@ -1048,24 +1048,34 @@ local ZONE_BY_TASK = {
 -- Valor flutuante "+N" sobre a tarefa concluída.
 local function popup(part, points)
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(120, 50)
+	gui.Size = UDim2.fromOffset(68, 38)
 	gui.StudsOffset = Vector3.new(0, part.Size.Y / 2 + 2, 0)
 	gui.AlwaysOnTop = true
 	gui.Adornee = part
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
+	label.BackgroundColor3 = Color3.fromRGB(19, 38, 40)
+	label.BackgroundTransparency = 0.08
 	label.Font = Enum.Font.FredokaOne
 	label.TextScaled = true
-	label.TextColor3 = Color3.fromRGB(120, 255, 150)
-	label.TextStrokeTransparency = 0.3
+	label.TextColor3 = Color3.fromRGB(255, 205, 100)
 	label.Text = `+{points}`
 	label.Parent = gui
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = label
+	local outline = Instance.new("UIStroke")
+	outline.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	outline.Color = label.TextColor3
+	outline.Transparency = 0.25
+	outline.Parent = label
 	gui.Parent = part
 	local TweenService = game:GetService("TweenService")
-	TweenService:Create(gui, TweenInfo.new(1.3), { StudsOffset = gui.StudsOffset + Vector3.new(0, 5, 0) }):Play()
-	TweenService:Create(label, TweenInfo.new(1.3), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-	game:GetService("Debris"):AddItem(gui, 1.5)
+	local fade = TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.45)
+	TweenService:Create(gui, TweenInfo.new(1.15, Enum.EasingStyle.Quad), { StudsOffset = gui.StudsOffset + Vector3.new(0, 3, 0) }):Play()
+	TweenService:Create(label, fade, { TextTransparency = 1, BackgroundTransparency = 1 }):Play()
+	TweenService:Create(outline, fade, { Transparency = 1 }):Play()
+	game:GetService("Debris"):AddItem(gui, 1.25)
 end
 
 function addScore(points, part, definition)

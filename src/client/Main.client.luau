@@ -20,45 +20,44 @@ gui.Name = "WorstStudentsHUD"
 gui.ResetOnSpawn = false
 gui.Parent = playerGui
 
-local panel = Instance.new("Frame")
-panel.Name = "Painel"
+local panel = UITheme.card(gui, "Painel", UDim2.new(0.9, 0, 0, 130))
 panel.AnchorPoint = Vector2.new(0.5, 0)
 panel.Position = UDim2.fromScale(0.5, 0.02)
-panel.Size = UDim2.new(0.9, 0, 0, 130)
-panel.BackgroundColor3 = Color3.new(1, 1, 1)
-panel.BackgroundTransparency = 0.08
-panel.BorderSizePixel = 0
-UITheme.gradient(panel, UITheme.Colors.BoardLight, UITheme.Colors.Board)
-UITheme.stroke(panel, UITheme.Colors.Chalk, 2, 0.7)
-panel.Parent = gui
 local constraint = Instance.new("UISizeConstraint")
 constraint.MaxSize = Vector2.new(560, 130)
 constraint.Parent = panel
-local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(0, 16)
-corner.Parent = panel
 
-local function label(name, y, height, size)
-	local text = Instance.new("TextLabel")
-	text.Name = name
-	text.BackgroundTransparency = 1
-	text.Position = UDim2.new(0, 8, 0, y)
-	text.Size = UDim2.new(1, -16, 0, height)
-	text.Font = UITheme.Fonts.Strong
-	text.TextColor3 = UITheme.Colors.Chalk
-	text.TextSize = size
-	text.TextWrapped = true
+local roleLine = Instance.new("Frame")
+roleLine.Name = "CorDoPapel"
+roleLine.Position = UDim2.fromOffset(16, 13)
+roleLine.Size = UDim2.fromOffset(4, 49)
+roleLine.BackgroundColor3 = UITheme.Colors.Accent
+roleLine.BorderSizePixel = 0
+UITheme.corner(roleLine, 2)
+roleLine.Parent = panel
+
+local function label(name, y, height, maxSize, font, color)
+	local text = UITheme.text(panel, name, "", maxSize, font, color)
+	text.Position = UDim2.fromOffset(28, y)
+	text.Size = UDim2.new(1, -44, 0, height)
+	text.TextXAlignment = Enum.TextXAlignment.Left
 	text.TextScaled = true
-	text.Parent = panel
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = maxSize
+	limit.Parent = text
 	return text
 end
-local title = label("Estado", 4, 30, 20)
-title.Font = UITheme.Fonts.Title
-title.TextColor3 = UITheme.Colors.Accent
-local detail = label("Papel", 35, 38, 16)
-local instructions = label("Instrucoes", 75, 48, 14)
-instructions.Font = UITheme.Fonts.Body
-instructions.TextColor3 = UITheme.Colors.Muted
+local title = label("Estado", 9, 33, 25, UITheme.Fonts.Title, UITheme.Colors.Chalk)
+local detail = label("Papel", 43, 22, 15, UITheme.Fonts.Strong, UITheme.Colors.Accent)
+local instructions = label("Instrucoes", 72, 35, 14, UITheme.Fonts.Body, UITheme.Colors.Muted)
+local clock = UITheme.text(panel, "Relogio", "", 24, UITheme.Fonts.Title, UITheme.Colors.Accent)
+clock.AnchorPoint = Vector2.new(1, 0)
+clock.Position = UDim2.new(1, -16, 0, 14)
+clock.Size = UDim2.fromOffset(76, 42)
+clock.BackgroundColor3 = UITheme.Colors.Board
+clock.BackgroundTransparency = 0
+UITheme.corner(clock, 10)
+UITheme.stroke(clock, UITheme.Colors.Accent, 1, 0.55)
 
 local function button(name, text, anchor, position, size)
 	local result = UITheme.button(gui, name, text, Color3.fromRGB(42, 94, 112))
@@ -70,7 +69,7 @@ end
 
 local settingsButton = button(
 	"Configuracoes",
-	"⚙ Configurações",
+	"Configurações",
 	Vector2.new(0.5, 1),
 	UDim2.new(0.5, 0, 0.95, 0),
 	UDim2.fromOffset(150, 42)
@@ -137,9 +136,9 @@ end
 local progress = Instance.new("Frame")
 progress.Name = "Progresso"
 progress.AnchorPoint = Vector2.new(0.5, 1)
-progress.Position = UDim2.new(0.5, 0, 1, -4)
-progress.Size = UDim2.new(0.94, 0, 0, 6)
-progress.BackgroundColor3 = Color3.fromRGB(14, 22, 26)
+progress.Position = UDim2.new(0.5, 0, 1, -10)
+progress.Size = UDim2.new(1, -32, 0, 7)
+progress.BackgroundColor3 = Color3.fromRGB(13, 26, 27)
 progress.BorderSizePixel = 0
 progress.Visible = false
 UITheme.corner(progress, 3)
@@ -147,10 +146,29 @@ progress.Parent = panel
 local progressFill = Instance.new("Frame")
 progressFill.Name = "Preenchimento"
 progressFill.Size = UDim2.fromScale(0, 1)
-progressFill.BackgroundColor3 = UITheme.Colors.Good
+progressFill.BackgroundColor3 = UITheme.Colors.Accent
 progressFill.BorderSizePixel = 0
 UITheme.corner(progressFill, 3)
 progressFill.Parent = progress
+local progressRatio = 0
+local progressTween = nil
+
+local function updateProgress(ratio)
+	if ratio == progressRatio then
+		return
+	end
+	if progressTween then
+		progressTween:Cancel()
+		progressTween = nil
+	end
+	local size = UDim2.fromScale(ratio, 1)
+	if ratio > progressRatio then
+		progressTween = UITheme.tween(progressFill, 0.24, { Size = size })
+	else
+		progressFill.Size = size
+	end
+	progressRatio = ratio
+end
 
 -- Fundo com gradiente atrás do texto (o gradiente direto no rótulo escurece as letras).
 local function backdrop(label, radius, thickness, transparency)
@@ -368,13 +386,10 @@ local voteLayout = Instance.new("UIListLayout")
 voteLayout.FillDirection = Enum.FillDirection.Horizontal
 voteLayout.Padding = UDim.new(0, 8)
 voteLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+voteLayout.SortOrder = Enum.SortOrder.LayoutOrder
 voteLayout.Parent = voteFrame
+local renderedMapOptions = nil
 local function refreshVotes()
-	for _, child in voteFrame:GetChildren() do
-		if child:IsA("TextButton") then
-			child:Destroy()
-		end
-	end
 	local list = ReplicatedStorage:GetAttribute("MapOptions")
 	local open = list ~= nil
 		and ReplicatedStorage:GetAttribute(RoundState.ATTR_STATE) == RoundState.Intermission
@@ -383,22 +398,32 @@ local function refreshVotes()
 	if not open then
 		return
 	end
-	local optionCount = 0
-	for _ in string.gmatch(list, "[^,]+") do
-		optionCount += 1
+	local options = string.split(list, ",")
+	if list ~= renderedMapOptions then
+		for _, child in voteFrame:GetChildren() do
+			if child:IsA("TextButton") then
+				child:Destroy()
+			end
+		end
+		for index, name in options do
+			local choice = UITheme.button(voteFrame, "Voto_" .. name, "")
+			choice.Size = UDim2.new(1 / #options, -8, 1, 0)
+			choice.LayoutOrder = index
+			choice.TextWrapped = true
+			choice.Activated:Connect(function()
+				ReplicatedStorage:WaitForChild("VoteMap"):FireServer(name)
+			end)
+		end
+		renderedMapOptions = list
 	end
-	for name in string.gmatch(list, "[^,]+") do
+	for _, name in options do
+		local choice = voteFrame["Voto_" .. name]
 		local count = ReplicatedStorage:GetAttribute("Votos_" .. name) or 0
-		local choice = UITheme.button(
-			voteFrame,
-			"Voto_" .. name,
-			`{Config.MAP_NAMES[name] or name} ({count})`,
-			if player:GetAttribute("Voto") == name then UITheme.Colors.Good else UITheme.Colors.Info
-		)
-		choice.Size = UDim2.new(1 / optionCount - 0.02, 0, 1, 0)
-		choice.Activated:Connect(function()
-			ReplicatedStorage:WaitForChild("VoteMap"):FireServer(name)
-		end)
+		choice.Text = `{Config.MAP_NAMES[name] or name} ({count})`
+		local color = if player:GetAttribute("Voto") == name then UITheme.Colors.Good else UITheme.Colors.Info
+		if choice:GetAttribute("Base") ~= color then
+			UITheme.setColor(choice, color)
+		end
 	end
 end
 ReplicatedStorage.AttributeChanged:Connect(function(name)
@@ -626,12 +651,28 @@ local function update()
 	end
 	spectateButton.Visible = canSpectate
 	progress.Visible = state == RoundState.Playing and goal > 0
-	progressFill.Size = UDim2.fromScale(math.clamp(done / math.max(goal, 1), 0, 1), 1)
+	updateProgress(if progress.Visible then math.clamp(done / math.max(goal, 1), 0, 1) else 0)
+	clock.Visible = state == RoundState.Playing or state == RoundState.Intermission or state == RoundState.Ending
+	clock.Text = string.format("%d:%02d", math.floor(timeLeft / 60), timeLeft % 60)
+	local urgent = state == RoundState.Playing and timeLeft <= 10
+	clock.TextColor3 = if urgent then UITheme.Colors.Chalk else UITheme.Colors.Accent
+	clock.BackgroundColor3 = if urgent then UITheme.Colors.Bad else UITheme.Colors.Board
+	local headerInset = if clock.Visible then 132 else 44
+	title.Size = UDim2.new(1, -headerInset, 0, 33)
+	detail.Size = UDim2.new(1, -headerInset, 0, 22)
+	local queue = player:GetAttribute("FilaTexto")
+	local compact = not clock.Visible and not queue
+	panel.Size = UDim2.new(0.9, 0, 0, if compact then 76 else 130)
+	local roleColor = if state == RoundState.Playing and role == "Professor" then UITheme.Colors.BadText
+		elseif state == RoundState.Playing and role == "Aluno" then UITheme.Colors.GoodText
+		else UITheme.Colors.Accent
+	roleLine.BackgroundColor3 = roleColor
+	detail.TextColor3 = roleColor
 	if state == RoundState.Playing then
 		local stageNumber = ReplicatedStorage:GetAttribute("Stage")
 		title.Text = if stageNumber
-			then `Aula {stageNumber}/{ReplicatedStorage:GetAttribute("StageCount")}: {ReplicatedStorage:GetAttribute("StageName")} — {timeLeft}s`
-			else `Aula em andamento — {timeLeft}s`
+			then `Aula {stageNumber}/{ReplicatedStorage:GetAttribute("StageCount")} · {ReplicatedStorage:GetAttribute("StageName")}`
+			else "Aula em andamento"
 		if player:GetAttribute("Eliminado") then
 			detail.Text = "Você foi para a diretoria!"
 			instructions.Text = "Aguarde o fim da rodada."
@@ -674,10 +715,10 @@ local function update()
 		detail.Text = if reached
 			then `Aulas: {reached}/{ReplicatedStorage:GetAttribute("StageCount") or 4} • Flagras: {ReplicatedStorage:GetAttribute("Catches") or 0}`
 			else `Tarefas: {done}/{goal} • Flagras: {ReplicatedStorage:GetAttribute("Catches") or 0}`
-		instructions.Text = `Próxima rodada em breve • {timeLeft}s`
+		instructions.Text = "Próxima rodada em breve."
 	elseif state == RoundState.Intermission then
-		title.Text = `A aula começa em {timeLeft}s`
-		if player:GetAttribute("FilaTexto") then
+		title.Text = "Preparando a aula"
+		if queue then
 			detail.Text = "Sua sala vai começar. O professor será sorteado!"
 			instructions.Text = "Fique no quadrado até a contagem terminar."
 		else
@@ -685,14 +726,13 @@ local function update()
 			instructions.Text = "Pise em um quadrado para entrar na fila da próxima."
 		end
 	else
-		title.Text = "Lobby"
-		local queue = player:GetAttribute("FilaTexto")
+		title.Text = "Escolha uma sala"
 		if queue then
 			detail.Text = string.gsub(queue, "\n", " • ")
 			instructions.Text = "Fique no quadrado. O professor será sorteado entre os jogadores da sala."
 		else
-			detail.Text = "Escolha uma sala"
-			instructions.Text = "Pise em um quadrado colorido para entrar na fila da sala."
+			detail.Text = "Pise em um quadrado para entrar na fila."
+			instructions.Text = ""
 		end
 	end
 end

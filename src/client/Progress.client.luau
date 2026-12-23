@@ -30,7 +30,7 @@ local shopButton = UITheme.button(gui, "AbrirLoja", "🛒 Loja", UITheme.Colors.
 shopButton.Position = UDim2.fromOffset(12, 114)
 shopButton.Size = UDim2.fromOffset(150, 40)
 
-local warning = UITheme.text(gui, "AvisoDados", "", 14, UITheme.Fonts.Strong, UITheme.Colors.Bad)
+local warning = UITheme.text(gui, "AvisoDados", "", 14, UITheme.Fonts.Strong, UITheme.Colors.BadText)
 warning.Position = UDim2.fromOffset(12, 160)
 warning.Size = UDim2.fromOffset(240, 40)
 warning.TextXAlignment = Enum.TextXAlignment.Left
@@ -124,8 +124,8 @@ local function request(action, id)
 	status.TextColor3 = if ok
 			and type(result) == "table"
 			and result.Ok
-		then UITheme.Colors.Good
-		else UITheme.Colors.Bad
+		then UITheme.Colors.GoodText
+		else UITheme.Colors.BadText
 	refreshShop()
 end
 

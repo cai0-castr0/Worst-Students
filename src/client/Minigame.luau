@@ -334,7 +334,7 @@ function Minigame.init(gui)
 				then "Errou! A turma ouviu o barulho."
 				elseif remaining > 0 then `Acertou! Fique perto por mais {remaining} s.`
 				else "Boa! Tarefa concluída."
-			hint.TextColor3 = if second then Colors.Good else Colors.Bad
+			hint.TextColor3 = if second then Colors.GoodText else Colors.BadText
 			task.delay(if second and remaining > 0 then 1.6 else 0.8, function()
 				if current == session then
 					hint.TextColor3 = Colors.Muted

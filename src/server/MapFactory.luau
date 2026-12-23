@@ -535,6 +535,40 @@ function MapFactory.buildColegio()
 	sign(decor, "REFEITÓRIO", Vector3.new(30, 12.6, 7.4), Vector3.new(14, 2.4, 0.3), Enum.NormalId.Front, rgb(190, 70, 70))
 	sign(decor, "DIRETORIA", Vector3.new(59.4, 12.4, 0), Vector3.new(12, 2.4, 0.3), Enum.NormalId.Front, rgb(110, 50, 70)).Orientation = Vector3.new(0, 90, 0)
 
+	local fixtures = folder(model, "Model", "SinalizacaoELuzes")
+	local function visualPart(name, size, position, color, material)
+		local piece = solid(fixtures, name, size, position, color, material)
+		piece.CanCollide, piece.CanTouch, piece.CanQuery = false, false, false
+		return piece
+	end
+	for _, room in {
+		{ "Sala", -30, -1, 8, rgb(64, 133, 177), rgb(255, 220, 162) },
+		{ "Ginasio", -30, 1, 12, rgb(220, 129, 58), rgb(255, 230, 182) },
+		{ "Laboratorio", 30, -1, 8, rgb(68, 157, 120), rgb(189, 232, 228) },
+		{ "Refeitorio", 30, 1, 12, rgb(191, 99, 79), rgb(255, 213, 164) },
+	} do
+		local name, x, side, width, color, lightColor = table.unpack(room)
+		local doorZ = 8 * side
+		for jamb = -1, 1, 2 do
+			visualPart(`Batente{name}{jamb}`, Vector3.new(0.22, 10.2, 1.18), Vector3.new(x + jamb * (width / 2 + 0.12), 6.1, doorZ), color, smooth)
+		end
+		visualPart(`Soleira{name}`, Vector3.new(width, 0.08, 2), Vector3.new(x, 1.055, doorZ), color, smooth)
+		visualPart(`Travessa{name}`, Vector3.new(width + 0.46, 0.38, 1.2), Vector3.new(x, 11.25, doorZ), color, smooth)
+		for fixture = -1, 1, 2 do
+			local position = Vector3.new(x + 12 * fixture, 13.9, 27 * side)
+			visualPart(`Viga{name}{fixture}`, Vector3.new(0.55, 0.65, 39), Vector3.new(position.X, 14.35, 28 * side), rgb(93, 103, 98), smooth)
+			visualPart(`Carcaca{name}{fixture}`, Vector3.new(10, 0.35, 1.6), position, rgb(50, 62, 63), Enum.Material.Metal)
+			local diffuser = visualPart(`Luz{name}{fixture}`, Vector3.new(9.4, 0.18, 1.1), position - Vector3.new(0, 0.24, 0), lightColor, Enum.Material.Neon)
+			local light = Instance.new("SurfaceLight")
+			light.Face = Enum.NormalId.Bottom
+			light.Angle = 115
+			light.Range = 20
+			light.Brightness = 0.65
+			light.Color = lightColor
+			light.Parent = diffuser
+		end
+	end
+
 	-- ===== Fase 1: Sala de aula (x -60..0, z -48..-8) =====
 	local salaBoard = chalkboard(model, "Quadro", Vector3.new(-30, 9, -47.2), 19, "Hoje: PROVA SURPRESA!", 0.32)
 	salaBoard:SetAttribute("Fase", 1)

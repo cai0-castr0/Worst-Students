@@ -4,14 +4,16 @@ local TweenService = game:GetService("TweenService")
 
 local UITheme = {
 	Colors = {
-		Board = Color3.fromRGB(24, 38, 44), -- lousa
-		BoardLight = Color3.fromRGB(37, 58, 66),
-		Chalk = Color3.fromRGB(245, 242, 232),
-		Muted = Color3.fromRGB(160, 178, 184),
-		Accent = Color3.fromRGB(255, 201, 60), -- giz amarelo
-		Good = Color3.fromRGB(76, 195, 138),
-		Bad = Color3.fromRGB(228, 87, 46),
-		Info = Color3.fromRGB(86, 156, 214),
+		Board = Color3.fromRGB(19, 38, 40), -- lousa
+		BoardLight = Color3.fromRGB(34, 65, 65),
+		Chalk = Color3.fromRGB(250, 241, 219),
+		Muted = Color3.fromRGB(183, 203, 194),
+		Accent = Color3.fromRGB(255, 205, 100), -- giz amarelo
+		Good = Color3.fromRGB(40, 126, 89),
+		GoodText = Color3.fromRGB(142, 216, 179),
+		Bad = Color3.fromRGB(172, 62, 43),
+		BadText = Color3.fromRGB(255, 153, 118),
+		Info = Color3.fromRGB(39, 91, 133),
 	},
 	Fonts = {
 		Title = Enum.Font.FredokaOne,
