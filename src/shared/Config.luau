@@ -5,6 +5,7 @@ local Config = {
 	MAX_PLAYERS = 6,
 	BOTS_ENABLED = true, -- quando ligado, bots completam as vagas e basta 1 jogador real
 	ENTRANCE_DURATION = 5, -- cena de entrada do professor (0 desliga)
+	TEACHER_CUE_DISTANCE = 24, -- alcance local dos passos e da sombra
 	HIDE_MAX = 7, -- segundos escondido antes de ser puxado para fora
 	HIDE_COOLDOWN = 8, -- espera depois de sair de um esconderijo
 	HIDE_NOISE_RADIUS = 14, -- quem está perto ouve a entrada no esconderijo
@@ -86,6 +87,9 @@ local Config = {
 		Paper = "rbxassetid://9125723704",
 		Success = "rbxassetid://135165335432475",
 		Caught = "rbxassetid://3165700530",
+		DoorOpen = "rbxassetid://9120839174",
+		TeacherStep = "rbxassetid://87061775498714",
+		EventWarning = "rbxassetid://17208361335",
 	},
 }
 

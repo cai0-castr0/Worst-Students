@@ -141,6 +141,67 @@ local function folder(parent, className, name)
 	return result
 end
 
+-- Cenografia separada das peças de colisão, alcance e visão da partida.
+local function detail(parent, name, size, position, color, material)
+	local piece = solid(parent, name, size, position, color, material or Enum.Material.SmoothPlastic)
+	piece.CanCollide, piece.CanTouch, piece.CanQuery = false, false, false
+	piece.CastShadow = false
+	return piece
+end
+
+local function entranceDoor(parent, x, z, width, roomSide)
+	local frame = folder(parent, "Model", "BatenteEntradaProfessor")
+	local color = rgb(53, 98, 115)
+	for _, side in { -1, 1 } do
+		detail(frame, "Batente", Vector3.new(0.27, 9.6, 1.22), Vector3.new(x + side * width / 2, 5.8, z), color)
+	end
+	detail(frame, "Travessa", Vector3.new(width + 0.3, 0.34, 1.22), Vector3.new(x, 10.58, z), color)
+	local door = folder(parent, "Model", "PortaEntradaProfessor")
+	local size = width - 0.38
+	local hinge = marker(door, "Dobradica", Vector3.new(x - size / 2, 1.07, z))
+	hinge.CanTouch = false
+	door.PrimaryPart = hinge
+	door:SetAttribute("AnguloAberta", -roomSide * 96)
+	local teal, rail, window = rgb(66, 134, 147), rgb(42, 101, 115), rgb(164, 215, 224)
+	for _, y in { 2.52, 9.54 } do
+		detail(door, "Painel", Vector3.new(size, if y < 5 then 2.9 else 1.6, 0.32), Vector3.new(x, y, z), teal, Enum.Material.Wood)
+	end
+	for _, side in { -1, 1 } do
+		detail(door, "Montante", Vector3.new(0.48, 4.72, 0.32), Vector3.new(x + side * (size - 0.48) / 2, 6.37, z), teal, Enum.Material.Wood)
+		for _, height in { 4.55, 8.74 } do
+			detail(door, "Friso", Vector3.new(size - 0.52, 0.2, 0.06), Vector3.new(x, height, z + side * 0.17), rail)
+		end
+		detail(door, "Puxador", Vector3.new(0.72, 0.18, 0.23), Vector3.new(x + size / 2 - 0.72, 4.48, z + side * 0.25), rgb(246, 197, 91), Enum.Material.Metal)
+	end
+	local paneWidth = size - 0.96
+	local pane = detail(door, "Visor", Vector3.new(paneWidth, 4.72, 0.1), Vector3.new(x, 6.37, z), window, Enum.Material.Glass)
+	pane.Transparency = 0.42
+	detail(door, "Divisoria", Vector3.new(0.15, 4.72, 0.32), Vector3.new(x, 6.37, z), rail)
+end
+
+local function classroomWindow(parent, x, z, inward, name)
+	local group = folder(parent, "Model", name)
+	local frame = rgb(230, 236, 220)
+	detail(group, "Fundo", Vector3.new(0.12, 4.9, 7.8), Vector3.new(x, 8.8, z), rgb(120, 189, 210))
+	detail(group, "FaixaDeLuz", Vector3.new(0.11, 1.2, 7.5), Vector3.new(x + inward * 0.03, 9.8, z), rgb(167, 218, 229))
+	for _, offset in { -3.9, 0, 3.9 } do
+		detail(group, "Caixilho", Vector3.new(0.24, 5, 0.16), Vector3.new(x + inward * 0.08, 8.8, z + offset), frame)
+	end
+	for _, offset in { -2.48, 0, 2.48 } do
+		detail(group, "Travessa", Vector3.new(0.24, 0.16, 7.95), Vector3.new(x + inward * 0.08, 8.8 + offset, z), frame)
+	end
+	detail(group, "Peitoril", Vector3.new(0.48, 0.22, 8.05), Vector3.new(x + inward * 0.21, 6.23, z), frame)
+end
+
+local function classroomCabinet(parent, x, z, width, height)
+	local front = z + 1
+	for panel = -1, 1, 2 do
+		local center = x + panel * width / 4
+		detail(parent, "PortaArmario", Vector3.new(width / 2 - 0.11, height - 0.4, 0.12), Vector3.new(center, 1 + height / 2, front), rgb(65, 135, 128), Enum.Material.Wood)
+		detail(parent, "PuxadorArmario", Vector3.new(0.17, 0.62, 0.17), Vector3.new(center - panel * 0.72, 1 + height / 2, front + 0.13), rgb(246, 197, 91), Enum.Material.Metal)
+	end
+end
+
 function MapFactory.buildSalaDeAula()
 	local model = Instance.new("Model")
 	model.Name = "SalaDeAula"
@@ -154,6 +215,8 @@ function MapFactory.buildSalaDeAula()
 	solid(frame, "ParedeFundoEsquerda", Vector3.new(18, 14, 1), Vector3.new(-15, 7.5, 19.5), wall, smooth)
 	solid(frame, "ParedeFundoDireita", Vector3.new(24, 14, 1), Vector3.new(12, 7.5, 19.5), wall, smooth)
 	solid(frame, "MolduraPorta", Vector3.new(6, 4, 1), Vector3.new(-3, 12.5, 19.5), wall, smooth)
+	entranceDoor(model, -3, 19.5, 6, -1)
+	detail(frame, "Soleira", Vector3.new(6, 0.08, 1.6), Vector3.new(-3, 1.015, 19.45), rgb(86, 122, 126))
 	local stripe = rgb(91, 160, 164)
 	solid(frame, "FaixaFrente", Vector3.new(48, 1, 0.2), Vector3.new(0, 3, -18.94), stripe, smooth)
 	solid(frame, "FaixaEsquerda", Vector3.new(0.2, 1, 39), Vector3.new(-22.94, 3, 0), stripe, smooth)
@@ -182,19 +245,16 @@ function MapFactory.buildSalaDeAula()
 	end
 
 	local windows = folder(model, "Model", "Janelas")
-	local trim = rgb(240, 238, 222)
 	for _, z in { -11, 1, 13 } do
 		for _, side in { -1, 1 } do
-			solid(windows, "MolduraJanela", Vector3.new(0.25, 5.5, 7), Vector3.new(side * 22.92, 9, z), trim, smooth)
-			local glass = solid(windows, "Vidro", Vector3.new(0.3, 4.5, 6), Vector3.new(side * 22.851, 9, z), rgb(143, 207, 222), Enum.Material.Glass)
-			glass.Transparency = 0.4
-			solid(windows, "Divisoria", Vector3.new(0.35, 4.5, 0.2), Vector3.new(side * 22.828, 9, z), trim, smooth)
+			classroomWindow(windows, side * 22.85, z, -side, "MolduraJanela")
 		end
 	end
 
 	local decor = folder(model, "Model", "Decoracao")
 	solid(decor, "Tapete", Vector3.new(8, 0.08, 3), Vector3.new(-15, 1.05, -13), rgb(215, 112, 96), Enum.Material.Fabric)
 	solid(decor, "Armario", Vector3.new(5, 5, 2), Vector3.new(19, 3.5, -14), rgb(103, 161, 155), Enum.Material.Wood)
+	classroomCabinet(decor, 19, -14, 5, 5)
 	solid(decor, "TopoArmario", Vector3.new(5.4, 0.3, 2.3), Vector3.new(19, 6.15, -14), rgb(219, 189, 139), Enum.Material.Wood)
 	solid(decor, "Lixeira", Vector3.new(2, 2.4, 2), Vector3.new(-19, 2.2, -14), rgb(87, 126, 135), Enum.Material.Metal)
 
@@ -205,6 +265,8 @@ function MapFactory.buildSalaDeAula()
 		local row = math.floor((index - 1) / 3)
 		marker(spawns, `Aluno{index}`, Vector3.new((col - 1) * 12, 4, -1.5 + row * 8))
 	end
+	marker(model, "Entrada", Vector3.new(-3, 4, 20.2))
+	marker(model, "EntradaSala", Vector3.new(-3, 4, 14))
 	marker(model, "Diretoria", Vector3.new(0, 4, 34))
 	return model
 end
@@ -212,15 +274,19 @@ end
 -- Carteira com cadeira (Tampo, Assento e Encosto) centrada em x, z; o aluno senta em z + 3.3.
 function MapFactory.desk(parent, name, x, z)
 	local desk = folder(parent, "Model", name)
-	local metal, blue = rgb(90, 111, 116), rgb(92, 153, 178)
-	solid(desk, "Tampo", Vector3.new(5, 0.35, 2.8), Vector3.new(x, 3.7, z), rgb(195, 142, 83), Enum.Material.Wood)
+	local metal = rgb(72, 94, 106)
+	local seats = { rgb(80, 147, 165), rgb(93, 158, 141), rgb(217, 155, 76) }
+	local seat = seats[math.floor(math.abs(x + z)) % #seats + 1]
+	solid(desk, "Tampo", Vector3.new(5, 0.35, 2.8), Vector3.new(x, 3.7, z), rgb(214, 164, 102), Enum.Material.Wood)
+	detail(desk, "BordaTampo", Vector3.new(4.98, 0.13, 0.1), Vector3.new(x, 3.66, z + 1.39), metal)
 	for _, dx in { -2, 2 } do
 		for _, dz in { -1, 1 } do
 			solid(desk, "PeMesa", Vector3.new(0.25, 2.6, 0.25), Vector3.new(x + dx, 2.3, z + dz), metal, Enum.Material.Metal)
 		end
 	end
-	solid(desk, "Assento", Vector3.new(2.5, 0.3, 2.1), Vector3.new(x, 2.5, z + 3.3), blue, Enum.Material.SmoothPlastic)
-	solid(desk, "Encosto", Vector3.new(2.5, 2, 0.25), Vector3.new(x, 3.5, z + 4.25), blue, Enum.Material.SmoothPlastic)
+	solid(desk, "Assento", Vector3.new(2.5, 0.3, 2.1), Vector3.new(x, 2.5, z + 3.3), seat, Enum.Material.SmoothPlastic)
+	solid(desk, "Encosto", Vector3.new(2.5, 2, 0.25), Vector3.new(x, 3.5, z + 4.25), seat, Enum.Material.SmoothPlastic)
+	detail(desk, "BordaEncosto", Vector3.new(2.36, 0.13, 0.05), Vector3.new(x, 4.29, z + 4.38), metal)
 	for _, dx in { -0.9, 0.9 } do
 		for _, dz in { 2.6, 4 } do
 			solid(desk, "PeCadeira", Vector3.new(0.2, 1.4, 0.2), Vector3.new(x + dx, 1.7, z + dz), metal, Enum.Material.Metal)
@@ -537,9 +603,7 @@ function MapFactory.buildColegio()
 
 	local fixtures = folder(model, "Model", "SinalizacaoELuzes")
 	local function visualPart(name, size, position, color, material)
-		local piece = solid(fixtures, name, size, position, color, material)
-		piece.CanCollide, piece.CanTouch, piece.CanQuery = false, false, false
-		return piece
+		return detail(fixtures, name, size, position, color, material)
 	end
 	for _, room in {
 		{ "Sala", -30, -1, 8, rgb(64, 133, 177), rgb(255, 220, 162) },
@@ -549,11 +613,15 @@ function MapFactory.buildColegio()
 	} do
 		local name, x, side, width, color, lightColor = table.unpack(room)
 		local doorZ = 8 * side
-		for jamb = -1, 1, 2 do
-			visualPart(`Batente{name}{jamb}`, Vector3.new(0.22, 10.2, 1.18), Vector3.new(x + jamb * (width / 2 + 0.12), 6.1, doorZ), color, smooth)
+		if name == "Sala" then
+			entranceDoor(model, x, doorZ, width, side)
+		else
+			for jamb = -1, 1, 2 do
+				visualPart(`Batente{name}{jamb}`, Vector3.new(0.22, 10.2, 1.18), Vector3.new(x + jamb * (width / 2 + 0.12), 6.1, doorZ), color, smooth)
+			end
+			visualPart(`Travessa{name}`, Vector3.new(width + 0.46, 0.38, 1.2), Vector3.new(x, 11.25, doorZ), color, smooth)
 		end
 		visualPart(`Soleira{name}`, Vector3.new(width, 0.08, 2), Vector3.new(x, 1.055, doorZ), color, smooth)
-		visualPart(`Travessa{name}`, Vector3.new(width + 0.46, 0.38, 1.2), Vector3.new(x, 11.25, doorZ), color, smooth)
 		for fixture = -1, 1, 2 do
 			local position = Vector3.new(x + 12 * fixture, 13.9, 27 * side)
 			visualPart(`Viga{name}{fixture}`, Vector3.new(0.55, 0.65, 39), Vector3.new(position.X, 14.35, 28 * side), rgb(93, 103, 98), smooth)
@@ -591,13 +659,17 @@ function MapFactory.buildColegio()
 		end
 	end
 	for _, z in { -36, -22, -10 } do
-		local glass = solid(decor, "JanelaSala", Vector3.new(0.3, 5, 8), Vector3.new(-59.35, 8, z), rgb(143, 207, 222), Enum.Material.Glass)
-		glass.Transparency = 0.4
-		solid(decor, "MolduraJanela", Vector3.new(0.2, 5.6, 8.6), Vector3.new(-59.45, 8, z), rgb(240, 238, 222), smooth)
+		classroomWindow(decor, -59.35, z, 1, "JanelaSala")
 	end
-	solid(decor, "Tapete", Vector3.new(14, 0.08, 4), Vector3.new(-30, 1.05, -40), rgb(215, 112, 96), Enum.Material.Fabric).CanCollide = false
+	detail(decor, "Tapete", Vector3.new(15, 0.06, 4.8), Vector3.new(-30, 1.04, -40), rgb(55, 117, 122), Enum.Material.Fabric)
+	detail(decor, "CentroTapete", Vector3.new(14.5, 0.05, 4.3), Vector3.new(-30, 1.056, -40), rgb(78, 147, 146), Enum.Material.Fabric)
 	solid(decor, "Armario", Vector3.new(5, 7, 2), Vector3.new(-57, 4.5, -44), rgb(103, 161, 155), Enum.Material.Wood)
+	classroomCabinet(decor, -57, -44, 5, 7)
 	solid(decor, "Lixeira", Vector3.new(2, 2.4, 2), Vector3.new(-2.5, 2.2, -12), rgb(87, 126, 135), Enum.Material.Metal)
+	detail(decor, "PainelParedeSala", Vector3.new(0.13, 3.2, 38), Vector3.new(-59.42, 2.65, -28), rgb(154, 192, 177))
+	for _, x in { -46, -14 } do
+		detail(decor, "PainelParedeSala", Vector3.new(26, 3.2, 0.13), Vector3.new(x, 2.65, -47.42), rgb(154, 192, 177))
+	end
 
 	-- ===== Fase 2: Ginásio (x -60..0, z 8..48) =====
 	local _, gymBoard = chalkboard(model, "Prancheta", Vector3.new(-30, 9, 47.1), 16, "ESTRATÉGIA: 4-4-2", -0.32)
@@ -759,6 +831,7 @@ function MapFactory.buildColegio()
 		end
 	end
 	marker(model, "Entrada", Vector3.new(-30, 4, 0))
+	marker(model, "EntradaSala", Vector3.new(-30, 4, -12))
 	marker(model, "Diretoria", Vector3.new(74, 4, 0))
 
 	local patrol = folder(model, "Folder", "Patrulha")
@@ -776,22 +849,26 @@ function MapFactory.buildColegio()
 
 
 	-- ===== Acabamento visual por sala (rodapé colorido, relógio, cartazes, plantas, comida, frascos) =====
-	local function trim(x1, z1, x2, z2, color)
+	local function trim(x1, z1, x2, z2, color, doorWidth)
 		local halfX, halfZ = (x2 - x1) / 2, (z2 - z1) / 2
 		local cx, cz = (x1 + x2) / 2, (z1 + z2) / 2
-		for _, side in {
-			{ Vector3.new(halfX * 2 - 1, 1.4, 0.25), Vector3.new(cx, 2, z1 + 0.62) },
-			{ Vector3.new(halfX * 2 - 1, 1.4, 0.25), Vector3.new(cx, 2, z2 - 0.62) },
-			{ Vector3.new(0.25, 1.4, halfZ * 2 - 1), Vector3.new(x1 + 0.62, 2, cz) },
-			{ Vector3.new(0.25, 1.4, halfZ * 2 - 1), Vector3.new(x2 - 0.62, 2, cz) },
-		} do
-			solid(decor, "Rodape", side[1], side[2], color, smooth).CanCollide = false
+		for side = -1, 1, 2 do
+			local z = cz + side * (halfZ - 0.62)
+			if doorWidth and math.abs(z) < 10 then
+				local span = halfX - doorWidth / 2 - 0.5
+				for half = -1, 1, 2 do
+					detail(decor, "Rodape", Vector3.new(span, 1.4, 0.25), Vector3.new(cx + half * (doorWidth / 2 + span / 2), 2, z), color)
+				end
+			else
+				detail(decor, "Rodape", Vector3.new(halfX * 2 - 1, 1.4, 0.25), Vector3.new(cx, 2, z), color)
+			end
+			detail(decor, "Rodape", Vector3.new(0.25, 1.4, halfZ * 2 - 1), Vector3.new(cx + side * (halfX - 0.62), 2, cz), color)
 		end
 	end
-	trim(-60, -48, 0, -8, rgb(220, 160, 60))
-	trim(-60, 8, 0, 48, rgb(230, 110, 50))
-	trim(0, -48, 60, -8, rgb(60, 170, 130))
-	trim(0, 8, 60, 48, rgb(210, 90, 110))
+	trim(-60, -48, 0, -8, rgb(86, 137, 130), 8)
+	trim(-60, 8, 0, 48, rgb(230, 110, 50), 12)
+	trim(0, -48, 60, -8, rgb(60, 170, 130), 8)
+	trim(0, 8, 60, 48, rgb(210, 90, 110), 12)
 	local function clock(x, y, z, face)
 		local dial = solid(decor, "Relogio", Vector3.new(0.3, 3.4, 3.4), Vector3.new(x, y, z), rgb(250, 250, 245), smooth)
 		dial.Shape = Enum.PartType.Cylinder

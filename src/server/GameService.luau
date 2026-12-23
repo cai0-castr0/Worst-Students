@@ -693,7 +693,7 @@ local function addBoard(board)
 	prompt:SetAttribute("RequiredRole", "Professor")
 	prompt.Parent = board
 	local function begin(player)
-		if not eligible(player, "Professor") or not near(player, board, 12) then
+		if not eligible(player, "Professor") or entering() or not near(player, board, 12) then
 			return
 		end
 		local characterRoot = root(player)
@@ -1560,7 +1560,6 @@ function GameService.start(players, mapName)
 	boards = {}
 	stageInfo, stage, stageScore, cleared = {}, nil, 0, false
 	active = true
-	startEvents()
 	local map = MapService.load(mapName)
 	activeMap = map
 	local court = map:FindFirstChild("LimiteQuadra", true)
@@ -1783,30 +1782,83 @@ end
 -- Cena de entrada do professor (se o mapa tiver o ponto Entrada) e início da IA dos bots.
 function GameService.entrance()
 	local duration = Config.ENTRANCE_DURATION
-	local entry = activeMap and activeMap:FindFirstChild("Entrada", true)
-	local teacherRoot = teacher and root(teacher)
-	if duration > 0 and entry and entry:IsA("BasePart") and teacherRoot then
-		entranceUntil = os.clock() + duration
-		local final = teacherRoot.CFrame
-		local start = Vector3.new(entry.Position.X, final.Position.Y, entry.Position.Z)
-		local middle = Vector3.new(entry.Position.X, final.Position.Y, final.Position.Z + 4)
-		teacherRoot.Anchored = true
-		teacherRoot.CFrame = CFrame.lookAt(start, middle)
-		playAnimation(teacher, "Walk", true)
-		ReplicatedStorage:SetAttribute("Cutscene", "Entrada")
-		local TweenService = game:GetService("TweenService")
-		local first = TweenService:Create(teacherRoot, TweenInfo.new(duration * 0.65, Enum.EasingStyle.Linear), { CFrame = CFrame.lookAt(middle, final.Position) })
-		first:Play()
-		first.Completed:Wait()
-		local second = TweenService:Create(teacherRoot, TweenInfo.new(duration * 0.3, Enum.EasingStyle.Linear), { CFrame = final })
-		second:Play()
-		second.Completed:Wait()
-		stopAnimation(teacher, "Walk")
-		teacherRoot.Anchored = false
-		teacherRoot.CFrame = final
-		ReplicatedStorage:SetAttribute("Cutscene", nil)
-		entranceUntil = os.clock() + 0.5
+	local map, actor = activeMap, teacher
+	local entry = map and map:FindFirstChild("Entrada", true)
+	local door = map and map:FindFirstChild("PortaEntradaProfessor")
+	local closed, open
+	if door and door:IsA("Model") then
+		closed = door:GetPivot()
+		open = closed * CFrame.Angles(0, math.rad(door:GetAttribute("AnguloAberta") or 96), 0)
+	else
+		door = nil
 	end
+	local character = actor and actor.Character
+	local teacherRoot = character and root(actor)
+	if duration > 0 and entry and entry:IsA("BasePart") and teacherRoot then
+		entranceUntil = math.huge
+		local anchored = teacherRoot.Anchored
+		local final = teacherRoot.CFrame
+		local intermediate = map:FindFirstChild("EntradaSala", true)
+		local function atRootHeight(position)
+			return Vector3.new(position.X, final.Position.Y, position.Z)
+		end
+		local start = atRootHeight(entry.Position)
+		local middle = if intermediate and intermediate:IsA("BasePart") then atRootHeight(intermediate.Position)
+			else Vector3.new(start.X, start.Y, final.Position.Z + 4)
+		local firstLeg, lastLeg = middle - start, final.Position - middle
+		local firstLength, lastLength = firstLeg.Magnitude, lastLeg.Magnitude
+		local firstFraction = firstLength / math.max(firstLength + lastLength, 0.01)
+		local firstFacing = if firstLength > 0.01 then firstLeg.Unit elseif lastLength > 0.01 then lastLeg.Unit else final.LookVector
+		local lastFacing = if lastLength > 0.01 then lastLeg.Unit else firstFacing
+		local doorDuration = if door then duration * 0.15 else 0
+		teacherRoot.Anchored = true
+		teacherRoot.CFrame = CFrame.lookAlong(start, firstFacing)
+		ReplicatedStorage:SetAttribute("Cutscene", "Entrada")
+		local elapsed, walking = 0, false
+		while active and activeMap == map and connected(actor) and actor.Character == character and teacherRoot.Parent do
+			if elapsed < doorDuration then
+				local alpha = elapsed / doorDuration
+				door:PivotTo(closed:Lerp(open, 1 - (1 - alpha) ^ 2))
+			else
+				if not walking then
+					if door then
+						door:PivotTo(open)
+					end
+					playAnimation(actor, "Walk", true)
+					walking = true
+				end
+				local progress = math.min((elapsed - doorDuration) / (duration - doorDuration), 1)
+				if progress < firstFraction then
+					teacherRoot.CFrame = CFrame.lookAlong(start:Lerp(middle, progress / firstFraction), firstFacing)
+				else
+					local alpha = (progress - firstFraction) / math.max(1 - firstFraction, 0.0001)
+					teacherRoot.CFrame = CFrame.lookAlong(middle:Lerp(final.Position, alpha), lastFacing)
+				end
+			end
+			if elapsed >= duration then
+				break
+			end
+			elapsed += RunService.Heartbeat:Wait()
+		end
+		if teacherRoot.Parent then
+			if active and activeMap == map then
+				teacherRoot.CFrame = final
+			end
+			teacherRoot.Anchored = anchored
+		end
+		stopAnimation(actor, "Walk")
+		if active and activeMap == map then
+			ReplicatedStorage:SetAttribute("Cutscene", nil)
+			entranceUntil = os.clock() + 0.5
+		end
+	end
+	if door and door.Parent then
+		door:PivotTo(open)
+	end
+	if not active or activeMap ~= map or not connected(actor) then
+		return
+	end
+	startEvents()
 	for player in participants do
 		if isBot(player) then
 			BotService.think(player, player:GetAttribute("Role"), botApi)

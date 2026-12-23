@@ -5,11 +5,13 @@ local Workspace = game:GetService("Workspace")
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
 local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
 
 local RoundState = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RoundState"))
 local Config = require(ReplicatedStorage.Shared.Config)
 local AbilityDefinitions = require(ReplicatedStorage.Shared.AbilityDefinitions)
 local SoundPlayer = require(script.Parent:WaitForChild("SoundPlayer"))
+local TeacherPresence = require(script.Parent:WaitForChild("TeacherPresence"))
 local UITheme = require(script.Parent:WaitForChild("UITheme"))
 local Minigame = require(script.Parent:WaitForChild("Minigame"))
 local player = Players.LocalPlayer
@@ -132,6 +134,15 @@ local function actors()
 	return list
 end
 
+local function professor()
+	for _, actor in actors() do
+		if actor.character and actor.holder:GetAttribute("Role") == "Professor" then
+			return actor
+		end
+	end
+	return nil
+end
+
 -- Barra de progresso das tarefas da turma.
 local progress = Instance.new("Frame")
 progress.Name = "Progresso"
@@ -188,8 +199,8 @@ end
 -- Cena de entrada do professor: câmera lateral enquanto ele caminha até o quadro.
 local banner = Instance.new("TextLabel")
 banner.Name = "Cena"
-banner.AnchorPoint = Vector2.new(0.5, 0)
-banner.Position = UDim2.new(0.5, 0, 0.3, 0)
+banner.AnchorPoint = Vector2.new(0.5, 1)
+banner.Position = UDim2.new(0.5, 0, 1, -72)
 banner.Size = UDim2.fromOffset(380, 56)
 banner.BackgroundColor3 = Color3.new(1, 1, 1)
 banner.BackgroundTransparency = 0.05
@@ -204,6 +215,8 @@ bannerFit.MaxSize = Vector2.new(380, 56)
 bannerFit.Parent = banner
 banner.Size = UDim2.new(0.9, 0, 0, 56)
 banner.Parent = gui
+local skipEntrance = button("PularCena", "Pular cena", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -18), UDim2.fromOffset(144, 44))
+skipEntrance.Visible = false
 -- Troca de aula: faixa grande com o nome da nova fase.
 local stageBanner = Instance.new("TextLabel")
 stageBanner.Name = "FaseNova"
@@ -245,50 +258,115 @@ end
 ReplicatedStorage:GetAttributeChangedSignal("Stage"):Connect(showStage)
 ReplicatedStorage:GetAttributeChangedSignal(RoundState.ATTR_STATE):Connect(showStage)
 
-local sceneConnection = nil
+local function restoreCamera(camera)
+	camera = camera or Workspace.CurrentCamera
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if camera and humanoid then
+		camera.CameraSubject = humanoid
+	end
+end
+
+local sceneConnection, sceneCamera, previousSelection
+local skipped = false
 local function endScene()
 	if sceneConnection then
 		sceneConnection:Disconnect()
 		sceneConnection = nil
 	end
-	banner.Visible = false
-	Workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+	if GuiService.SelectedObject == skipEntrance then
+		GuiService.SelectedObject = if previousSelection and previousSelection:IsDescendantOf(playerGui) then previousSelection else nil
+	end
+	previousSelection = nil
+	banner.Visible, skipEntrance.Visible = false, false
+	if sceneCamera then
+		local camera = Workspace.CurrentCamera
+		if camera and camera == sceneCamera and camera.CameraType == Enum.CameraType.Scriptable then
+			restoreCamera(camera)
+			camera.CameraType = Enum.CameraType.Custom
+		end
+		sceneCamera = nil
+	end
+	SoundPlayer.stop("DoorOpen")
 end
-ReplicatedStorage:GetAttributeChangedSignal("Cutscene"):Connect(function()
-	endScene()
+
+local function skipScene()
+	if sceneConnection then
+		-- Pular só devolve a câmera; o servidor termina a entrada para todos.
+		skipped = true
+		endScene()
+	end
+end
+skipEntrance.Activated:Connect(skipScene)
+player.CharacterRemoving:Connect(skipScene)
+
+local function updateScene()
 	local role = player:GetAttribute("Role")
-	if ReplicatedStorage:GetAttribute("Cutscene") ~= "Entrada" or (role ~= "Aluno" and role ~= "Professor") then
+	if ReplicatedStorage:GetAttribute("Cutscene") ~= "Entrada" then
+		skipped = false
+		endScene()
 		return
 	end
-	banner.Visible = true
-	sceneConnection = RunService.RenderStepped:Connect(function()
-		for _, actor in actors() do
-			if actor.holder:GetAttribute("Role") == "Professor" then
-				local root = actor.character and actor.character:FindFirstChild("HumanoidRootPart")
-				if root then
-					local camera = Workspace.CurrentCamera
-					camera.CameraType = Enum.CameraType.Scriptable
-					local side = if root.Position.X > 0 then -1 else 1
-					local goal = CFrame.lookAt(root.Position + Vector3.new(side * 16, 5, 0), root.Position + Vector3.new(0, 2, 0))
-					camera.CFrame = camera.CFrame:Lerp(goal, 0.15)
-				end
-				break
+	if role ~= "Aluno" and role ~= "Professor" then
+		endScene()
+		return
+	end
+	if skipped or sceneConnection then
+		return
+	end
+	banner.Visible, skipEntrance.Visible = true, true
+	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+		previousSelection = GuiService.SelectedObject
+		GuiService.SelectedObject = skipEntrance
+	end
+	local map = Workspace:FindFirstChild("MapaAtivo")
+	local entry = map and map:FindFirstChild("Entrada", true)
+	local middle = map and map:FindFirstChild("EntradaSala", true)
+	local door = map and map:FindFirstChild("PortaEntradaProfessor")
+	if door then
+		SoundPlayer.play("DoorOpen")
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.RespectCanCollide = true
+	params.FilterDescendantsInstances = if map then { map } else {}
+	local root
+	sceneConnection = RunService.PreRender:Connect(function(dt)
+		if not root or not root.Parent then
+			local actor = professor()
+			root = actor and actor.character:FindFirstChild("HumanoidRootPart")
+		end
+		local camera = Workspace.CurrentCamera
+		if not root or not camera then
+			return
+		end
+		local center = root.Position + Vector3.new(0, 1.2, 0)
+		local offset = Vector3.new(if root.Position.X > 0 then -14 else 14, 4.6, 1.5)
+		if entry and middle and (middle.Position - entry.Position).Magnitude > 0.1 then
+			local forward = (middle.Position - entry.Position).Unit
+			offset = forward * 12 + forward:Cross(Vector3.yAxis) * 5.2 + Vector3.new(0, 4, 0)
+			if door and (root.Position - middle.Position).Magnitude < (middle.Position - entry.Position).Magnitude then
+				local doorway = door:GetPivot().Position + Vector3.new(0, 4.3, 0) + forward:Cross(Vector3.yAxis) * 3.3
+				center = center:Lerp(doorway, 0.35)
 			end
 		end
+		local hit = Workspace:Raycast(center, offset, params)
+		local eye = if hit then hit.Position - offset.Unit * 0.35 else center + offset
+		local goal = CFrame.lookAt(eye, center)
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.CFrame = if camera == sceneCamera then camera.CFrame:Lerp(goal, 1 - math.exp(-9 * dt)) else goal
+		camera.Focus = CFrame.new(center)
+		sceneCamera = camera
 	end)
-end)
+end
+ReplicatedStorage:GetAttributeChangedSignal("Cutscene"):Connect(updateScene)
+player:GetAttributeChangedSignal("Role"):Connect(updateScene)
+updateScene()
 
 -- Espectador: quem foi eliminado pode assistir aos outros participantes.
 local spectateButton =
 	button("Assistir", "Assistir", Vector2.new(1, 1), UDim2.new(0.98, 0, 1, -122), UDim2.fromOffset(130, 42))
 spectateButton.Visible = false
 local spectateIndex = 0
-local function restoreCamera()
-	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	if humanoid then
-		Workspace.CurrentCamera.CameraSubject = humanoid
-	end
-end
 spectateButton.Activated:Connect(function()
 	local options = {}
 	for _, actor in actors() do
@@ -530,7 +608,10 @@ local eventBanner = Instance.new("TextLabel")
 eventBanner.Name = "Evento"
 eventBanner.AnchorPoint = Vector2.new(0.5, 0)
 eventBanner.Position = UDim2.new(0.5, 0, 0.02, 178)
-eventBanner.Size = UDim2.fromOffset(300, 34)
+eventBanner.Size = UDim2.new(0.86, 0, 0, 36)
+local eventFit = Instance.new("UISizeConstraint")
+eventFit.MaxSize = Vector2.new(290, 36)
+eventFit.Parent = eventBanner
 eventBanner.BackgroundColor3 = UITheme.Colors.Info
 eventBanner.TextColor3 = Color3.new(1, 1, 1)
 eventBanner.Font = UITheme.Fonts.Title
@@ -540,40 +621,50 @@ UITheme.corner(eventBanner, 10)
 UITheme.stroke(eventBanner, Color3.new(1, 1, 1), 2, 0.5)
 eventBanner.Parent = gui
 local Lighting = game:GetService("Lighting")
-local lightingBase = nil
+local lightingBase, lastWarning, darkBefore
 local function updateEvent()
-	local warning = ReplicatedStorage:GetAttribute("EventoAviso")
-	local current = ReplicatedStorage:GetAttribute("EventoAtual")
+	local role = player:GetAttribute("Role")
 	local inRound = ReplicatedStorage:GetAttribute(RoundState.ATTR_STATE) == RoundState.Playing
-	local kind = if inRound then (current or warning) else nil
+		and (role == "Aluno" or role == "Professor") and not player:GetAttribute("Eliminado")
+	local warning = inRound and ReplicatedStorage:GetAttribute("EventoAviso")
+	local current = inRound and ReplicatedStorage:GetAttribute("EventoAtual")
+	local kind = current or warning
 	if kind == "Apagao" then
-		eventBanner.Text = if current then "💡 APAGÃO! O professor enxerga pouco" else "⚠ Vai faltar luz..."
+		eventBanner.Text = if current then "Apagão · Visão reduzida" else "⚠ Apagão em instantes"
 	elseif kind == "Chamada" then
-		eventBanner.Text = if current then "📣 CHAMADA! Ele vê tudo em volta" else "⚠ Chamada surpresa chegando..."
+		eventBanner.Text = if current then "Chamada · Vigia todos os lados" else "⚠ Chamada surpresa"
 	end
-	eventBanner.BackgroundColor3 = if current then UITheme.Colors.Bad else UITheme.Colors.Info
-	eventBanner.Visible = kind ~= nil
-	local dark = inRound and current == "Apagao"
-	if dark and not lightingBase then
+	eventBanner.BackgroundColor3 = if current then UITheme.Colors.Bad else UITheme.Colors.Board
+	eventBanner.TextColor3 = if current then UITheme.Colors.Chalk else UITheme.Colors.Accent
+	eventBanner.Visible = kind == "Apagao" or kind == "Chamada"
+	if inRound and warning and warning ~= lastWarning then
+		SoundPlayer.play("EventWarning")
+	elseif not inRound and lastWarning then
+		SoundPlayer.stop("EventWarning")
+	end
+	lastWarning = warning
+	local dark = current == "Apagao"
+	if dark and not darkBefore then
 		lightingBase = { Brightness = Lighting.Brightness, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient }
+		UITheme.tween(Lighting, 0.5, { Brightness = 0.4, Ambient = Color3.fromRGB(25, 28, 45), OutdoorAmbient = Color3.fromRGB(25, 28, 45) })
+	elseif not dark and lightingBase then
+		UITheme.tween(Lighting, 0.5, lightingBase)
+		lightingBase = nil
 	end
-	if lightingBase then
-		local goal = if dark then { Brightness = 0.4, Ambient = Color3.fromRGB(25, 28, 45), OutdoorAmbient = Color3.fromRGB(25, 28, 45) } else lightingBase
-		UITheme.tween(Lighting, 0.5, goal)
-		if not dark then
-			lightingBase = nil
-		end
-	end
+	darkBefore = dark
 end
 for _, name in { "EventoAviso", "EventoAtual" } do
 	ReplicatedStorage:GetAttributeChangedSignal(name):Connect(updateEvent)
 end
 ReplicatedStorage:GetAttributeChangedSignal(RoundState.ATTR_STATE):Connect(updateEvent)
+player:GetAttributeChangedSignal("Role"):Connect(updateEvent)
+player:GetAttributeChangedSignal("Eliminado"):Connect(updateEvent)
+updateEvent()
 
 local elapsed = 0
 RunService.Heartbeat:Connect(function(dt)
 	elapsed += dt
-	if elapsed < 0.2 then
+	if elapsed < 0.1 then
 		return
 	end
 	elapsed = 0
@@ -583,33 +674,32 @@ RunService.Heartbeat:Connect(function(dt)
 		or player:GetAttribute("Role") ~= "Aluno"
 		or player:GetAttribute("Eliminado")
 	then
+		TeacherPresence.clear()
 		return
 	end
 	local target = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not target then
+		TeacherPresence.clear()
+		return
+	end
+	local actor = professor()
+	local from = actor and actor.character:FindFirstChild("HumanoidRootPart")
+	TeacherPresence.update(target, from)
+	if not from or actor.holder:GetAttribute("DeCostas") then
 		return
 	end
 	local event = ReplicatedStorage:GetAttribute("EventoAtual")
-	for _, actor in actors() do
-		local other = actor.holder
-		if other:GetAttribute("Role") == "Professor" and not other:GetAttribute("DeCostas") then
-			local from = actor.character and actor.character:FindFirstChild("HumanoidRootPart")
-			if from then
-				local direction = target.Position - from.Position
-				if
-					direction.Magnitude > 0
-					and direction.Magnitude <= Config.CATCH_DISTANCE * (if event == "Apagao" then Config.BLACKOUT_VISION else 1)
-					and from.CFrame.LookVector:Dot(direction.Unit) >= (if event == "Chamada" then -1 else Config.CATCH_VIEW_DOT)
-				then
-					local params = RaycastParams.new()
-					params.FilterType = Enum.RaycastFilterType.Exclude
-					params.FilterDescendantsInstances = { actor.character }
-					local hit = Workspace:Raycast(from.Position, direction, params)
-					alert.Visible = not hit or hit.Instance:IsDescendantOf(player.Character)
-				end
-			end
-			break
-		end
+	local direction = target.Position - from.Position
+	if
+		direction.Magnitude > 0
+		and direction.Magnitude <= Config.CATCH_DISTANCE * (if event == "Apagao" then Config.BLACKOUT_VISION else 1)
+		and from.CFrame.LookVector:Dot(direction.Unit) >= (if event == "Chamada" then -1 else Config.CATCH_VIEW_DOT)
+	then
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { actor.character }
+		local hit = Workspace:Raycast(from.Position, direction, params)
+		alert.Visible = not hit or hit.Instance:IsDescendantOf(player.Character)
 	end
 end)
 
