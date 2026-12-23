@@ -2,7 +2,7 @@
 -- 4.5 — Catálogo de cosméticos. Offset é relativo ao ponto de encaixe na cabeça ou nas costas.
 export type Piece = {
 	Shape: string?, -- "Block", "Cylinder" ou "Ball" para peças sem malha
-	Mesh: { Template: string, TextureId: string }?,
+	Mesh: { Template: string, TextureId: string? }?,
 	Size: Vector3,
 	Offset: CFrame,
 	Color: Color3,
@@ -17,9 +17,10 @@ export type Item = {
 	PreviewColor: Color3?,
 }
 
-local UP = CFrame.Angles(0, 0, math.rad(90)) -- cilindros do Roblox ficam deitados no eixo X
 local SCHOOL_BAG_SIZE = Vector3.new(1.41, 2, 1.44)
 local SCHOOL_BAG_OFFSET = CFrame.new(0, -0.05, 0.45) * CFrame.Angles(0, math.pi, 0)
+local PENCIL_AT_EAR = CFrame.new(0.62, -0.37, 0.02) * CFrame.Angles(math.rad(12), 0, 0)
+local PENCIL_TIP = CFrame.Angles(-math.pi / 2, 0, 0)
 
 local Items: { Item } = {
 	{
@@ -29,15 +30,9 @@ local Items: { Item } = {
 		Price = 50,
 		Pieces = {
 			{
-				Shape = "Ball",
-				Size = Vector3.new(1.3, 0.8, 1.3),
-				Offset = CFrame.new(0, 0.15, 0),
-				Color = Color3.fromRGB(52, 98, 196),
-			},
-			{
-				Shape = "Block",
-				Size = Vector3.new(1.1, 0.1, 0.8),
-				Offset = CFrame.new(0, 0, -0.75),
+				Mesh = { Template = "SchoolCap" },
+				Size = Vector3.new(1.23, 0.83, 1.76),
+				Offset = CFrame.new(0, -0.015, -0.28) * CFrame.Angles(math.rad(3), math.pi, 0),
 				Color = Color3.fromRGB(52, 98, 196),
 			},
 		},
@@ -47,30 +42,13 @@ local Items: { Item } = {
 		Name = "Coroa de papel",
 		Slot = "Chapeu",
 		Price = 80,
+		PreviewColor = Color3.fromRGB(219, 178, 63),
 		Pieces = {
 			{
-				Shape = "Cylinder",
-				Size = Vector3.new(0.5, 1.3, 1.3),
-				Offset = CFrame.new(0, 0.2, 0) * UP,
-				Color = Color3.fromRGB(255, 214, 70),
-			},
-			{
-				Shape = "Block",
-				Size = Vector3.new(0.25, 0.35, 0.25),
-				Offset = CFrame.new(0, 0.6, -0.55) * CFrame.Angles(0, 0, math.rad(45)),
-				Color = Color3.fromRGB(255, 214, 70),
-			},
-			{
-				Shape = "Block",
-				Size = Vector3.new(0.25, 0.35, 0.25),
-				Offset = CFrame.new(0.5, 0.6, 0.25) * CFrame.Angles(0, 0, math.rad(45)),
-				Color = Color3.fromRGB(255, 214, 70),
-			},
-			{
-				Shape = "Block",
-				Size = Vector3.new(0.25, 0.35, 0.25),
-				Offset = CFrame.new(-0.5, 0.6, 0.25) * CFrame.Angles(0, 0, math.rad(45)),
-				Color = Color3.fromRGB(255, 214, 70),
+				Mesh = { Template = "PaperCrown", TextureId = "rbxassetid://92837287395887" },
+				Size = Vector3.new(1.27, 0.90, 1.10),
+				Offset = CFrame.new(0, 0.38, 0),
+				Color = Color3.new(1, 1, 1),
 			},
 		},
 	},
@@ -79,24 +57,13 @@ local Items: { Item } = {
 		Name = "Chapéu de formatura",
 		Slot = "Chapeu",
 		Price = 150,
+		PreviewColor = Color3.fromRGB(36, 41, 58),
 		Pieces = {
 			{
-				Shape = "Cylinder",
-				Size = Vector3.new(0.5, 1.2, 1.2),
-				Offset = CFrame.new(0, 0.15, 0) * UP,
-				Color = Color3.fromRGB(30, 30, 36),
-			},
-			{
-				Shape = "Block",
-				Size = Vector3.new(1.8, 0.1, 1.8),
-				Offset = CFrame.new(0, 0.45, 0) * CFrame.Angles(0, math.rad(45), 0),
-				Color = Color3.fromRGB(30, 30, 36),
-			},
-			{
-				Shape = "Block",
-				Size = Vector3.new(0.08, 0.7, 0.08),
-				Offset = CFrame.new(0.7, 0.15, 0),
-				Color = Color3.fromRGB(255, 201, 60),
+				Mesh = { Template = "GraduationCap", TextureId = "rbxassetid://1605213485" },
+				Size = Vector3.new(1.81, 0.74, 1.81),
+				Offset = CFrame.new(0, 0.13, 0.03),
+				Color = Color3.new(1, 1, 1),
 			},
 		},
 	},
@@ -107,16 +74,35 @@ local Items: { Item } = {
 		Price = 30,
 		Pieces = {
 			{
-				Shape = "Cylinder",
-				Size = Vector3.new(1.4, 0.2, 0.2),
-				Offset = CFrame.new(0.65, -0.3, 0) * CFrame.Angles(0, math.rad(90), 0),
+				Mesh = { Template = "PencilCylinder" },
+				Size = Vector3.new(0.13, 0.127, 0.978),
+				Offset = PENCIL_AT_EAR * CFrame.new(0, 0, 0.04),
 				Color = Color3.fromRGB(250, 200, 40),
 			},
 			{
-				Shape = "Ball",
-				Size = Vector3.new(0.22, 0.22, 0.22),
-				Offset = CFrame.new(0.65, -0.3, -0.72),
-				Color = Color3.fromRGB(235, 140, 150),
+				Mesh = { Template = "PencilCylinder" },
+				Size = Vector3.new(0.13, 0.127, 0.052),
+				Offset = PENCIL_AT_EAR * CFrame.new(0, 0, 0.55),
+				Color = Color3.fromRGB(151, 156, 167),
+				Material = "Metal",
+			},
+			{
+				Mesh = { Template = "PencilCylinder" },
+				Size = Vector3.new(0.13, 0.127, 0.067),
+				Offset = PENCIL_AT_EAR * CFrame.new(0, 0, 0.61),
+				Color = Color3.fromRGB(246, 144, 179),
+			},
+			{
+				Mesh = { Template = "PencilCone" },
+				Size = Vector3.new(0.13, 0.18, 0.125),
+				Offset = PENCIL_AT_EAR * CFrame.new(0, 0, -0.53) * PENCIL_TIP,
+				Color = Color3.fromRGB(255, 204, 153),
+			},
+			{
+				Mesh = { Template = "PencilCone" },
+				Size = Vector3.new(0.081, 0.13, 0.075),
+				Offset = PENCIL_AT_EAR * CFrame.new(0, 0, -0.58) * PENCIL_TIP,
+				Color = Color3.fromRGB(22, 23, 27),
 			},
 		},
 	},

@@ -1249,24 +1249,30 @@ local ok, err = pcall(function()
 		assert(reloaded.Coins == balance and reloaded.Owned[cheap.Id] and reloaded.Equipped.Chapeu == cheap.Id, "Dados não persistiram após reconexão")
 		assert(reloaded.Wins == 1, "Vitórias não persistiram")
 		local catalog = require(replicated.Shared.CosmeticDefinitions)
-		local previousBag = nil
-		for _, id in { "MochilaAzul", "MochilaVermelha", "MochilaFoguete" } do
-			local item = catalog.ById[id]
-			local spec = item.Pieces[1]
+		for _, item in catalog.Items do
+			local modelName = "Cosmetico_" .. item.Slot
+			local previousModel = student.Character:FindFirstChild(modelName)
+			local attachmentName = if item.Slot == "Chapeu" then "HatAttachment" else "BodyBackAttachment"
+			local anchor = student.Character:FindFirstChild(attachmentName, true)
+			assert(anchor, "Encaixe ausente no personagem: " .. attachmentName)
 			data.update(student, function(profile)
 				profile.Coins += item.Price
 			end)
-			assert(shop.request(student, "Comprar", id).Ok, "Compra da mochila recusada: " .. id)
-			local bag = student.Character:FindFirstChild("Cosmetico_Mochila")
-			assert(bag and bag:GetAttribute("Cosmetico") == id, "Mochila ausente: " .. id)
-			local mesh = bag:FindFirstChildOfClass("MeshPart")
-			assert(mesh and mesh.TextureID == spec.Mesh.TextureId, "Textura equipada incorreta: " .. id)
-			local anchor = student.Character:FindFirstChild("BodyBackAttachment", true)
-			local weld = mesh:FindFirstChildOfClass("WeldConstraint")
-			assert(anchor and weld and weld.Part1 == anchor.Parent and not mesh.Anchored and not mesh.CanCollide, "Encaixe da mochila incorreto")
-			assert((mesh.Position - (anchor.WorldCFrame * spec.Offset).Position).Magnitude < 0.05, "Posição da mochila incorreta")
-			assert(not previousBag or not previousBag.Parent, "A mochila anterior ficou no avatar")
-			previousBag = bag
+			assert(shop.request(student, "Comprar", item.Id).Ok, "Compra recusada: " .. item.Id)
+			local model = student.Character:FindFirstChild(modelName)
+			assert(model and model:GetAttribute("Cosmetico") == item.Id, "Cosmético ausente: " .. item.Id)
+			assert(#model:GetChildren() == #item.Pieces, "Peças ausentes no personagem: " .. item.Id)
+			for index, spec in item.Pieces do
+				local part = model:FindFirstChild("Peca" .. index)
+				local weld = part and part:FindFirstChildOfClass("WeldConstraint")
+				assert(weld and weld.Part1 == anchor.Parent and not part.Anchored and not part.CanCollide, "Encaixe incorreto: " .. item.Id)
+				assert((part.Position - (anchor.WorldCFrame * spec.Offset).Position).Magnitude < 0.05, "Posição incorreta: " .. item.Id)
+				if spec.Mesh then
+					local template = replicated.Shared.CosmeticMeshes[spec.Mesh.Template]
+					assert(part:IsA("MeshPart") and part.MeshId == template.MeshId and part.TextureID == (spec.Mesh.TextureId or ""), "Malha equipada incorreta: " .. item.Id)
+				end
+			end
+			assert(not previousModel or not previousModel.Parent, "O cosmético anterior ficou no avatar")
 			task.wait(0.4)
 		end
 		-- Trava de sessão: outro servidor com o jogador impede salvar por cima.

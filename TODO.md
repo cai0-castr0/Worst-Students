@@ -91,7 +91,7 @@ Os cenários de teste ficam em `tests/`; rode `node tests/run-studio-tests.cjs` 
 - [ ] **4.9 — Analytics:** conferir no Creator Dashboard o funil de entrada, os eventos de primeira rodada, saída e retorno e os eventos de economia.
 - [ ] **4.10 — Insígnias:** criar as insígnias de primeira vitória, primeiro flagra e 100 tarefas no Creator Dashboard, configurar os IDs em `Config.BADGES` e testar a concessão.
 - [ ] **4.11 — Fidelidade ao original:** comparar as telas, fluxos e mecânicas do jogo que nos inspira com o nosso e ajustar o que falta, usando identidade própria (nome, arte, sons, textos e código nossos) e sem copiar assets ou marca. Ver Decisões.
-- [ ] **Modelos mais detalhados para a loja:** selecionar modelos para os chapéus e validar a leitura na prévia 3D, o encaixe no avatar e as permissões das malhas e texturas. Conferir também o carregamento das mochilas no place privado publicado.
+- [ ] **Cosméticos no place privado publicado:** confirmar o carregamento das malhas e texturas dos acessórios de cabeça e das mochilas, a prévia 3D da loja e o encaixe no avatar.
 - [ ] Criar ou selecionar cosméticos, animações, sons, ícone e imagens; conferir permissões de uso e publicar os assets necessários.
 - [ ] Preparar nome e descrições em português e inglês, imagens da página, limite de jogadores e classificação etária.
 - [ ] Testar dados, compras com moeda do jogo, cosméticos e insígnias em ambiente apropriado; confirmar que falhas não causam perda ou duplicação de progresso.

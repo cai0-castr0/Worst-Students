@@ -57,10 +57,12 @@ if replicated:GetAttribute("TestShopUI") then
 				assert(part.Color == spec.Color and part.Size == spec.Size and part.Anchored and not part.CanCollide, part.Name)
 				if spec.Mesh then
 					local template = replicated.Shared.CosmeticMeshes[spec.Mesh.Template]
-					assert(part:IsA("MeshPart") and part.MeshId == template.MeshId and part.TextureID == spec.Mesh.TextureId, "Malha da prévia incorreta: " .. item.Id)
+					assert(part:IsA("MeshPart") and part.MeshId == template.MeshId and part.TextureID == (spec.Mesh.TextureId or ""), "Malha da prévia incorreta: " .. item.Id)
 					table.insert(meshes, part)
 					assetsLoaded[part.MeshId] = false
-					assetsLoaded[part.TextureID] = false
+					if part.TextureID ~= "" then
+						assetsLoaded[part.TextureID] = false
+					end
 				end
 			end
 			previews[item.Id] = model

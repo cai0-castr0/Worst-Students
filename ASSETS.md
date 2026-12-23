@@ -6,6 +6,9 @@ Os IDs de áudio e animação ficam em `src/shared/Config.luau`. Verifique a dis
 
 - Mochilas azul e vermelha: [School Bags](https://create.roblox.com/store/asset/1097274940/School-Bags), de qavu9. O catálogo reutiliza a malha `727171042` com as texturas originais `727160935` e `727160793`.
 - A mochila foguete usa a malha `10452486271` e a textura `10393970026` de um modelo publicado por OnionSmoothie32 e creditado a Rando Toons na descrição. [Low-Poly Jetpack!](https://create.roblox.com/store/asset/10452500112/LowPoly-Jetpack)
+- O boné escolar usa a malha de YT_PHNXRBLX, tingida de azul. [Red Baseball Cap](https://create.roblox.com/store/asset/15763589088/Red-Baseball-Cap)
+- A coroa e o chapéu de formatura usam as malhas e texturas dos modelos de LePrincedu81 e NightWolf9029. [LowPoly Crown](https://create.roblox.com/store/asset/123125997469164/LowPoly-Crown) · [Graduation Cap](https://create.roblox.com/store/asset/1606189510/Graduation-Cap)
+- O lápis reutiliza as malhas de Professional_Jake, com escala e cores ajustadas para o encaixe na orelha. [Pencil](https://create.roblox.com/store/asset/4831714887/Pencil)
 
 ## Sons da Creator Store
 

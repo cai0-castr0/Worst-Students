@@ -15,7 +15,7 @@ function CosmeticModel.build(item: Catalog.Item, origin: CFrame): Model
 			local template = meshTemplates:FindFirstChild(spec.Mesh.Template)
 			assert(template and template:IsA("MeshPart"), "Malha de cosmético ausente: " .. spec.Mesh.Template)
 			local meshPart = template:Clone()
-			meshPart.TextureID = spec.Mesh.TextureId
+			meshPart.TextureID = spec.Mesh.TextureId or ""
 			part = meshPart
 		else
 			local primitive = Instance.new("Part")

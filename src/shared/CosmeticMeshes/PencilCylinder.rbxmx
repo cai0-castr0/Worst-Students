@@ -1,0 +1,26 @@
+<roblox version="4">
+  <Item class="MeshPart" referent="RBX0">
+    <Properties>
+      <string name="Name">PencilCylinder</string>
+      <Content name="MeshId">
+        <url>rbxassetid://3122849008</url>
+      </Content>
+      <Vector3 name="InitialSize">
+        <X>39.623997</X>
+        <Y>39.623997</Y>
+        <Z>39.878002</Z>
+      </Vector3>
+      <Vector3 name="size">
+        <X>39.623997</X>
+        <Y>39.623997</Y>
+        <Z>39.878002</Z>
+      </Vector3>
+      <bool name="Anchored">true</bool>
+      <bool name="CanCollide">false</bool>
+      <bool name="CanQuery">false</bool>
+      <bool name="CanTouch">false</bool>
+      <bool name="CastShadow">false</bool>
+      <bool name="Massless">true</bool>
+    </Properties>
+  </Item>
+</roblox>
