@@ -13,6 +13,60 @@ until replicated:GetAttribute("TestTaskReady")
 	or replicated:GetAttribute("TestEntrance")
 	or replicated:GetAttribute("TestVoteUI")
 	or replicated:GetAttribute("TestHideReady")
+	or replicated:GetAttribute("TestShopUI")
+if replicated:GetAttribute("TestShopUI") then
+	local report = replicated:WaitForChild("TestShopResponse")
+	local ok, err = pcall(function()
+		local gui = player:WaitForChild("PlayerGui"):WaitForChild("WorstStudentsProgresso", 10)
+		local shop = gui:WaitForChild("Loja")
+		local list = shop:WaitForChild("Itens")
+		local catalog = require(replicated.Shared.CosmeticDefinitions)
+		local starterGui = game:GetService("StarterGui")
+		starterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, false)
+		starterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+		task.wait(0.6)
+		local input = game:GetService("UserInputService"):CreateVirtualInput()
+		local inset = game:GetService("GuiService"):GetGuiInset()
+		local function click(button, opens)
+			for _ = 1, 6 do
+				if shop.Visible == opens then
+					return
+				end
+				local pos = button.AbsolutePosition + button.AbsoluteSize / 2 + inset
+				input:SendMousePosition(pos)
+				task.wait(0.2)
+				input:SendMouseButton(pos, Enum.UserInputType.MouseButton1, true)
+				task.wait(0.1)
+				input:SendMouseButton(pos, Enum.UserInputType.MouseButton1, false)
+				task.wait(0.4)
+			end
+			assert(shop.Visible == opens, "Clique sem resposta em " .. button.Name)
+		end
+		assert(not shop.Visible and not list.BoneEscolar.Previa.CurrentCamera, "Prévias carregadas antes de abrir")
+		click(gui.AbrirLoja, true)
+		assert(gui.FundoLoja.Visible, "O fundo da loja não abriu")
+		local previews = {}
+		for _, item in catalog.Items do
+			local preview = list[item.Id].Previa
+			local model = preview:FindFirstChildOfClass("Model")
+			assert(preview.CurrentCamera and model and model:GetAttribute("Cosmetico") == item.Id, "Prévia incorreta: " .. item.Id)
+			assert(#model:GetChildren() == #item.Pieces, "Peças ausentes: " .. item.Id)
+			for index, spec in item.Pieces do
+				local part = model["Peca" .. index]
+				assert(part.Color == spec.Color and part.Size == spec.Size and part.Anchored and not part.CanCollide, part.Name)
+			end
+			previews[item.Id] = model
+		end
+		click(shop.Fechar, false)
+		assert(not gui.FundoLoja.Visible, "O fundo continuou visível depois de fechar")
+		click(gui.AbrirLoja, true)
+		for id, model in previews do
+			assert(model.Parent == list[id].Previa, "Prévia recriada: " .. id)
+		end
+	end)
+	report:FireServer(if ok then "PASS" else tostring(err))
+	return
+end
 if replicated:GetAttribute("TestGymUI") and player:GetAttribute("Role") == "Professor" then
 	local response = replicated:WaitForChild("TestPhase2Response")
 	local gui = player:WaitForChild("PlayerGui"):WaitForChild("WorstStudentsHUD")

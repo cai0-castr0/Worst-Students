@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CosmeticDefinitions = require(Shared:WaitForChild("CosmeticDefinitions"))
+local CosmeticModel = require(Shared:WaitForChild("CosmeticModel"))
 local UITheme = require(script.Parent:WaitForChild("UITheme"))
 local player = Players.LocalPlayer
 
@@ -37,46 +38,55 @@ warning.TextXAlignment = Enum.TextXAlignment.Left
 warning.Visible = false
 
 -- Loja
-local shop = UITheme.card(gui, "Loja", UDim2.fromOffset(460, 400))
+local shopBackdrop = Instance.new("Frame")
+shopBackdrop.Name = "FundoLoja"
+shopBackdrop.Size = UDim2.fromScale(1, 1)
+shopBackdrop.BackgroundColor3 = Color3.fromRGB(13, 24, 29)
+shopBackdrop.BackgroundTransparency = 0.36
+shopBackdrop.BorderSizePixel = 0
+shopBackdrop.Visible = false
+shopBackdrop.Parent = gui
+
+local shopSize = Vector2.new(520, 500)
+local shop = UITheme.card(gui, "Loja", UDim2.fromOffset(shopSize.X, shopSize.Y))
 shop.AnchorPoint = Vector2.new(0.5, 0.5)
-shop.Position = UDim2.fromScale(0.5, 0.55)
+shop.Position = UDim2.fromScale(0.5, 0.5)
 shop.Visible = false
-local limit = Instance.new("UISizeConstraint")
-limit.MaxSize = Vector2.new(460, 400)
-limit.Parent = shop
 local scale = Instance.new("UIScale")
 scale.Parent = shop
 local shopTitle =
-	UITheme.text(shop, "Titulo", "Loja de cosméticos", 24, UITheme.Fonts.Title, UITheme.Colors.Accent)
-shopTitle.Position = UDim2.fromOffset(16, 10)
-shopTitle.Size = UDim2.new(1, -80, 0, 30)
+	UITheme.text(shop, "Titulo", "Cosméticos", 26, UITheme.Fonts.Title, UITheme.Colors.Accent)
+shopTitle.Position = UDim2.fromOffset(16, 12)
+shopTitle.Size = UDim2.new(1, -216, 0, 36)
 shopTitle.TextXAlignment = Enum.TextXAlignment.Left
-local close = UITheme.button(shop, "Fechar", "X", UITheme.Colors.Bad)
+local shopBalance = UITheme.text(shop, "Saldo", "", 16, UITheme.Fonts.Strong)
+shopBalance.AnchorPoint = Vector2.new(1, 0)
+shopBalance.Position = UDim2.new(1, -60, 0, 12)
+shopBalance.Size = UDim2.fromOffset(142, 36)
+shopBalance.TextXAlignment = Enum.TextXAlignment.Right
+local close = UITheme.button(shop, "Fechar", "×", UITheme.Colors.Bad)
 close.AnchorPoint = Vector2.new(1, 0)
-close.Position = UDim2.new(1, -12, 0, 10)
-close.Size = UDim2.fromOffset(36, 32)
-local status = UITheme.text(
-	shop,
-	"Mensagem",
-	"Ganhe moedas fazendo tarefas, flagrando e vencendo.",
-	14,
-	UITheme.Fonts.Body,
-	UITheme.Colors.Muted
-)
+close.Position = UDim2.new(1, -12, 0, 12)
+close.Size = UDim2.fromOffset(36, 36)
+local status = UITheme.text(shop, "Mensagem", "", 14, UITheme.Fonts.Body)
 status.Position = UDim2.new(0, 16, 1, -36)
 status.Size = UDim2.new(1, -32, 0, 28)
 local list = Instance.new("ScrollingFrame")
 list.Name = "Itens"
 list.BackgroundTransparency = 1
 list.BorderSizePixel = 0
-list.Position = UDim2.fromOffset(12, 48)
-list.Size = UDim2.new(1, -24, 1, -92)
+list.Position = UDim2.fromOffset(12, 58)
+list.Size = UDim2.new(1, -24, 1, -100)
 list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 list.CanvasSize = UDim2.new()
+list.ScrollingDirection = Enum.ScrollingDirection.Y
 list.ScrollBarThickness = 6
+list.ScrollBarImageColor3 = UITheme.Colors.Muted
 list.Parent = shop
-local layout = Instance.new("UIListLayout")
-layout.Padding = UDim.new(0, 6)
+local layout = Instance.new("UIGridLayout")
+layout.CellPadding = UDim2.fromOffset(8, 8)
+layout.CellSize = UDim2.new(0.5, -8, 0, 174)
+layout.FillDirectionMaxCells = 2
 layout.SortOrder = Enum.SortOrder.LayoutOrder
 layout.Parent = list
 
@@ -90,6 +100,7 @@ end
 local function refreshShop()
 	local coins = player:GetAttribute("Moedas") or 0
 	coinsText.Text = `🪙 {coins}`
+	shopBalance.Text = `{coins} moedas`
 	for id, row in rows do
 		local item = CosmeticDefinitions.ById[id]
 		local equipped = player:GetAttribute("Equipado_" .. item.Slot) == id
@@ -100,7 +111,7 @@ local function refreshShop()
 			row.action.Text = "Equipar"
 			UITheme.setColor(row.action, UITheme.Colors.Info)
 		else
-			row.action.Text = `🪙 {item.Price}`
+			row.action.Text = `Comprar · {item.Price}`
 			UITheme.setColor(
 				row.action,
 				if coins >= item.Price then UITheme.Colors.Good else Color3.fromRGB(80, 90, 96)
@@ -133,30 +144,27 @@ for index, item in CosmeticDefinitions.Items do
 	local row = Instance.new("Frame")
 	row.Name = item.Id
 	row.LayoutOrder = index
-	row.Size = UDim2.new(1, -8, 0, 48)
 	row.BackgroundColor3 = UITheme.Colors.BoardLight
 	row.BorderSizePixel = 0
 	UITheme.corner(row, 10)
 	row.Parent = list
-	local name = UITheme.text(row, "Nome", item.Name, 18, UITheme.Fonts.Strong)
-	name.Position = UDim2.fromOffset(12, 4)
-	name.Size = UDim2.new(1, -150, 0, 24)
-	name.TextXAlignment = Enum.TextXAlignment.Left
-	local slot = UITheme.text(
-		row,
-		"Tipo",
-		CosmeticDefinitions.SlotNames[item.Slot],
-		13,
-		UITheme.Fonts.Body,
-		UITheme.Colors.Muted
-	)
-	slot.Position = UDim2.fromOffset(12, 26)
-	slot.Size = UDim2.new(1, -150, 0, 18)
-	slot.TextXAlignment = Enum.TextXAlignment.Left
+	local preview = Instance.new("ViewportFrame")
+	preview.Name = "Previa"
+	preview.Position = UDim2.fromOffset(7, 7)
+	preview.Size = UDim2.new(1, -14, 0, 100)
+	preview.BackgroundColor3 = Color3.fromRGB(75, 97, 104):Lerp(item.Pieces[1].Color, 0.31)
+	preview.Ambient = Color3.fromRGB(198, 204, 218)
+	preview.LightColor = Color3.fromRGB(255, 244, 221)
+	preview.LightDirection = Vector3.new(-1, -1.5, -0.6)
+	UITheme.corner(preview, 8)
+	preview.Parent = row
+	local name = UITheme.text(row, "Nome", item.Name, 16, UITheme.Fonts.Strong)
+	name.Position = UDim2.fromOffset(8, 109)
+	name.Size = UDim2.new(1, -16, 0, 23)
 	local action = UITheme.button(row, "Acao", "", UITheme.Colors.Good)
-	action.AnchorPoint = Vector2.new(1, 0.5)
-	action.Position = UDim2.new(1, -8, 0.5, 0)
-	action.Size = UDim2.fromOffset(120, 36)
+	action.Position = UDim2.fromOffset(8, 135)
+	action.Size = UDim2.new(1, -16, 0, 32)
+	action:FindFirstChildOfClass("UITextSizeConstraint").MaxTextSize = 16
 	action.Activated:Connect(function()
 		if player:GetAttribute("Equipado_" .. item.Slot) == item.Id then
 			request("Desequipar", item.Slot)
@@ -166,17 +174,43 @@ for index, item in CosmeticDefinitions.Items do
 			request("Comprar", item.Id)
 		end
 	end)
-	rows[item.Id] = { action = action }
+	rows[item.Id] = { action = action, preview = preview }
+end
+
+local function buildPreviews()
+	for id, row in rows do
+		if not row.preview.CurrentCamera then
+			local item = CosmeticDefinitions.ById[id]
+			local model = CosmeticModel.build(item, CFrame.identity)
+			local bounds, size = model:GetBoundingBox()
+			local distance = (size.Magnitude / 2) / math.sin(math.rad(15)) * 1.06
+			local angle = if item.Slot == "Mochila" then Vector3.new(-0.54, 0.29, 1) else Vector3.new(0.75, 0.49, -1)
+			local camera = Instance.new("Camera")
+			camera.FieldOfView = 30
+			camera.CFrame = CFrame.lookAt(bounds.Position + angle.Unit * distance, bounds.Position)
+			camera.Parent = row.preview
+			model.Parent = row.preview
+			row.preview.CurrentCamera = camera
+		end
+	end
+end
+
+local function fitShop()
+	local size = gui.AbsoluteSize - Vector2.new(24, 24)
+	scale.Scale = math.clamp(math.min(size.X / shopSize.X, size.Y / shopSize.Y), 0.35, 1)
 end
 
 local function setShop(open)
 	shop.Visible = open and inLobby()
+	shopBackdrop.Visible = shop.Visible
+	wallet.Visible = not shop.Visible
 	if shop.Visible then
-		local viewport = workspace.CurrentCamera.ViewportSize
-		scale.Scale = math.clamp(math.min(viewport.X / 520, viewport.Y / 460), 0.6, 1)
+		fitShop()
+		buildPreviews()
 		refreshShop()
 	end
 end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitShop)
 shopButton.Activated:Connect(function()
 	setShop(not shop.Visible)
 end)
@@ -277,7 +311,7 @@ local function update()
 	local state = ReplicatedStorage:GetAttribute("RoundState")
 	shopButton.Visible = inLobby()
 	if not inLobby() then
-		shop.Visible = false
+		setShop(false)
 	end
 	local gained = player:GetAttribute("MoedasRodada")
 	earned.Visible = state == "Ending" and gained ~= nil

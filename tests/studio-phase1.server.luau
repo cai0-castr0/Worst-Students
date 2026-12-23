@@ -139,6 +139,21 @@ local function findRoles()
 end
 
 local ok, err = pcall(function()
+	if testName == "WorstStudents:shopui" then
+		local report = Instance.new("RemoteEvent")
+		report.Name = "TestShopResponse"
+		report.Parent = replicated
+		local result
+		report.OnServerEvent:Connect(function(_, message)
+			result = message
+		end)
+		replicated:SetAttribute("TestShopUI", true)
+		waitUntil(function()
+			return result ~= nil
+		end, 45, "interface de cosméticos")
+		assert(result == "PASS", result)
+		return
+	end
 	if testName == "WorstStudents:ambient" then
 		local collection = game:GetService("CollectionService")
 		waitUntil(function()

@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CosmeticDefinitions = require(ReplicatedStorage.Shared.CosmeticDefinitions)
+local CosmeticModel = require(ReplicatedStorage.Shared.CosmeticModel)
 local DataService = require(script.Parent.DataService)
 local ProgressService = require(script.Parent.ProgressService)
 local AnalyticsTracker = require(script.Parent.AnalyticsTracker)
@@ -38,27 +39,13 @@ local function publish(player)
 end
 
 local function build(item, anchor)
-	local model = Instance.new("Model")
-	model.Name = "Cosmetico_" .. item.Slot
-	model:SetAttribute("Cosmetico", item.Id)
-	for index, spec in item.Pieces do
-		local part = Instance.new("Part")
-		part.Name = "Peca" .. index
-		part.Shape = Enum.PartType[spec.Shape]
-		part.Size = spec.Size
-		part.Color = spec.Color
-		part.Material = if spec.Material then Enum.Material[spec.Material] else Enum.Material.SmoothPlastic
-		part.TopSurface, part.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-		-- Não atrapalha física, toque nem os raios do flagra.
-		part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
-		part.Massless = true
-		part.CastShadow = false
-		part.CFrame = anchor.WorldCFrame * spec.Offset
+	local model = CosmeticModel.build(item, anchor.WorldCFrame)
+	for _, part in model:GetChildren() do
 		local weld = Instance.new("WeldConstraint")
 		weld.Part0 = part
 		weld.Part1 = anchor.Parent
 		weld.Parent = part
-		part.Parent = model
+		part.Anchored = false
 	end
 	return model
 end
