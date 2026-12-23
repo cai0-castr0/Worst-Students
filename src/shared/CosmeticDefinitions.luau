@@ -1,16 +1,25 @@
 --!strict
--- 4.5 — Catálogo de cosméticos. Cada item é montado com peças simples (sem assets de terceiros),
--- presas na cabeça (Chapeu) ou nas costas (Mochila). Offset é relativo ao ponto de encaixe.
+-- 4.5 — Catálogo de cosméticos. Offset é relativo ao ponto de encaixe na cabeça ou nas costas.
 export type Piece = {
-	Shape: string, -- "Block", "Cylinder" ou "Ball"
+	Shape: string?, -- "Block", "Cylinder" ou "Ball" para peças sem malha
+	Mesh: { Template: string, TextureId: string }?,
 	Size: Vector3,
 	Offset: CFrame,
 	Color: Color3,
 	Material: string?,
 }
-export type Item = { Id: string, Name: string, Slot: string, Price: number, Pieces: { Piece } }
+export type Item = {
+	Id: string,
+	Name: string,
+	Slot: string,
+	Price: number,
+	Pieces: { Piece },
+	PreviewColor: Color3?,
+}
 
 local UP = CFrame.Angles(0, 0, math.rad(90)) -- cilindros do Roblox ficam deitados no eixo X
+local SCHOOL_BAG_SIZE = Vector3.new(1.41, 2, 1.44)
+local SCHOOL_BAG_OFFSET = CFrame.new(0, -0.05, 0.45) * CFrame.Angles(0, math.pi, 0)
 
 local Items: { Item } = {
 	{
@@ -116,18 +125,13 @@ local Items: { Item } = {
 		Name = "Mochila azul",
 		Slot = "Mochila",
 		Price = 60,
+		PreviewColor = Color3.fromRGB(60, 120, 210),
 		Pieces = {
 			{
-				Shape = "Block",
-				Size = Vector3.new(1.6, 1.8, 0.7),
-				Offset = CFrame.new(0, 0, 0.35),
-				Color = Color3.fromRGB(60, 120, 210),
-			},
-			{
-				Shape = "Block",
-				Size = Vector3.new(1.2, 0.7, 0.3),
-				Offset = CFrame.new(0, -0.4, 0.8),
-				Color = Color3.fromRGB(45, 95, 170),
+				Mesh = { Template = "SchoolBag", TextureId = "rbxassetid://727160935" },
+				Size = SCHOOL_BAG_SIZE,
+				Offset = SCHOOL_BAG_OFFSET,
+				Color = Color3.new(1, 1, 1),
 			},
 		},
 	},
@@ -136,18 +140,13 @@ local Items: { Item } = {
 		Name = "Mochila vermelha",
 		Slot = "Mochila",
 		Price = 60,
+		PreviewColor = Color3.fromRGB(205, 60, 60),
 		Pieces = {
 			{
-				Shape = "Block",
-				Size = Vector3.new(1.6, 1.8, 0.7),
-				Offset = CFrame.new(0, 0, 0.35),
-				Color = Color3.fromRGB(205, 60, 60),
-			},
-			{
-				Shape = "Block",
-				Size = Vector3.new(1.2, 0.7, 0.3),
-				Offset = CFrame.new(0, -0.4, 0.8),
-				Color = Color3.fromRGB(165, 45, 45),
+				Mesh = { Template = "SchoolBag", TextureId = "rbxassetid://727160793" },
+				Size = SCHOOL_BAG_SIZE,
+				Offset = SCHOOL_BAG_OFFSET,
+				Color = Color3.new(1, 1, 1),
 			},
 		},
 	},

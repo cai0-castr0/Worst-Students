@@ -1,6 +1,10 @@
-﻿# Recursos de áudio e animação
+﻿# Recursos do jogo
 
-Os IDs usados pelo jogo ficam em `src/shared/Config.luau`. A disponibilidade e as permissões devem ser verificadas novamente ao publicar ou mudar a experiência de proprietário.
+Os IDs de áudio e animação ficam em `src/shared/Config.luau`. Verifique a disponibilidade e as permissões dos assets ao publicar ou mudar a experiência de proprietário.
+
+## Modelos da Creator Store
+
+- Mochilas azul e vermelha: [School Bags](https://create.roblox.com/store/asset/1097274940/School-Bags), de qavu9. O catálogo reutiliza a malha `727171042` com as texturas originais `727160935` e `727160793`.
 
 ## Sons da Creator Store
 

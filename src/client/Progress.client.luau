@@ -152,7 +152,7 @@ for index, item in CosmeticDefinitions.Items do
 	preview.Name = "Previa"
 	preview.Position = UDim2.fromOffset(7, 7)
 	preview.Size = UDim2.new(1, -14, 0, 100)
-	preview.BackgroundColor3 = Color3.fromRGB(75, 97, 104):Lerp(item.Pieces[1].Color, 0.31)
+	preview.BackgroundColor3 = Color3.fromRGB(75, 97, 104):Lerp(item.PreviewColor or item.Pieces[1].Color, 0.31)
 	preview.Ambient = Color3.fromRGB(198, 204, 218)
 	preview.LightColor = Color3.fromRGB(255, 244, 221)
 	preview.LightDirection = Vector3.new(-1, -1.5, -0.6)

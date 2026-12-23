@@ -46,6 +46,7 @@ if replicated:GetAttribute("TestShopUI") then
 		click(gui.AbrirLoja, true)
 		assert(gui.FundoLoja.Visible, "O fundo da loja não abriu")
 		local previews = {}
+		local meshes, assetsLoaded = {}, {}
 		for _, item in catalog.Items do
 			local preview = list[item.Id].Previa
 			local model = preview:FindFirstChildOfClass("Model")
@@ -54,8 +55,21 @@ if replicated:GetAttribute("TestShopUI") then
 			for index, spec in item.Pieces do
 				local part = model["Peca" .. index]
 				assert(part.Color == spec.Color and part.Size == spec.Size and part.Anchored and not part.CanCollide, part.Name)
+				if spec.Mesh then
+					local template = replicated.Shared.CosmeticMeshes[spec.Mesh.Template]
+					assert(part:IsA("MeshPart") and part.MeshId == template.MeshId and part.TextureID == spec.Mesh.TextureId, "Malha da prévia incorreta: " .. item.Id)
+					table.insert(meshes, part)
+					assetsLoaded[part.MeshId] = false
+					assetsLoaded[part.TextureID] = false
+				end
 			end
 			previews[item.Id] = model
+		end
+		game:GetService("ContentProvider"):PreloadAsync(meshes, function(asset, status)
+			assetsLoaded[asset] = status == Enum.AssetFetchStatus.Success
+		end)
+		for asset, loaded in assetsLoaded do
+			assert(loaded, "Asset da prévia não carregou: " .. asset)
 		end
 		click(shop.Fechar, false)
 		assert(not gui.FundoLoja.Visible, "O fundo continuou visível depois de fechar")

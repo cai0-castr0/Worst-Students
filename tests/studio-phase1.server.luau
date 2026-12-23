@@ -1248,6 +1248,27 @@ local ok, err = pcall(function()
 		assert(data.isPersistent(teacher), "Novas tentativas não recuperaram o perfil")
 		assert(reloaded.Coins == balance and reloaded.Owned[cheap.Id] and reloaded.Equipped.Chapeu == cheap.Id, "Dados não persistiram após reconexão")
 		assert(reloaded.Wins == 1, "Vitórias não persistiram")
+		local catalog = require(replicated.Shared.CosmeticDefinitions)
+		local previousBag = nil
+		for _, id in { "MochilaAzul", "MochilaVermelha" } do
+			local item = catalog.ById[id]
+			local spec = item.Pieces[1]
+			data.update(student, function(profile)
+				profile.Coins += item.Price
+			end)
+			assert(shop.request(student, "Comprar", id).Ok, "Compra da mochila recusada: " .. id)
+			local bag = student.Character:FindFirstChild("Cosmetico_Mochila")
+			assert(bag and bag:GetAttribute("Cosmetico") == id, "Mochila ausente: " .. id)
+			local mesh = bag:FindFirstChildOfClass("MeshPart")
+			assert(mesh and mesh.TextureID == spec.Mesh.TextureId, "Textura equipada incorreta: " .. id)
+			local anchor = student.Character:FindFirstChild("BodyBackAttachment", true)
+			local weld = mesh:FindFirstChildOfClass("WeldConstraint")
+			assert(anchor and weld and weld.Part1 == anchor.Parent and not mesh.Anchored and not mesh.CanCollide, "Encaixe da mochila incorreto")
+			assert((mesh.Position - (anchor.WorldCFrame * spec.Offset).Position).Magnitude < 0.05, "Posição da mochila incorreta")
+			assert(not previousBag or not previousBag.Parent, "A mochila anterior ficou no avatar")
+			previousBag = bag
+			task.wait(0.4)
+		end
 		-- Trava de sessão: outro servidor com o jogador impede salvar por cima.
 		memory.values["Jogador_" .. teacher.UserId].Lock = { JobId = "outro-servidor", Time = os.time() }
 		assert(not data.save(teacher, false), "Salvou por cima de outro servidor")
