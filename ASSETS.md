@@ -5,6 +5,7 @@ Os IDs de áudio e animação ficam em `src/shared/Config.luau`. Verifique a dis
 ## Modelos da Creator Store
 
 - Mochilas azul e vermelha: [School Bags](https://create.roblox.com/store/asset/1097274940/School-Bags), de qavu9. O catálogo reutiliza a malha `727171042` com as texturas originais `727160935` e `727160793`.
+- A mochila foguete usa a malha `10452486271` e a textura `10393970026` de um modelo publicado por OnionSmoothie32 e creditado a Rando Toons na descrição. [Low-Poly Jetpack!](https://create.roblox.com/store/asset/10452500112/LowPoly-Jetpack)
 
 ## Sons da Creator Store
 

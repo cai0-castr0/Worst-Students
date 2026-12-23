@@ -1250,7 +1250,7 @@ local ok, err = pcall(function()
 		assert(reloaded.Wins == 1, "Vitórias não persistiram")
 		local catalog = require(replicated.Shared.CosmeticDefinitions)
 		local previousBag = nil
-		for _, id in { "MochilaAzul", "MochilaVermelha" } do
+		for _, id in { "MochilaAzul", "MochilaVermelha", "MochilaFoguete" } do
 			local item = catalog.ById[id]
 			local spec = item.Pieces[1]
 			data.update(student, function(profile)
