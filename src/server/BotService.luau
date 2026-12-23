@@ -314,7 +314,7 @@ local function studentBrain(bot, api)
 		local root = rootOf(bot)
 		-- Professor muito perto e olhando: disfarça afastando-se antes de tentar qualquer coisa.
 		local distance, facing = teacherThreat()
-		if root and distance and distance < 12 and facing and facing > 0.3 then
+		if root and distance and distance < 12 and (api.contactClass() or facing > 0.3) then
 			local away = flat(root.Position - api.teacherPosition())
 			if away.Magnitude > 0.1 then
 				if distance < 8 then
@@ -366,6 +366,7 @@ local function studentBrain(bot, api)
 		end
 		local rootNow = rootOf(bot)
 		if not rootNow or (flat(part.Position - rootNow.Position)).Magnitude > 9 then
+			task.wait(0.2)
 			continue -- não chegou perto o bastante (caminho bloqueado ou troca de aula)
 		end
 		faceTowards(bot, part.Position)
@@ -421,8 +422,9 @@ local function teacherBrain(bot, api)
 			chasing = nil
 			local heard, heardDistance = nil, 24
 			local myRoot = rootOf(bot)
+			local contactClass = api.contactClass()
 			for _, student in api.students() do
-				if student:GetAttribute("FazendoTarefa") or student:GetAttribute("Bilhete") then
+				if contactClass or student:GetAttribute("FazendoTarefa") or student:GetAttribute("Bilhete") then
 					doing += 1
 					if api.canSee(bot, student) then
 						visible += 1
@@ -436,6 +438,9 @@ local function teacherBrain(bot, api)
 					end
 				end
 			end
+			if contactClass and chasing then
+				api.useAbility(bot, "CorridaGinasio")
+			end
 			if heard and visible == 0 and not bot:GetAttribute("DeCostas") and random:NextNumber() < 0.25 then
 				faceTowards(bot, heard)
 			end
@@ -446,7 +451,7 @@ local function teacherBrain(bot, api)
 					api.useAbility(bot, "ChamarAtencao")
 				end
 			end
-			if myRoot and not bot:GetAttribute("DeCostas") then
+			if not contactClass and myRoot and not bot:GetAttribute("DeCostas") then
 				for _, student in api.students() do
 					local position = positionOf(student)
 					if
@@ -459,7 +464,7 @@ local function teacherBrain(bot, api)
 					end
 				end
 			end
-			if bot:GetAttribute("DeCostas") then
+			if contactClass or bot:GetAttribute("DeCostas") then
 				table.clear(seen)
 				continue
 			end
@@ -522,7 +527,7 @@ local function teacherBrain(bot, api)
 					local student = chasing
 					local position = student and positionOf(student)
 					return position or best
-				end, 14, 5)
+				end, 14, if api.contactClass() then 2.5 else 5)
 				local students = api.students()
 				local watched = students[random:NextInteger(1, math.max(#students, 1))]
 				local studentPosition = watched and positionOf(watched)

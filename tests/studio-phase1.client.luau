@@ -13,6 +13,19 @@ until replicated:GetAttribute("TestTaskReady")
 	or replicated:GetAttribute("TestEntrance")
 	or replicated:GetAttribute("TestVoteUI")
 	or replicated:GetAttribute("TestHideReady")
+if replicated:GetAttribute("TestGymUI") and player:GetAttribute("Role") == "Professor" then
+	local response = replicated:WaitForChild("TestPhase2Response")
+	local gui = player:WaitForChild("PlayerGui"):WaitForChild("WorstStudentsHUD")
+	local catch = gui:WaitForChild("Flagrar")
+	local sprint = gui:WaitForChild("Habilidade3")
+	local deadline = os.clock() + 15
+	repeat
+		task.wait(0.1)
+	until (not catch.Visible and sprint.Visible and sprint.Text:find("Correr na quadra", 1, true))
+		or os.clock() > deadline
+	response:FireServer(not catch.Visible and sprint.Visible and sprint.Text:find("Correr na quadra", 1, true) ~= nil)
+	return
+end
 if replicated:GetAttribute("TestLeaveUserId") == player.UserId then
 	game:GetService("StudioTestService"):LeaveTest()
 	return
@@ -294,9 +307,19 @@ if replicated:GetAttribute("TestBoardReady") and player:GetAttribute("Role") == 
 	return
 end
 if player:GetAttribute("Role") == "Aluno" then
-	local prompt = workspace
-		:WaitForChild("MapaAtivo")
-		:FindFirstChild(replicated:GetAttribute("TestTaskName") or "TarefaBolinha", true)
+	local map = workspace:WaitForChild("MapaAtivo")
+	local name = replicated:GetAttribute("TestTaskName") or "TarefaBolinha"
+	local gym = replicated:GetAttribute("TestGymUI")
+	local collection = game:GetService("CollectionService")
+	local deadline = os.clock() + 8
+	local prompt
+	repeat
+		prompt = if gym then collection:GetTagged("WorstStudentsGymTestTask")[1] else map:FindFirstChild(name, true)
+		if not prompt then
+			task.wait(0.1)
+		end
+	until prompt or os.clock() > deadline
+	assert(prompt, "Interação de tarefa não replicou: " .. name)
 	task.wait(1)
 	local mode = replicated:GetAttribute("TestMinigameMode")
 	if prompt.HoldDuration > 0 then

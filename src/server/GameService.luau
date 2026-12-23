@@ -78,6 +78,11 @@ local stage = nil
 local stageScore = 0
 local cleared = false
 local boards = {}
+local gymCourt = nil
+local gymSprintRoot = nil
+local gymSprintUntil = 0
+local gymContacts = {}
+local gymProtectedUntil = {}
 local noise = nil -- último barulho { position, at }: o professor-bot investiga
 local zones = {} -- zonas temporárias: fumaça (esconde) e poça (atrasa o professor)
 local speedBase = {} -- [humanoid] = velocidade original do professor
@@ -214,6 +219,16 @@ local function root(player)
 	return player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 end
 
+local function inGymCourt(position)
+	local offset = gymCourt.CFrame:PointToObjectSpace(position)
+	local half = gymCourt.Size / 2
+	return math.abs(offset.X) <= half.X and math.abs(offset.Y) <= half.Y and math.abs(offset.Z) <= half.Z
+end
+
+local function contactClass()
+	return gymCourt ~= nil and stage ~= nil and stageInfo[stage].kind == "EducacaoFisica"
+end
+
 local function near(player, part, distance)
 	local characterRoot = root(player)
 	return characterRoot and (characterRoot.Position - part.Position).Magnitude <= distance
@@ -275,6 +290,16 @@ local function team(name, color)
 	return result
 end
 
+local function clearPath(viewer, target, origin, direction)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local ignore = CollectionService:GetTagged("AlunoAmbiente")
+	table.insert(ignore, viewer.Character)
+	params.FilterDescendantsInstances = ignore
+	local hit = workspace:Raycast(origin, direction, params)
+	return not hit or hit.Instance:IsDescendantOf(target.Character)
+end
+
 -- Campo de visão, distância e obstáculos: usado para flagrar e pelos bots.
 local function canSee(viewer, target)
 	local from, to = root(viewer), root(target)
@@ -294,13 +319,7 @@ local function canSee(viewer, target)
 	if direction.Magnitude > 9 and GameService.inZone("Fumaca", to.Position) then
 		return false -- dentro da fumaça só se enxerga de perto
 	end
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	local ignore = CollectionService:GetTagged("AlunoAmbiente")
-	table.insert(ignore, viewer.Character)
-	params.FilterDescendantsInstances = ignore
-	local hit = workspace:Raycast(from.Position, direction, params)
-	return not hit or hit.Instance:IsDescendantOf(target.Character)
+	return clearPath(viewer, target, from.Position, direction)
 end
 
 local function giveStrike(catcher, target)
@@ -325,31 +344,10 @@ local function giveStrike(catcher, target)
 	setScore()
 end
 
-local function handleCatch(catcher, target)
-	if not eligible(catcher, "Professor") or not eligible(target, "Aluno") then
-		return
-	end
-	if not allowRequest(catcher, "flagras") then
-		return
-	end
-	if
-		entering()
-		or catcher:GetAttribute("Distraido")
-		or catcher:GetAttribute("DeCostas")
-		or target:GetAttribute("Escondido")
-		or not (
-			target:GetAttribute("FazendoTarefa")
-			or (target:GetAttribute("Bilhete") and (noteSafeUntil[target] or 0) <= os.clock())
-		)
-	then
-		return
-	end
-	if not canSee(catcher, target) then
-		return
-	end
+local function resolveCatch(catcher, target)
 	-- Vigia (3.13): um colega de vigia por perto avisa a tempo; gasta a vigia e evita a advertência.
 	local targetRoot = root(target)
-	for lookout, session in lookouts do
+	for lookout in lookouts do
 		if
 			lookout ~= target
 			and eligible(lookout, "Aluno")
@@ -376,6 +374,57 @@ local function handleCatch(catcher, target)
 		end
 	end
 	giveStrike(catcher, target)
+end
+
+local function handleCatch(catcher, target)
+	if contactClass() or not eligible(catcher, "Professor") or not eligible(target, "Aluno") then
+		return
+	end
+	if not allowRequest(catcher, "flagras") then
+		return
+	end
+	if
+		entering()
+		or catcher:GetAttribute("Distraido")
+		or catcher:GetAttribute("DeCostas")
+		or not (
+			target:GetAttribute("FazendoTarefa")
+			or (target:GetAttribute("Bilhete") and (noteSafeUntil[target] or 0) <= os.clock())
+		)
+	then
+		return
+	end
+	if canSee(catcher, target) then
+		resolveCatch(catcher, target)
+	end
+end
+
+-- A mesma checagem de contato vale para professor humano ou bot.
+local function updateGymContacts(teacherRoot, now)
+	if not inGymCourt(teacherRoot.Position) then
+		table.clear(gymContacts)
+		return
+	end
+	local canTag = not entering() and not teacher:GetAttribute("Distraido") and not teacher:GetAttribute("DeCostas")
+	for student in participants do
+		local character = eligible(student, "Aluno") and student.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local studentRoot = humanoid and humanoid.Health > 0 and root(student)
+		local offset = studentRoot and studentRoot.Position - teacherRoot.Position
+		if not offset or offset.Magnitude > Config.GYM_TAG_DISTANCE or not inGymCourt(studentRoot.Position) then
+			gymContacts[student] = nil
+		elseif
+			canTag
+			and not student:GetAttribute("Escondido")
+			and not gymContacts[student]
+			and (gymProtectedUntil[student] or 0) <= now
+			and (offset.Magnitude < 0.01 or clearPath(teacher, student, teacherRoot.Position, offset))
+		then
+			gymContacts[student] = true
+			gymProtectedUntil[student] = now + Config.GYM_TAG_GRACE
+			resolveCatch(teacher, student)
+		end
+	end
 end
 
 -- API interna do servidor; não aceita pedidos diretos de clientes.
@@ -408,7 +457,7 @@ local function attachCatch(player)
 	end
 	local detector = Instance.new("ClickDetector")
 	detector.Name = "FlagrarAluno"
-	detector.MaxActivationDistance = Config.CATCH_DISTANCE
+	detector.MaxActivationDistance = if contactClass() then 0 else Config.CATCH_DISTANCE
 	detector.Parent = character
 	connect(detector.MouseClick, function(catcher)
 		handleCatch(catcher, player)
@@ -465,6 +514,7 @@ local function setupTask(part, definition)
 	local function begin(player)
 		if
 			not eligible(player, "Aluno")
+			or not prompt.Enabled
 			or not near(player, part, 10)
 			or started[player]
 			or player:GetAttribute("Escondido")
@@ -718,6 +768,9 @@ end
 
 -- Inspeção de mochila (3.13): acerta quem tem provas (acabou de fazer tarefa); errar deixa o professor sem graça.
 function effects.Inspecionar(player, definition, from)
+	if contactClass() then
+		return false
+	end
 	local best, bestDistance = nil, definition.Range
 	for student in participants do
 		local studentRoot = eligible(student, "Aluno") and not student:GetAttribute("Escondido") and root(student)
@@ -749,6 +802,15 @@ function effects.Inspecionar(player, definition, from)
 			end
 		end)
 	end
+	return true
+end
+
+function effects.CorridaGinasio(player, definition, from)
+	if not contactClass() or not inGymCourt(from.Position) or player:GetAttribute("DeCostas") then
+		return false
+	end
+	gymSprintRoot = from
+	gymSprintUntil = os.clock() + definition.Duration
 	return true
 end
 
@@ -861,6 +923,14 @@ local function unhide(player, restore)
 	end
 end
 
+local function publishStage()
+	local info = stage and stageInfo[stage]
+	ReplicatedStorage:SetAttribute("StageName", info and info.name)
+	ReplicatedStorage:SetAttribute("StageHint", info and info.hint)
+	ReplicatedStorage:SetAttribute("FlagraPorContato", contactClass())
+	ReplicatedStorage:SetAttribute("Stage", stage)
+end
+
 -- Troca de aula: toca o sinal, todos vão para a sala da próxima fase.
 local function advanceStage()
 	if not stage or cleared then
@@ -871,6 +941,10 @@ local function advanceStage()
 		return
 	end
 	local nextStage = stage + 1
+	entranceUntil = os.clock() + Config.STAGE_TRANSITION
+	gymSprintRoot = nil
+	table.clear(gymContacts)
+	table.clear(gymProtectedUntil)
 	for player in participants do
 		started[player] = nil
 		if connected(player) then
@@ -902,11 +976,13 @@ local function advanceStage()
 			boardPoint = entry
 		end
 	end
-	ReplicatedStorage:SetAttribute("Stage", nextStage)
-	ReplicatedStorage:SetAttribute("StageName", stageInfo[nextStage].name)
-	ReplicatedStorage:SetAttribute("StageHint", stageInfo[nextStage].hint)
-	entranceUntil = os.clock() + Config.STAGE_TRANSITION
+	publishStage()
 	for player in participants do
+		local character = player.Character
+		local detector = character and character:FindFirstChild("FlagrarAluno")
+		if detector then
+			detector.MaxActivationDistance = if contactClass() then 0 else Config.CATCH_DISTANCE
+		end
 		notify(player, "Bell")
 		if not player:GetAttribute("Eliminado") then
 			MapService.spawn(player, player:GetAttribute("Role"), player:GetAttribute("RoundSpawnIndex"))
@@ -1324,8 +1400,7 @@ abilityRequest.OnServerEvent:Connect(function(player, slot)
 	if typeof(slot) ~= "number" then
 		return
 	end
-	local list = AbilityDefinitions.Order[player:GetAttribute("Role")]
-	local id = list and list[math.floor(slot)]
+	local id = AbilityDefinitions.forSlot(player:GetAttribute("Role"), math.floor(slot), contactClass())
 	if id then
 		useAbility(player, id)
 	end
@@ -1365,6 +1440,7 @@ local botApi = {
 	end,
 	tryCatch = handleCatch,
 	canSee = canSee,
+	contactClass = contactClass,
 	useAbility = useAbility,
 	occupied = function(point)
 		for _, session in started do
@@ -1477,6 +1553,11 @@ function GameService.start(players, mapName)
 	startEvents()
 	local map = MapService.load(mapName)
 	activeMap = map
+	local court = map:FindFirstChild("LimiteQuadra", true)
+	gymCourt = if court and court:IsA("BasePart") then court else nil
+	gymSprintRoot = nil
+	table.clear(gymContacts)
+	table.clear(gymProtectedUntil)
 	local stageFolder = map:FindFirstChild("Fases")
 	if stageFolder then
 		local entries = stageFolder:GetChildren()
@@ -1488,6 +1569,7 @@ function GameService.start(players, mapName)
 				name = entry:GetAttribute("Nome") or entry.Name,
 				goal = entry:GetAttribute("Meta") or Config.TASK_GOAL,
 				hint = entry:GetAttribute("Dica") or "",
+				kind = entry:GetAttribute("TipoDeAula"),
 			})
 		end
 		if #stageInfo > 0 then
@@ -1495,12 +1577,7 @@ function GameService.start(players, mapName)
 			map:SetAttribute("Fase", 1)
 		end
 	end
-	local function publishStage()
-		ReplicatedStorage:SetAttribute("Stage", stage)
-		ReplicatedStorage:SetAttribute("StageCount", if stage then #stageInfo else nil)
-		ReplicatedStorage:SetAttribute("StageName", if stage then stageInfo[stage].name else nil)
-		ReplicatedStorage:SetAttribute("StageHint", if stage then stageInfo[stage].hint else nil)
-	end
+	ReplicatedStorage:SetAttribute("StageCount", if stage then #stageInfo else nil)
 	publishStage()
 	local candidates = players
 	if Config.TEACHER_PREFERENCE then
@@ -1620,21 +1697,39 @@ function GameService.start(players, mapName)
 	local elapsed = 0
 	connect(RunService.Heartbeat, function(dt)
 		elapsed += dt
-		if elapsed < 0.2 then
+		local gym = contactClass()
+		if elapsed < (if gym then 0.1 else 0.2) then
 			return
 		end
 		elapsed = 0
-		-- Velocidade do professor: mais rápido no ginásio, lento ao pisar em poça.
+		-- A corrida acaba ao sair da quadra, trocar de personagem ou ficar de costas.
 		local humanoid = teacher and teacher.Character and teacher.Character:FindFirstChildOfClass("Humanoid")
 		local teacherRoot = teacher and root(teacher)
-		if humanoid and teacherRoot then
+		if humanoid and humanoid.Health > 0 and teacherRoot and eligible(teacher, "Professor") then
+			local now = os.clock()
+			if
+				gymSprintRoot ~= teacherRoot
+				or now >= gymSprintUntil
+				or not gym
+				or not inGymCourt(teacherRoot.Position)
+				or teacher:GetAttribute("DeCostas")
+			then
+				gymSprintRoot = nil
+			end
 			speedBase[humanoid] = speedBase[humanoid] or humanoid.WalkSpeed
 			local slowed = GameService.inZone("Poca", teacherRoot.Position)
-			local want = speedBase[humanoid] * (if slowed then 0.45 else 1) * (if stage == 2 then 1.4 else 1)
+			local boost = if gymSprintRoot then AbilityDefinitions.Defs.CorridaGinasio.Boost else 1
+			local want = speedBase[humanoid] * (if slowed then 0.45 else 1) * boost
 			if math.abs(humanoid.WalkSpeed - want) > 0.05 then
 				humanoid.WalkSpeed = want
 			end
 			teacher:SetAttribute("Lento", slowed)
+			if gym then
+				updateGymContacts(teacherRoot, now)
+			end
+		else
+			gymSprintRoot = nil
+			table.clear(gymContacts)
 		end
 		for lookout, session in lookouts do
 			local lookoutRoot = root(lookout)
@@ -1754,9 +1849,10 @@ function GameService.stop()
 	clearEvent()
 	clearNote()
 	stage, stageInfo, boards = nil, {}, {}
-	for _, name in { "Stage", "StageName", "StageHint" } do
-		ReplicatedStorage:SetAttribute(name, nil)
-	end
+	gymCourt, gymSprintRoot = nil, nil
+	table.clear(gymContacts)
+	table.clear(gymProtectedUntil)
+	publishStage()
 	for player in hidden do
 		unhide(player)
 	end

@@ -304,8 +304,11 @@ for slot = 1, 3 do
 	abilityButtons[slot] = result
 end
 local function abilityOf(slot)
-	local list = AbilityDefinitions.Order[player:GetAttribute("Role")]
-	return list and list[slot]
+	return AbilityDefinitions.forSlot(
+		player:GetAttribute("Role"),
+		slot,
+		ReplicatedStorage:GetAttribute("FlagraPorContato") == true
+	)
 end
 local function useSlot(slot)
 	if ReplicatedStorage:GetAttribute(RoundState.ATTR_STATE) == RoundState.Playing and abilityOf(slot) then
@@ -411,6 +414,9 @@ local catchButton =
 UITheme.setColor(catchButton, UITheme.Colors.Bad)
 catchButton.Visible = false
 catchButton.Activated:Connect(function()
+	if ReplicatedStorage:GetAttribute("FlagraPorContato") then
+		return
+	end
 	local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not myRoot then
 		return
@@ -612,7 +618,8 @@ local function update()
 	local role = player:GetAttribute("Role") or "Espectador"
 	local done = ReplicatedStorage:GetAttribute("TasksDone") or 0
 	local goal = ReplicatedStorage:GetAttribute("TasksGoal") or 0
-	catchButton.Visible = state == RoundState.Playing and role == "Professor"
+	local contactClass = ReplicatedStorage:GetAttribute("FlagraPorContato") == true
+	catchButton.Visible = state == RoundState.Playing and role == "Professor" and not contactClass
 	local canSpectate = state == RoundState.Playing and player:GetAttribute("Eliminado") == true
 	if spectateButton.Visible and not canSpectate then
 		restoreCamera()
@@ -632,7 +639,9 @@ local function update()
 			detail.Text =
 				`Professor • Alunos restantes: {ReplicatedStorage:GetAttribute("StudentsRemaining") or 0}`
 			local input = UserInputService.PreferredInput
-			if input == Enum.PreferredInput.Touch then
+			if contactClass then
+				instructions.Text = "Encoste nos alunos dentro das linhas da quadra. Use Correr na quadra para arrancar."
+			elseif input == Enum.PreferredInput.Touch then
 				instructions.Text = "Toque no aluno ou em FLAGRAR. Use a ação no quadro para escrever."
 			elseif input == Enum.PreferredInput.Gamepad then
 				instructions.Text =
@@ -697,6 +706,7 @@ for _, name in
 		"TasksGoal",
 		"StudentsRemaining",
 		"Catches",
+		"FlagraPorContato",
 		"Stage",
 		"StageHint",
 	}

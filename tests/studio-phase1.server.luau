@@ -27,13 +27,18 @@ local botTest = testName == "WorstStudents:botstudents"
 	or testName == "WorstStudents:botescola"
 	or testName == "WorstStudents:fases"
 local botTeacherTest = testName == "WorstStudents:botteacher"
+local gymTest = testName == "WorstStudents:gym"
 config.ALLOWED_MAPS = if testName == "WorstStudents:vote" then nil
 	elseif testName == "WorstStudents:botlab" then { "Laboratorio" }
 	elseif testName == "WorstStudents:botcafe" then { "Refeitorio" }
 	elseif testName == "WorstStudents:botescola" then { "Escola" }
-	elseif testName == "WorstStudents:fases" or testName == "WorstStudents:zones" then { "Colegio" }
+	elseif gymTest or testName == "WorstStudents:fases" or testName == "WorstStudents:zones" then { "Colegio" }
 	else { "SalaDeAula" }
 config.BOTS_ENABLED = botTest
+local roomQueueTest = testName == "WorstStudents:roomqueue"
+if roomQueueTest then
+	config.ROUND_DURATION = 10
+end
 if botTest then
 	config.ROUND_DURATION = if botTeacherTest then 40 elseif testName == "WorstStudents:fases" then 200 elseif testName == "WorstStudents:botescola" then 120 else 60
 	config.TASK_GOAL = if botTeacherTest then 99 elseif testName == "WorstStudents:botescola" then 8 else 2
@@ -46,7 +51,7 @@ task.spawn(function()
 	local pad = pads:WaitForChild(if botTest then "Sala_1" else "Sala_2")
 	while true do
 		local state = replicated:GetAttribute("RoundState")
-		if testName ~= "WorstStudents:rooms" and (state == "Waiting" or state == "Intermission") then
+		if not roomQueueTest and testName ~= "WorstStudents:rooms" and (state == "Waiting" or state == "Intermission") then
 			for index, player in players:GetPlayers() do
 				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 				if root and not player:GetAttribute("FilaTexto") and player:GetAttribute("Role") == "Espectador" then
@@ -57,11 +62,15 @@ task.spawn(function()
 		task.wait(0.5)
 	end
 end)
-if testName == "WorstStudents:fases" then
+if gymTest then
+	config.ROUND_DURATION = 45
+	config.STAGE_TRANSITION = 2
+end
+if gymTest or testName == "WorstStudents:fases" then
 	task.spawn(function()
 		local colegio = game:GetService("ServerStorage"):WaitForChild("Maps"):WaitForChild("Colegio")
 		for _, entry in colegio:WaitForChild("Fases"):GetChildren() do
-			entry:SetAttribute("Meta", 2)
+			entry:SetAttribute("Meta", if gymTest then 1 else 2)
 		end
 	end)
 end
@@ -365,6 +374,57 @@ local ok, err = pcall(function()
 		end
 		return
 	end
+	if roomQueueTest then
+		local pads = workspace:WaitForChild("Lobby"):WaitForChild("Salas")
+		waitUntil(function()
+			local connected = players:GetPlayers()
+			if #connected ~= 4 then
+				return false
+			end
+			for _, player in connected do
+				if not player.Character or not player.Character:FindFirstChild("HumanoidRootPart") then
+					return false
+				end
+			end
+			return true
+		end, 40, "quatro jogadores no lobby")
+		local list = players:GetPlayers()
+		local function move(index, pad, offset)
+			list[index].Character:PivotTo(pad.CFrame * CFrame.new(offset, 4, 0))
+		end
+		move(1, pads.Sala_2, -2)
+		move(2, pads.Sala_2, 2)
+		move(3, pads.Sala_3, -2)
+		move(4, pads.Sala_3, 2)
+		waitUntil(function()
+			return replicated:GetAttribute("RoundState") == "Playing"
+		end, 20, "primeira sala jogando")
+		local firstMap = workspace.MapaAtivo
+		for index, player in list do
+			assert((player:GetAttribute("Role") ~= "Espectador") == (index <= 2), "Participante de outra fila na primeira partida")
+		end
+		list[4].Character:PivotTo(pads.Sala_3.CFrame * CFrame.new(0, 4, 12))
+		waitUntil(function()
+			local text = list[3]:GetAttribute("FilaTexto")
+			return text and text:find("1/4", 1, true) and text:find("Fila aberta", 1, true)
+		end, 3, "fila aberta durante a partida")
+		assert(not list[4]:GetAttribute("FilaTexto"), "Jogador que saiu continua na fila")
+		move(4, pads.Sala_3, 2)
+		waitUntil(function()
+			local text = list[4]:GetAttribute("FilaTexto")
+			return text and text:find("2/4", 1, true)
+		end, 3, "entrada na fila durante a partida")
+		assert(workspace.MapaAtivo == firstMap and replicated:GetAttribute("RoundState") == "Playing", "A fila interferiu na primeira partida")
+		waitUntil(function()
+			local activeMap = workspace:FindFirstChild("MapaAtivo")
+			return activeMap and activeMap ~= firstMap and replicated:GetAttribute("RoundState") == "Playing"
+		end, 20, "segunda sala jogando")
+		assert(not firstMap.Parent, "Mapa anterior não foi removido")
+		for index, player in list do
+			assert((player:GetAttribute("Role") ~= "Espectador") == (index >= 3), "Participante de outra fila na segunda partida")
+		end
+		return
+	end
 	if testName == "WorstStudents:rooms" then
 		local pads = workspace:WaitForChild("Lobby"):WaitForChild("Salas")
 		for index in config.ROOMS do
@@ -643,6 +703,108 @@ local ok, err = pcall(function()
 		service.tryCatch(teacher, b)
 		assert(b:GetAttribute("Advertencias") == 1, "Flagrante do portador do bilhete")
 		assert(state.holder == nil and b:GetAttribute("Bilhete") == nil, "Bilhete não foi confiscado")
+	elseif gymTest then
+		local service = require(game:GetService("ServerScriptService").Server.GameService)
+		local abilities = require(replicated.Shared.AbilityDefinitions)
+		local student = students[1]
+		local teacherRoot, studentRoot = teacher.Character.HumanoidRootPart, student.Character.HumanoidRootPart
+		local humanoid = teacher.Character:FindFirstChildOfClass("Humanoid")
+		local normalSpeed = humanoid.WalkSpeed
+		local response = Instance.new("RemoteEvent")
+		response.Name = "TestPhase2Response"
+		response.Parent = replicated
+		local hudPassed = nil
+		response.OnServerEvent:Connect(function(player, passed)
+			if player == teacher then
+				hudPassed = passed
+			end
+		end)
+		assert(not service.useAbility(teacher, "CorridaGinasio"), "Corrida liberada na sala de aula")
+		studentRoot.Anchored = true
+		studentRoot.CFrame = CFrame.new(prompt.Parent.Position + Vector3.new(0, 3, 0))
+		game:GetService("CollectionService"):AddTag(prompt, "WorstStudentsGymTestTask")
+		replicated:SetAttribute("TestGymUI", true)
+		replicated:SetAttribute("TestTaskReady", true)
+		waitUntil(function()
+			return replicated:GetAttribute("Stage") == 2
+		end, 12, "entrada no ginásio")
+		assert(replicated:GetAttribute("FlagraPorContato"), "Regra da quadra não foi publicada")
+		assert(not prompt.Enabled and map:FindFirstChild("TarefaCesta", true).Enabled, "Tarefas incorretas no ginásio")
+		assert(student.Character.FlagrarAluno.MaxActivationDistance == 0, "Detector de clique ativo no ginásio")
+
+		local court = map.LimiteQuadra
+		local center = court.Position - Vector3.new(0, 3, 0)
+		local inside = center + Vector3.new(0, 0, -6)
+		local outside = center - Vector3.new(0, 0, court.Size.Z / 2 + 2)
+		local function place(root, position)
+			root.Anchored = true
+			root.CFrame = CFrame.new(position)
+		end
+		place(teacherRoot, inside)
+		place(studentRoot, inside + Vector3.new(0, 0, 3))
+		task.wait(0.3)
+		assert(student:GetAttribute("Advertencias") == 0, "Contato durante a transição")
+		place(teacherRoot, outside)
+		place(studentRoot, outside + Vector3.new(2, 0, 0))
+		task.wait(config.STAGE_TRANSITION)
+		assert(student:GetAttribute("Advertencias") == 0, "Contato fora da quadra")
+		assert(not service.useAbility(teacher, "CorridaGinasio"), "Corrida fora da quadra")
+		place(teacherRoot, inside)
+		place(studentRoot, inside - Vector3.new(0, 0, 10))
+		student:SetAttribute("FazendoTarefa", true)
+		assert(service.canSee(teacher, student), "Aluno deveria estar visível para o teste de clique")
+		service.tryCatch(teacher, student)
+		assert(student:GetAttribute("Advertencias") == 0, "Flagra por clique no ginásio")
+		place(studentRoot, inside - Vector3.new(0, 0, 4))
+		student:SetAttribute("Suspeito", true)
+		assert(not service.useAbility(teacher, "Inspecionar"), "Inspeção liberada no ginásio")
+		student:SetAttribute("FazendoTarefa", false)
+		place(studentRoot, inside + Vector3.new(0, 0, 3))
+		local wall = Instance.new("Part")
+		wall.Anchored = true
+		wall.Size = Vector3.new(4, 5, 1)
+		wall.Position = inside + Vector3.new(0, 0, 1.5)
+		wall.Parent = map
+		task.wait(0.3)
+		assert(student:GetAttribute("Advertencias") == 0, "Flagra atravessou um obstáculo")
+		wall:Destroy()
+		waitUntil(function()
+			return student:GetAttribute("Advertencias") == 1
+		end, 2, "flagra por contato sem tarefa e fora do campo de visão")
+		task.wait(config.GYM_TAG_GRACE + 0.2)
+		assert(student:GetAttribute("Advertencias") == 1, "O mesmo contato deu várias advertências")
+		place(studentRoot, inside + Vector3.new(7, 0, 0))
+		task.wait(0.2)
+
+		local sprint = abilities.Defs.CorridaGinasio
+		local sprintSpeed = normalSpeed * sprint.Boost
+		assert(service.useAbility(teacher, "CorridaGinasio"), "Corrida não iniciou")
+		waitUntil(function()
+			return math.abs(humanoid.WalkSpeed - sprintSpeed) < 0.05
+		end, 2, "velocidade da corrida")
+		waitUntil(function()
+			return humanoid.WalkSpeed == normalSpeed
+		end, sprint.Duration + 1, "fim do fôlego")
+		assert(not service.useAbility(teacher, "CorridaGinasio"), "Recarga ignorada")
+		waitUntil(function()
+			return service.useAbility(teacher, "CorridaGinasio")
+		end, sprint.Cooldown, "corrida após recuperar o fôlego")
+		waitUntil(function()
+			return math.abs(humanoid.WalkSpeed - sprintSpeed) < 0.05
+		end, 2, "velocidade após recarga")
+		place(teacherRoot, outside)
+		waitUntil(function()
+			return humanoid.WalkSpeed == normalSpeed
+		end, 2, "velocidade ao sair da quadra")
+		place(teacherRoot, inside)
+		task.wait(0.2)
+		assert(humanoid.WalkSpeed == normalSpeed, "Entrar na quadra reativou a corrida cancelada")
+
+		place(studentRoot, inside + Vector3.new(0, 0, 3))
+		waitUntil(function()
+			return student:GetAttribute("Advertencias") == 2
+		end, 2, "nova advertência após se afastar")
+		assert(hudPassed, "HUD do professor não trocou Flagrar pela corrida na quadra")
 	elseif testName == "WorstStudents:zones" then
 		local gameService = require(game:GetService("ServerScriptService"):WaitForChild("Server"):WaitForChild("GameService"))
 		local origin = Vector3.new(0, 400, 0)

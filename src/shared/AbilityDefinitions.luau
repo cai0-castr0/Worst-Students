@@ -29,6 +29,13 @@ local AbilityDefinitions = {
 			SuspectTime = 20, -- segundos em que quem terminou uma tarefa leva "provas" na mochila
 			Embarrassed = 2.5, -- erro: o professor fica sem poder flagrar por esse tempo
 		},
+		CorridaGinasio = {
+			Name = "Correr na quadra",
+			Role = "Professor",
+			Cooldown = 9,
+			Duration = 3,
+			Boost = 1.4,
+		},
 		Vigiar = {
 			Name = "Vigiar",
 			Role = "Aluno",
@@ -46,11 +53,22 @@ local AbilityDefinitions = {
 			Boost = 1.5,
 		},
 	},
-	-- Ordem das habilidades por papel: a posição é o botão/tecla (1 = Q ou X, 2 = R ou Y).
+	-- Ordem das habilidades por papel e aula: Q/X, R/Y e F/B.
 	Order = {
 		Professor = { "VirarRapido", "ChamarAtencao", "Inspecionar" },
 		Aluno = { "Distracao", "Corrida", "Vigiar" },
 	},
 }
+
+function AbilityDefinitions.forSlot(role: string?, slot: number, contactClass: boolean): string?
+	if role == "Professor" and contactClass and slot == 3 then
+		return "CorridaGinasio"
+	end
+	local list = if role == "Professor"
+		then AbilityDefinitions.Order.Professor
+		elseif role == "Aluno" then AbilityDefinitions.Order.Aluno
+		else nil
+	return list and list[slot]
+end
 
 return AbilityDefinitions

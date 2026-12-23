@@ -499,6 +499,9 @@ function MapFactory.buildColegio()
 	-- Faixa colorida no corredor e linhas da quadra
 	solid(floors, "FaixaCorredor", Vector3.new(120, 0.1, 2), Vector3.new(0, 1.05, 0), rgb(92, 153, 178), smooth).CanCollide = false
 	local lineColor = rgb(250, 250, 245)
+	local court = marker(model, "LimiteQuadra", Vector3.new(-30, 7, 28))
+	court.Size = Vector3.new(50, 12, 28)
+	court.CanTouch = false
 	for _, spec in {
 		{ Vector3.new(50, 0.1, 0.6), Vector3.new(-30, 1.05, 14) }, { Vector3.new(50, 0.1, 0.6), Vector3.new(-30, 1.05, 42) },
 		{ Vector3.new(0.6, 0.1, 28), Vector3.new(-55, 1.05, 28) }, { Vector3.new(0.6, 0.1, 28), Vector3.new(-5, 1.05, 28) },
@@ -884,7 +887,7 @@ function MapFactory.buildColegio()
 	local stages = folder(model, "Folder", "Fases")
 	for number, info in {
 		{ "Sala de aula", 12, "Prova surpresa! Faça bagunça quando o professor virar para a lousa." },
-		{ "Ginásio", 12, "Educação Física: o professor CORRE nesta aula! Fuja, esconda-se e faça as tarefas." },
+		{ "Ginásio", 12, "Dentro das linhas, o professor flagra por contato. Fuja, esconda-se e faça as tarefas." },
 		{ "Laboratório de Química", 14, "Laboratório: Explodir e Misturar soltam fumaça que esconde você do professor." },
 		{ "Refeitório", 16, "Refeitório: suco e comida deixam poças que atrasam o professor." },
 	} do
@@ -893,6 +896,9 @@ function MapFactory.buildColegio()
 		entry:SetAttribute("Nome", info[1])
 		entry:SetAttribute("Meta", info[2])
 		entry:SetAttribute("Dica", info[3])
+		if number == 2 then
+			entry:SetAttribute("TipoDeAula", "EducacaoFisica")
+		end
 	end
 
 	-- Alunos do ambiente (passeiam pelo corredor e pelos pátios)

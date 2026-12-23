@@ -70,6 +70,8 @@ local Config = {
 	BADGE_TASKS = 100,
 	CATCH_DISTANCE = 50,
 	CATCH_VIEW_DOT = 0.5,
+	GYM_TAG_DISTANCE = 3.5, -- distância entre os personagens para um flagra por contato
+	GYM_TAG_GRACE = 2, -- tempo para o aluno se afastar após ser pego
 	ANIMATIONS = {
 		-- Geradas no Studio para avatares R15; podem precisar de permissão ao trocar o dono da experiência.
 		Board = "rbxassetid://127847836598851",
