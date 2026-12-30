@@ -201,6 +201,12 @@ local function ending(winner: string)
 		ReplicatedStorage:SetAttribute(RoundState.ATTR_TIME_LEFT, timeLeft)
 		task.wait(1)
 	end
+	-- Quem não jogar a próxima partida não pode ver o resultado dela.
+	for _, entry in roster do
+		if not entry.bot then
+			entry.player:SetAttribute("PapelFinal", nil)
+		end
+	end
 end
 
 function RoundManager.start()

@@ -914,7 +914,9 @@ end
 Effects.init(gui)
 Results.init(gui)
 ReplicatedStorage:WaitForChild("GameFeedback").OnClientEvent:Connect(function(name)
-	if name == "Caught" then
+	if name == "Caught" and player:GetAttribute("Role") == "Professor" then
+		Effects.flash(UITheme.Colors.Accent) -- acertou o flagra
+	elseif name == "Caught" then
 		Effects.flash(UITheme.Colors.BadText)
 		Effects.shake(0.7, 0.35)
 	elseif name == "Success" then
