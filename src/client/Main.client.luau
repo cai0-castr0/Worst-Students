@@ -453,10 +453,10 @@ local voteFrame = Instance.new("Frame")
 voteFrame.Name = "Votacao"
 voteFrame.AnchorPoint = Vector2.new(0.5, 0)
 voteFrame.Position = UDim2.new(0.5, 0, 0.02, 180)
-voteFrame.Size = UDim2.new(0.94, 0, 0, 48)
+voteFrame.Size = UDim2.new(0.94, 0, 0, 196)
 voteFrame.BackgroundTransparency = 1
 local voteFit = Instance.new("UISizeConstraint")
-voteFit.MaxSize = Vector2.new(480, 48)
+voteFit.MaxSize = Vector2.new(600, 196)
 voteFit.Parent = voteFrame
 voteFrame.Visible = false
 voteFrame.Parent = gui
@@ -487,17 +487,50 @@ local function refreshVotes()
 			local choice = UITheme.button(voteFrame, "Voto_" .. name, "")
 			choice.Size = UDim2.new(1 / #options, -8, 1, 0)
 			choice.LayoutOrder = index
-			choice.TextWrapped = true
+			choice.TextScaled = false
+			-- Cartão: planta do mapa, nome, descrição e votos.
+			local card = Config.MAP_CARDS[name]
+			local plan = Instance.new("Frame")
+			plan.Name = "Planta"
+			plan.AnchorPoint = Vector2.new(0.5, 0)
+			plan.Position = UDim2.new(0.5, 0, 0, 8)
+			plan.Size = UDim2.new(1, -20, 0, 74)
+			plan.BackgroundColor3 = UITheme.Colors.Board
+			UITheme.corner(plan, 8)
+			plan.Parent = choice
+			for _, room in card and card.Rooms or {} do
+				local block = Instance.new("Frame")
+				block.Position = UDim2.new(room[1], 3, room[2], 3)
+				block.Size = UDim2.new(room[3], -6, room[4], -6)
+				block.BackgroundColor3 = card.Color
+				block.BorderSizePixel = 0
+				UITheme.corner(block, 4)
+				block.Parent = plan
+			end
+			local title = UITheme.text(choice, "Nome", "", 19, UITheme.Fonts.Title)
+			title.Position = UDim2.new(0, 6, 0, 88)
+			title.Size = UDim2.new(1, -12, 0, 24)
+			local about = UITheme.text(choice, "Descricao", card and card.Text or "", 12, UITheme.Fonts.Body)
+			about.Position = UDim2.new(0, 8, 0, 114)
+			about.Size = UDim2.new(1, -16, 0, 56)
+			local tally = UITheme.text(choice, "Votos", "", 14, UITheme.Fonts.Strong, UITheme.Colors.Accent)
+			tally.Position = UDim2.new(0, 6, 1, -24)
+			tally.Size = UDim2.new(1, -12, 0, 18)
 			choice.Activated:Connect(function()
 				ReplicatedStorage:WaitForChild("VoteMap"):FireServer(name)
 			end)
 		end
 		renderedMapOptions = list
 	end
+	local best = 0
+	for _, name in options do
+		best = math.max(best, ReplicatedStorage:GetAttribute("Votos_" .. name) or 0)
+	end
 	for _, name in options do
 		local choice = voteFrame["Voto_" .. name]
 		local count = ReplicatedStorage:GetAttribute("Votos_" .. name) or 0
-		choice.Text = `{Config.MAP_NAMES[name] or name} ({count})`
+		choice.Nome.Text = Config.MAP_NAMES[name] or name
+		choice.Votos.Text = if best > 0 and count == best then `★ na frente · {count}` else `{count} voto{if count == 1 then "" else "s"}`
 		local color = if player:GetAttribute("Voto") == name then UITheme.Colors.Good else UITheme.Colors.Info
 		if choice:GetAttribute("Base") ~= color then
 			UITheme.setColor(choice, color)

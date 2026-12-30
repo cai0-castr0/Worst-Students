@@ -34,6 +34,8 @@ return {
 	TrocarPlacar = { Name = "TarefaPlacar", ActionText = "Trocar o placar", ObjectText = "Placar", Duration = 5, Points = 3, Anim = "Escrever", Minigame = { Kind = "Sequencia", Length = 4, MaxTime = 9 } },
 	Explodir = { Name = "TarefaExplodir", ActionText = "Misturar reagentes errados", ObjectText = "Bancada", Duration = 6, Points = 3, Anim = "Misturar", Minigame = { Kind = "Sequencia", Length = 5, MaxTime = 10 } },
 	TrocarSuco = { Name = "TarefaSuco", ActionText = "Trocar o suco por vinagre", ObjectText = "Bebedouro", Duration = 5, Points = 2, Anim = "Misturar", Minigame = { Kind = "Momento", Period = 1.0, Width = 0.12, MaxTime = 8 } },
+	TrocarSal = { Name = "TarefaSal", ActionText = "Trocar o açúcar por sal", ObjectText = "Sacos", Duration = 4, Points = 2, Anim = "Pegar", Minigame = { Kind = "Memoria", Length = 3, ShowTime = 1.5, MaxTime = 9 } },
+	DerrubarBandejas = { Name = "TarefaBandejas", ActionText = "Derrubar bandejas", ObjectText = "Pilha", Duration = 4, Points = 2, Anim = "Empurrar", Minigame = { Kind = "Ritmo", Beats = 3, Gap = 0.55, Window = 0.2, MaxTime = 7 } },
 	Cadeira = {
 		Name = "TarefaCadeira",
 		ActionText = "Trocar cadeira do professor",

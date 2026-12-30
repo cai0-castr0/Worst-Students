@@ -76,6 +76,7 @@ local entranceUntil = 0
 local stageInfo = {}
 local stage = nil
 local stageScore = 0
+local mapGoal = 0 -- meta de pontos dos mapas sem aulas
 local cleared = false
 local boards = {}
 local gymCourt = nil
@@ -241,7 +242,7 @@ local function setScore()
 		ReplicatedStorage:SetAttribute("TasksGoal", info.goal)
 	else
 		ReplicatedStorage:SetAttribute("TasksDone", score)
-		ReplicatedStorage:SetAttribute("TasksGoal", Config.TASK_GOAL)
+		ReplicatedStorage:SetAttribute("TasksGoal", mapGoal)
 	end
 	ReplicatedStorage:SetAttribute("Catches", catches)
 	local remaining = 0
@@ -1594,6 +1595,8 @@ function GameService.start(players, mapName)
 	boards = {}
 	stageInfo, stage, stageScore, cleared = {}, nil, 0, false
 	active = true
+	local rules = Config.MAP_RULES[mapName]
+	mapGoal = rules and rules.Meta or Config.TASK_GOAL
 	local map = MapService.load(mapName)
 	activeMap = map
 	local court = map:FindFirstChild("LimiteQuadra", true)
@@ -1907,7 +1910,7 @@ function GameService.winner()
 	if not connected(teacher) then
 		return "None"
 	end
-	if cleared or (not stage and score >= Config.TASK_GOAL) then
+	if cleared or (not stage and score >= mapGoal) then
 		return "Students"
 	end
 	local alive = 0

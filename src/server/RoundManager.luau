@@ -170,8 +170,10 @@ local function play(players, mapName, solo): string
 	ProgressService.roundStarted(GameService.roster(), mapName)
 	BotService.startSchool(MapService.active(), GameService.teacherPosition)
 	GameService.entrance()
-	setState(RoundState.Playing, Config.ROUND_DURATION)
-	for timeLeft = Config.ROUND_DURATION, 1, -1 do
+	local rules = Config.MAP_RULES[mapName]
+	local duration = rules and rules.Duracao or Config.ROUND_DURATION
+	setState(RoundState.Playing, duration)
+	for timeLeft = duration, 1, -1 do
 		ReplicatedStorage:SetAttribute(RoundState.ATTR_TIME_LEFT, timeLeft)
 		local winner = GameService.winner()
 		if winner then

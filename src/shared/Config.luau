@@ -12,7 +12,17 @@ local Config = {
 	SCHOOL_NPCS_MAX = 12, -- teto de alunos do ambiente na partida (cada mapa define a sua quantidade)
 	LOBBY_NPCS = 4, -- alunos do ambiente que passeiam pelo lobby
 	STAGE_TRANSITION = 5, -- segundos de troca de aula (bolinha de sinal, ninguém age)
-	ALLOWED_MAPS = { "Colegio" }, -- lista de nomes de mapas permitidos (nil = todos); usada em testes
+	ALLOWED_MAPS = { "Colegio", "Escola", "Refeitorio" }, -- mapas na votação (nil = todos); usada em testes
+	-- Meta de pontos e duração dos mapas sem aulas (o Colégio tem meta por aula).
+	MAP_RULES = {
+		Escola = { Meta = 30, Duracao = 300 },
+		Refeitorio = { Meta = 26, Duracao = 270 },
+	},
+	MAP_CARDS = {
+		Colegio = { Text = "Quatro aulas em sequência: sala, ginásio, laboratório e refeitório.", Color = Color3.fromRGB(92, 153, 178), Rooms = { { 0, 0, 0.48, 0.42 }, { 0, 0.58, 0.48, 0.42 }, { 0.52, 0, 0.48, 0.42 }, { 0.52, 0.58, 0.48, 0.42 }, { 0, 0.44, 1, 0.12 } } },
+		Escola = { Text = "Escola grande aberta: biblioteca, banheiro e pátio. Muito lugar para sumir.", Color = Color3.fromRGB(108, 164, 96), Rooms = { { 0, 0, 0.34, 0.42 }, { 0.36, 0, 0.34, 0.42 }, { 0.72, 0, 0.28, 0.42 }, { 0, 0.44, 1, 0.14 }, { 0, 0.6, 0.72, 0.4 }, { 0.74, 0.6, 0.26, 0.4 } } },
+		Refeitorio = { Text = "Salão, cozinha e depósito. Guerra de comida e poças escorregadias.", Color = Color3.fromRGB(214, 130, 90), Rooms = { { 0, 0, 0.7, 1 }, { 0.73, 0, 0.27, 0.6 }, { 0.73, 0.63, 0.27, 0.37 } } },
+	},
 	MAP_NAMES = { Colegio = "Colégio", SalaDeAula = "Sala de aula", Laboratorio = "Laboratório", Refeitorio = "Refeitório", Escola = "Escola grande" },
 	BOT_WALK_SPEED = 12,
 	BOT_REACTION_MIN = 0.5, -- aluno-bot para a tarefa depois de ser visto por esse tempo (sorteado)

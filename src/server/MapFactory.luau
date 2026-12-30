@@ -47,27 +47,6 @@ local SPECS = {
 			{ Name = "Bancada_Microscopio", Task = "Microscopio", Size = Vector3.new(5, 3, 3), Position = Vector3.new(10, 1.5, 14), Color = Color3.fromRGB(150, 130, 210) },
 		},
 	},
-	{
-		Name = "Refeitorio",
-		HalfW = 32,
-		HalfD = 22,
-		Floor = Color3.fromRGB(226, 196, 150),
-		Wall = Color3.fromRGB(250, 226, 190),
-		Furniture = Color3.fromRGB(176, 120, 76),
-		Seat = Color3.fromRGB(205, 80, 70),
-		TableSize = Vector3.new(12, 0.4, 3.5),
-		Tables = {
-			{ -16, -6 }, { -16, 4 }, { -16, 14 },
-			{ 16, -6 }, { 16, 4 }, { 16, 14 },
-		},
-		Students = {
-			{ -4, -2 }, { 4, -2 }, { -4, 6 }, { 4, 6 }, { -4, 14 }, { 4, 14 },
-		},
-		Extras = {
-			{ Name = "Balcao_RoubarMerenda", Task = "RoubarMerenda", Size = Vector3.new(14, 4, 3), Position = Vector3.new(-12, 2, 18), Color = Color3.fromRGB(120, 120, 130) },
-			{ Name = "Mesa_GuerraDeComida", Task = "GuerraDeComida", Size = Vector3.new(8, 3, 3), Position = Vector3.new(-27, 1.5, -10), Color = Color3.fromRGB(230, 150, 70) },
-		},
-	},
 }
 
 function MapFactory.specs()
@@ -452,6 +431,10 @@ function MapFactory.buildEscola()
 	solid(yard, "Tabela", Vector3.new(6, 4, 0.4), Vector3.new(28, 12, 41), rgb(240, 240, 240), smooth)
 	local ball = taskPoint(exclusives, "Bola_ChutarBola", Vector3.new(4, 4, 4), Vector3.new(6, 3, 30), rgb(224, 120, 40), "ChutarBola", smooth)
 	ball.Shape = Enum.PartType.Ball
+	taskPoint(exclusives, "Cesto_Cesta", Vector3.new(4, 3, 4), Vector3.new(20, 2.5, 36), rgb(230, 130, 60), "Cesta", smooth)
+	taskPoint(exclusives, "Placar_TrocarPlacar", Vector3.new(9, 5, 1), Vector3.new(16, 4.5, 10), rgb(30, 36, 50), "TrocarPlacar", smooth)
+	taskPoint(exclusives, "Bebedouro_TrocarSuco", Vector3.new(3, 4, 2), Vector3.new(-14, 3, -6), rgb(90, 170, 220), "TrocarSuco", smooth)
+	taskPoint(exclusives, "Lanches_RoubarMerenda", Vector3.new(6, 3, 3), Vector3.new(-48, 2.5, 34), rgb(120, 120, 130), "RoubarMerenda", Enum.Material.Metal)
 
 	-- Diretoria (x 40..80, z 8..48).
 	local office = folder(model, "Model", "SalaDaDiretoria")
@@ -1023,8 +1006,122 @@ function MapFactory.buildColegio()
 	return model
 end
 
+-- ---------------------------------------------------------------------------
+-- Refeitório (M6.3): salão, cozinha e depósito. Ocupa x -40..40 e z -36..36, com a diretoria ao sul.
+-- ---------------------------------------------------------------------------
+function MapFactory.buildRefeitorio()
+	local model = Instance.new("Model")
+	model.Name = "Refeitorio"
+	local floors = folder(model, "Model", "Pisos")
+	local walls = folder(model, "Model", "Paredes")
+	local exclusives = folder(model, "Folder", "PontosExclusivos")
+	local decor = folder(model, "Model", "Decoracao")
+	local smooth = Enum.Material.SmoothPlastic
+	local paint, side = rgb(250, 226, 190), rgb(236, 206, 166)
+
+	solid(floors, "PisoSalao", Vector3.new(58, 1, 72), Vector3.new(-11, 0.5, 0), rgb(226, 196, 150), Enum.Material.WoodPlanks)
+	solid(floors, "PisoCozinha", Vector3.new(22, 1, 44), Vector3.new(29, 0.5, -14), rgb(212, 226, 226), smooth)
+	solid(floors, "PisoDeposito", Vector3.new(22, 1, 28), Vector3.new(29, 0.5, 22), rgb(150, 140, 128), Enum.Material.Concrete)
+	for x = 21, 37, 8 do
+		for z = -32, 4, 8 do
+			detail(floors, "Ladrilho", Vector3.new(4, 0.06, 4), Vector3.new(x, 1.03, z), rgb(120, 170, 180))
+		end
+	end
+
+	wallWithGaps(walls, "ExtNorte", -40, -36, 40, -36, nil, paint)
+	wallWithGaps(walls, "ExtSul", -40, 36, 40, 36, nil, paint)
+	wallWithGaps(walls, "ExtOeste", -40, -36, -40, 36, nil, side)
+	wallWithGaps(walls, "ExtLeste", 40, -36, 40, 36, nil, side)
+	wallWithGaps(walls, "SalaoCozinha", 18, -36, 18, 8, { { -30, -20 }, { -6, 4 } }, paint)
+	wallWithGaps(walls, "SalaoDeposito", 18, 8, 18, 36, { { 16, 26 } }, paint)
+	wallWithGaps(walls, "CozinhaDeposito", 18, 8, 40, 8, { { 26, 34 } }, side)
+
+	chalkboard(model, "Cardapio", Vector3.new(-14, 8, -35.2), 20, "CARDÁPIO\nsopa surpresa • suco\npudim", 0.32)
+	sign(decor, "COZINHA", Vector3.new(0.3, 2, 8), Vector3.new(17.3, 12, -1), Enum.NormalId.Left)
+	sign(decor, "DEPÓSITO", Vector3.new(0.3, 2, 8), Vector3.new(17.3, 12, 21), Enum.NormalId.Left)
+
+	-- Mesa do professor (tarefa da cadeira)
+	local teacherDesk = folder(model, "Model", "MesaDoProfessor")
+	solid(teacherDesk, "Tampo", Vector3.new(7, 0.5, 3), Vector3.new(4, 4, -30), rgb(146, 92, 56), Enum.Material.Wood)
+	for _, x in { 1.2, 6.8 } do
+		solid(teacherDesk, "Pe", Vector3.new(0.4, 2.8, 2.4), Vector3.new(x, 2.4, -30), rgb(104, 68, 49), smooth)
+	end
+
+	-- Mesas compridas: recebem Bolinha e Cola e servem de esconderijo.
+	local desks = folder(model, "Folder", "Carteiras")
+	local index = 0
+	for _, z in { -16, 0, 16 } do
+		for _, x in { -28, -6 } do
+			index += 1
+			local desk = folder(desks, "Model", `Carteira_{index}`)
+			solid(desk, "Tampo", Vector3.new(13, 0.4, 3.6), Vector3.new(x, 3.7, z), rgb(196, 140, 92), Enum.Material.Wood)
+			for _, dx in { -5.5, 5.5 } do
+				solid(desk, "Pe", Vector3.new(0.5, 2.6, 2.6), Vector3.new(x + dx, 2.3, z), rgb(90, 96, 110), Enum.Material.Metal)
+			end
+			solid(desk, "Assento", Vector3.new(12, 0.4, 1.4), Vector3.new(x, 2.4, z + 3), rgb(205, 80, 70), smooth)
+			for _, dx in { -4, 0, 4 } do
+				detail(desk, "Bandeja", Vector3.new(2.2, 0.12, 1.5), Vector3.new(x + dx, 3.96, z - 0.2), rgb(120, 160, 190))
+				local apple = detail(desk, "Maca", Vector3.new(0.6, 0.6, 0.6), Vector3.new(x + dx + 0.5, 4.3, z - 0.2), rgb(210, 60, 60))
+				apple.Shape = Enum.PartType.Ball
+			end
+		end
+	end
+	for _, spot in { { -17, -8 }, { -17, 8 } } do
+		hideSpot(solid(model, "Pilar", Vector3.new(3.4, 13, 3.4), Vector3.new(spot[1], 7.5, spot[2]), rgb(230, 170, 90), smooth), "Esconder-se atrás do pilar")
+	end
+
+	-- Tarefas exclusivas
+	taskPoint(exclusives, "Mesa_GuerraDeComida", Vector3.new(8, 3, 3), Vector3.new(-30, 2.5, 26), rgb(230, 150, 70), "GuerraDeComida", smooth)
+	taskPoint(exclusives, "Bebedouro_TrocarSuco", Vector3.new(3, 4.4, 4), Vector3.new(-37.5, 3.2, -26), rgb(90, 170, 220), "TrocarSuco", smooth)
+	taskPoint(exclusives, "Balcao_RoubarMerenda", Vector3.new(3, 4, 12), Vector3.new(20.5, 3, -13), rgb(150, 154, 166), "RoubarMerenda", Enum.Material.Metal)
+	taskPoint(exclusives, "Panela_Misturar", Vector3.new(4, 3.6, 4), Vector3.new(36, 2.8, -28), rgb(90, 96, 110), "Misturar", Enum.Material.Metal)
+	taskPoint(exclusives, "Pia_EntuparPia", Vector3.new(3, 3.4, 9), Vector3.new(37.5, 2.7, -8), rgb(90, 150, 200), "EntuparPia", smooth)
+	taskPoint(exclusives, "Sacos_TrocarSal", Vector3.new(5, 3, 3), Vector3.new(36, 2.5, 30), rgb(222, 204, 160), "TrocarSal", Enum.Material.Fabric)
+	taskPoint(exclusives, "Pilha_Bandejas", Vector3.new(3, 4, 3), Vector3.new(12, 3, 30), rgb(120, 160, 190), "DerrubarBandejas", smooth)
+
+	-- Cozinha e depósito: móveis e esconderijos.
+	local kitchen = folder(model, "Model", "Cozinha")
+	hideSpot(solid(kitchen, "Geladeira", Vector3.new(5, 10, 4), Vector3.new(36.5, 6, 3), rgb(232, 236, 240), Enum.Material.Metal), "Esconder-se atrás da geladeira")
+	solid(kitchen, "Fogao", Vector3.new(8, 3.4, 4), Vector3.new(27, 2.7, -33), rgb(60, 64, 74), Enum.Material.Metal)
+	for _, x in { 25, 29 } do
+		local pot = detail(kitchen, "Panela", Vector3.new(1.8, 2.4, 2.4), Vector3.new(x, 5.3, -33), rgb(180, 184, 196), Enum.Material.Metal)
+		pot.Shape = Enum.PartType.Cylinder
+		pot.Orientation = Vector3.new(0, 0, 90)
+	end
+	local storage = folder(model, "Model", "Deposito")
+	for _, spot in { { 23, 32 }, { 37, 14 } } do
+		hideSpot(solid(storage, "Caixas", Vector3.new(4, 6, 4), Vector3.new(spot[1], 4, spot[2]), rgb(176, 130, 80), Enum.Material.WoodPlanks), "Esconder-se atrás das caixas")
+	end
+	for _, z in { -24, -12, 0, 12, 24 } do
+		classroomWindow(decor, -39.3, z, 1, `Janela{z}`)
+	end
+
+	-- Partidas, entrada, patrulha e castigo.
+	local spawns = folder(model, "Folder", "Spawns")
+	marker(spawns, "Professor", Vector3.new(-12, 4, -30))
+	for number, position in { { -28, -8 }, { -6, -8 }, { -28, 8 }, { -6, 8 }, { -20, 30 }, { 2, 24 } } do
+		marker(spawns, `Aluno{number}`, Vector3.new(position[1], 4, position[2]))
+	end
+	marker(model, "Entrada", Vector3.new(12, 4, -30))
+	marker(model, "Diretoria", Vector3.new(0, 4, 44))
+	solid(model, "PisoDiretoria", Vector3.new(18, 1, 12), Vector3.new(0, 0.5, 44), rgb(160, 108, 122), Enum.Material.Fabric)
+	local patrol = folder(model, "Folder", "Patrulha")
+	for number, position in {
+		{ -28, -24 }, { -6, -24 }, { -30, -8 }, { 8, -8 }, { -28, 8 }, { 8, 12 }, { -18, 28 }, { 8, 26 },
+		{ 28, -24 }, { 28, -2 }, { 29, 20 },
+	} do
+		marker(patrol, `Ponto{number}`, Vector3.new(position[1], 3, position[2]))
+	end
+	model:SetAttribute("AlunosAmbiente", 4)
+	local ambient = folder(model, "Folder", "Ambiente")
+	for number, position in { { -28, -24 }, { 8, -8 }, { -28, 8 }, { 8, 26 }, { -6, 28 }, { 28, -2 } } do
+		marker(ambient, `Ponto{number}`, Vector3.new(position[1], 3, position[2]))
+	end
+	return model
+end
+
 function MapFactory.custom()
-	return { Escola = MapFactory.buildEscola, Colegio = MapFactory.buildColegio }
+	return { Escola = MapFactory.buildEscola, Colegio = MapFactory.buildColegio, Refeitorio = MapFactory.buildRefeitorio }
 end
 
 return MapFactory

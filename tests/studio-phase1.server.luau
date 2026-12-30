@@ -28,6 +28,7 @@ definitions.Cola.Minigame = ({
 	minigameequilibrio = { Kind = "Equilibrio", Duration = 3.5, Half = 0.18, Need = 0.55, Frequency = 0.25, MaxTime = 7 },
 })[string.match(testName, ":(.+)$")] or { Kind = "Sequencia", Length = 4, MaxTime = 9 }
 config.QUEUE_WAIT = 1
+config.MAP_RULES = {} -- metas e durações dos testes vêm de TASK_GOAL e ROUND_DURATION
 config.ENTRANCE_DURATION = if testName == "WorstStudents:entrance" then 3 else 0
 local botTest = testName == "WorstStudents:botstudents"
 	or testName == "WorstStudents:botteacher"
