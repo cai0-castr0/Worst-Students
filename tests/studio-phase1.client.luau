@@ -456,6 +456,39 @@ if player:GetAttribute("Role") == "Aluno" then
 					task.wait(0.25 * #answer + 0.3)
 				end
 				event:FireServer(session.id, answer)
+			elseif session.kind ~= "Momento" then
+				local Rules = require(replicated.Shared.MinigameRules)
+				local function waitAt(seconds)
+					while os.clock() - session.at < seconds do
+						task.wait()
+					end
+				end
+				if session.kind == "Memoria" then
+					waitAt(data.ShowTime + 0.15 * #data.Sequence + 0.3)
+					event:FireServer(session.id, data.Sequence)
+				elseif session.kind == "Mirar" then
+					local first = data.Direction / 2 * data.Period
+					local second = first + data.Period + data.Power / 2 * data.Period
+					waitAt(second)
+					event:FireServer(session.id, { first, second })
+				elseif session.kind == "Ritmo" then
+					waitAt(data.Beats[#data.Beats])
+					event:FireServer(session.id, data.Beats)
+				else
+					local toggles, holding, y, v = {}, false, 0.5, 0
+					for step = 1, Rules.balanceSteps(data) do
+						if step % 6 == 1 then
+							local want = y + v * 0.15 < Rules.zoneCenter(data, (step + 8) * Rules.STEP)
+							if want ~= holding then
+								table.insert(toggles, step)
+								holding = want
+							end
+						end
+						y, v = Rules.balanceStep(y, v, holding)
+					end
+					waitAt(data.Duration + 0.05)
+					event:FireServer(session.id, toggles)
+				end
 			else
 				local center = if how == "wrong" then (data.Center + 0.4) % 1 else data.Center
 				local t = center / 2 * data.Period

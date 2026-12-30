@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local TaskDefinitions = require(ReplicatedStorage.Shared.TaskDefinitions)
 local AbilityDefinitions = require(ReplicatedStorage.Shared.AbilityDefinitions)
+local MinigameRules = require(ReplicatedStorage.Shared.MinigameRules)
 local MapService = require(script.Parent.MapService)
 local BotService = require(script.Parent.BotService)
 local CollectionService = game:GetService("CollectionService")
@@ -54,7 +55,6 @@ end
 local minigameEvent = Instance.new("RemoteEvent")
 minigameEvent.Name = "Minigame"
 minigameEvent.Parent = ReplicatedStorage
-local MINIGAME_DIRECTIONS = { "Up", "Down", "Left", "Right" }
 local hideExit = Instance.new("RemoteEvent")
 hideExit.Name = "HideExit"
 hideExit.Parent = ReplicatedStorage
@@ -511,6 +511,8 @@ local function setupTask(part, definition)
 		glow.Adornee = part
 		glow.Parent = part
 	end
+	-- O aluno-bot fica exposto pelo tempo que uma pessoa levaria no minigame.
+	local botDuration = math.max(definition.Duration, if minigame then MinigameRules.expectedTime(minigame) else 0)
 	local function begin(player)
 		if
 			not eligible(player, "Aluno")
@@ -531,27 +533,14 @@ local function setupTask(part, definition)
 			duration = if minigame then math.max(definition.Duration, minigame.MaxTime) else definition.Duration,
 		}
 		started[player] = session
+		player:SetAttribute("TarefaAtual", definition.Name)
 		player:SetAttribute("FazendoTarefa", true)
 		playAnimation(player, "Task", true)
 		if minigame and not isBot(player) then
 			local random = Random.new()
-			local data = { Title = definition.ActionText, MaxTime = minigame.MaxTime }
-			session.challenge = { id = random:NextInteger(1, 1e9), kind = minigame.Kind }
-			if minigame.Kind == "Sequencia" then
-				local sequence = {}
-				for index = 1, minigame.Length do
-					sequence[index] = MINIGAME_DIRECTIONS[random:NextInteger(1, #MINIGAME_DIRECTIONS)]
-				end
-				session.challenge.sequence = sequence
-				data.Sequence = sequence
-			else
-				session.challenge.center = random:NextNumber(0.3, 0.7)
-				session.challenge.period = minigame.Period
-				session.challenge.width = minigame.Width
-				data.Center = session.challenge.center
-				data.Period = minigame.Period
-				data.Width = minigame.Width
-			end
+			local data = MinigameRules.generate(minigame, random)
+			data.Title = definition.ActionText
+			session.challenge = { id = random:NextInteger(1, 1e9), kind = minigame.Kind, data = data }
 			minigameEvent:FireClient(player, "Iniciar", session.challenge.id, minigame.Kind, data)
 		end
 		if definition == TaskDefinitions.Cola then
@@ -588,7 +577,7 @@ local function setupTask(part, definition)
 			not eligible(player, "Aluno")
 			or not session
 			or session.prompt ~= prompt
-			or os.clock() - session.at < definition.Duration - 0.2
+			or os.clock() - session.at < (if isBot(player) then botDuration else definition.Duration) - 0.2
 			or not near(player, part, 10)
 		then
 			return
@@ -607,26 +596,8 @@ local function setupTask(part, definition)
 		end
 		local elapsed = os.clock() - session.at
 		local ok = false
-		if eligible(player, "Aluno") and near(player, part, 10) and elapsed <= minigame.MaxTime then
-			if challenge.kind == "Sequencia" then
-				if type(answer) == "table" and #answer == #challenge.sequence and elapsed >= 0.25 * #challenge.sequence then
-					ok = true
-					for index, direction in challenge.sequence do
-						if answer[index] ~= direction then
-							ok = false
-							break
-						end
-					end
-				end
-			elseif type(answer) == "number" and answer == answer then
-				-- O cliente informa há quanto tempo o marcador começou; o servidor limita a diferença.
-				local lag = elapsed - answer
-				if lag >= -0.05 and lag <= 0.35 then
-					local phase = (answer / challenge.period) % 1
-					local position = if phase < 0.5 then phase * 2 else 2 - phase * 2
-					ok = math.abs(position - challenge.center) <= challenge.width
-				end
-			end
+		if eligible(player, "Aluno") and near(player, part, 10) then
+			ok = MinigameRules.validate(challenge.kind, challenge.data, answer, elapsed)
 		end
 		session.challenge = nil
 		if ok then
@@ -672,6 +643,7 @@ local function setupTask(part, definition)
 	table.insert(taskPoints, {
 		part = part,
 		definition = definition,
+		botDuration = botDuration,
 		begin = begin,
 		finish = finish,
 		cancel = cancel,

@@ -18,6 +18,15 @@ if testName == "WorstStudents:join" then
 	config.ROUND_DURATION = 15
 end
 config.ENDING_DURATION = 3
+-- Os cenários antigos usam Bolinha segurando o botão e Cola com setas; os minigames novos têm cenários próprios.
+local definitions = require(replicated.Shared:WaitForChild("TaskDefinitions"))
+definitions.Bolinha.Minigame = nil
+definitions.Cola.Minigame = ({
+	minigamemirar = { Kind = "Mirar", Period = 1.6, Width = 0.16, MaxTime = 9 },
+	minigamememoria = { Kind = "Memoria", Length = 4, ShowTime = 1.8, MaxTime = 10 },
+	minigameritmo = { Kind = "Ritmo", Beats = 4, Gap = 0.6, Window = 0.2, MaxTime = 8 },
+	minigameequilibrio = { Kind = "Equilibrio", Duration = 3.5, Half = 0.18, Need = 0.55, Frequency = 0.25, MaxTime = 7 },
+})[string.match(testName, ":(.+)$")] or { Kind = "Sequencia", Length = 4, MaxTime = 9 }
 config.QUEUE_WAIT = 1
 config.ENTRANCE_DURATION = if testName == "WorstStudents:entrance" then 3 else 0
 local botTest = testName == "WorstStudents:botstudents"

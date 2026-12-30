@@ -181,6 +181,8 @@ end
 -- target pode ser um Vector3 ou uma função que devolve o destino atual (para perseguir alguém).
 -- Retorna se chegou a menos de `arrive` studs.
 local function moveTo(bot, target, timeout, arrive)
+	-- Sempre cede um quadro: os laços dos bots chamam isto e um retorno imediato travava o script.
+	task.wait()
 	local humanoid = bot.Model:FindFirstChildOfClass("Humanoid")
 	local root = rootOf(bot)
 	if not humanoid or not root then
@@ -378,7 +380,7 @@ local function studentBrain(bot, api)
 			bot.running
 			and api.active()
 			and bot:GetAttribute("FazendoTarefa")
-			and os.clock() - startedAt < point.definition.Duration + 0.1
+			and os.clock() - startedAt < point.botDuration + 0.1
 		do
 			task.wait(0.15)
 			if api.isWatching(bot) then
@@ -394,7 +396,7 @@ local function studentBrain(bot, api)
 				watchedSince = nil
 			end
 		end
-		if bot:GetAttribute("FazendoTarefa") and os.clock() - startedAt >= point.definition.Duration then
+		if bot:GetAttribute("FazendoTarefa") and os.clock() - startedAt >= point.botDuration then
 			point.finish(bot)
 		end
 		-- Na pausa, às vezes fica parado de vigia para os colegas quando o professor está por perto.
