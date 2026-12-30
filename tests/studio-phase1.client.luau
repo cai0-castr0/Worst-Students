@@ -48,6 +48,9 @@ if replicated:GetAttribute("TestShopUI") then
 		local previews = {}
 		local meshes, assetsLoaded = {}, {}
 		for _, item in catalog.Items do
+			if item.Emote then
+				continue
+			end
 			local preview = list[item.Id].Previa
 			local model = preview:FindFirstChildOfClass("Model")
 			assert(preview.CurrentCamera and model and model:GetAttribute("Cosmetico") == item.Id, "Prévia incorreta: " .. item.Id)

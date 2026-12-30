@@ -1260,9 +1260,12 @@ local ok, err = pcall(function()
 		assert(reloaded.Wins == 1, "Vitórias não persistiram")
 		local catalog = require(replicated.Shared.CosmeticDefinitions)
 		for _, item in catalog.Items do
+			if item.Emote then
+				continue -- emotes não têm peças no personagem
+			end
 			local modelName = "Cosmetico_" .. item.Slot
 			local previousModel = student.Character:FindFirstChild(modelName)
-			local attachmentName = if item.Slot == "Chapeu" then "HatAttachment" else "BodyBackAttachment"
+			local attachmentName = catalog.Attachments[item.Slot]
 			local anchor = student.Character:FindFirstChild(attachmentName, true)
 			assert(anchor, "Encaixe ausente no personagem: " .. attachmentName)
 			data.update(student, function(profile)

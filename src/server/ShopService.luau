@@ -17,7 +17,7 @@ local remote = Instance.new("RemoteFunction")
 remote.Name = "Loja"
 remote.Parent = ReplicatedStorage
 
-local ATTACH = { Chapeu = "HatAttachment", Mochila = "BodyBackAttachment" }
+local ATTACH = CosmeticDefinitions.Attachments
 
 -- Replica posse e equipamento em atributos (a interface da loja só lê).
 local function publish(player)
@@ -63,7 +63,7 @@ function ShopService.apply(player)
 			old:Destroy()
 		end
 		local item = CosmeticDefinitions.ById[data.Equipped[slot] or ""]
-		local anchor = character:FindFirstChild(ATTACH[slot], true)
+		local anchor = ATTACH[slot] and character:FindFirstChild(ATTACH[slot], true) -- emotes não têm peças
 		if item and anchor and anchor:IsA("Attachment") then
 			build(item, anchor).Parent = character
 		end
@@ -86,7 +86,7 @@ function ShopService.request(player, action, id)
 		return { Ok = false, Message = "Seu progresso ainda está carregando." }
 	end
 	if action == "Desequipar" then
-		if type(id) ~= "string" or not ATTACH[id] then
+		if type(id) ~= "string" or not table.find(CosmeticDefinitions.Slots, id) then
 			return reply(player, false, "Espaço inválido.")
 		end
 		DataService.update(player, function(profile)
