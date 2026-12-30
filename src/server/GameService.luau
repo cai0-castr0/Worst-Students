@@ -11,6 +11,7 @@ local AbilityDefinitions = require(ReplicatedStorage.Shared.AbilityDefinitions)
 local MinigameRules = require(ReplicatedStorage.Shared.MinigameRules)
 local MapService = require(script.Parent.MapService)
 local BotService = require(script.Parent.BotService)
+local Uniform = require(script.Parent.Uniform)
 local CollectionService = game:GetService("CollectionService")
 
 local GameService = {}
@@ -1670,6 +1671,13 @@ function GameService.start(players, mapName)
 		player:SetAttribute("RoundSpawnIndex", studentIndex)
 		MapService.spawn(player, role, studentIndex)
 		attachCatch(player)
+		if player.Character then
+			if isTeacher then
+				Uniform.teacher(player.Character)
+			elseif isBot(player) then
+				Uniform.bot(player.Character, studentIndex)
+			end
+		end
 		connect(player.CharacterAdded, function(character)
 			character:WaitForChild("HumanoidRootPart", 10)
 			if not active or not participants[player] then
@@ -1687,6 +1695,9 @@ function GameService.start(players, mapName)
 			else
 				MapService.spawn(player, role, player:GetAttribute("RoundSpawnIndex"))
 				attachCatch(player)
+				if role == "Professor" then
+					Uniform.teacher(character)
+				end
 			end
 		end)
 	end
@@ -1992,6 +2003,9 @@ function GameService.stop()
 			local detector = character and character:FindFirstChild("FlagrarAluno")
 			if detector then
 				detector:Destroy()
+			end
+			if character then
+				Uniform.clear(character)
 			end
 			local marker = character and character:FindFirstChild("IndicadorBagunca")
 			if marker then
