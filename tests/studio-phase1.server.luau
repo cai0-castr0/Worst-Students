@@ -37,6 +37,7 @@ local botTest = testName == "WorstStudents:botstudents"
 	or testName == "WorstStudents:botescola"
 	or testName == "WorstStudents:fases"
 local botTeacherTest = testName == "WorstStudents:botteacher"
+config.BOT_EASY_GAMES = 0 -- jogador de teste é sempre novo: sem isso os bots do Treino jogam no Fácil
 local gymTest = testName == "WorstStudents:gym"
 config.ALLOWED_MAPS = if testName == "WorstStudents:vote" then nil
 	elseif testName == "WorstStudents:botlab" then { "Laboratorio" }

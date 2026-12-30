@@ -489,7 +489,8 @@ if player:GetAttribute("Role") == "Aluno" then
 						end
 						y, v = Rules.balanceStep(y, v, holding)
 					end
-					waitAt(data.Duration + 0.05)
+					-- Antes do fim: a interface envia a própria resposta quando o tempo acaba.
+					waitAt(data.Duration - 0.05)
 					event:FireServer(session.id, toggles)
 				end
 			else
