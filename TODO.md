@@ -1,111 +1,269 @@
 # Worst Students — plano do projeto
 
-Este TODO transforma o documento **“Roteiro completo do Worst Students”** em etapas para levar o projeto da versão atual até um jogo completo e público. A numeração das pendências segue a do roteiro.
+**Foco agora: o MVP**, uma versão com cara de jogo pronto para jogar com amigos: interface, modelos, animações, três mapas, minigames e bots melhores. O que não ajuda nesse teste fica para depois, e a monetização é a última fase.
 
-Use `[ ]` para pendências. Depois de testar uma entrega concluída, retire-a desta lista. Os números de jogadores, tempos e recompensas podem mudar depois dos testes.
+| Ordem | Fase | Resultado |
+| --- | --- | --- |
+| **1** | **MVP para amigos (agora)** | Partidas completas em três mapas, no computador, com visual e animações prontos |
+| 2 | Mais conteúdo | Mais mecânicas, circulação livre e salas simultâneas, conforme o retorno dos amigos |
+| 3 | Celular e console | Partida completa em aparelhos reais |
+| 4 | Lançamento público | Experiência pública, testada e monitorada |
+| 5 | Classes, itens e missões | Motivos para voltar a jogar |
+| 6 | Monetização | Game Pass, passe por temporada e loja por Robux |
 
-## Pendência do ambiente
-- [ ] Investigar o erro do plugin Combat R15 - R6 e os avisos de asset observados no teste, caso persistam.
+Use `[ ]` para pendências. Depois de testar uma entrega concluída, retire-a desta lista. Os números entre parênteses (2.13, 3.9, 4.1...) são os do **“Roteiro completo do Worst Students”**. Tempos, metas e recompensas podem mudar depois dos testes.
 
-**Marco final:** uma experiência Roblox pública, com partidas completas, três mapas, progressão salva, loja, tutorial, testes e operação após o lançamento. O Game Pass é opcional.
+## Fase 1 — MVP para testar com amigos
 
-## Como vamos trabalhar
+**Objetivo:** de 2 a 6 amigos entram, entendem o jogo sem explicação e jogam várias partidas seguidas.
 
-- [ ] Usar entregas pequenas e ordenadas por dependência. Cada uma deve ter uma descrição e um modo de teste. Trabalhar na `main` e rodar os cenários relevantes antes de cada push, conforme o `AGENTS.md`.
-- [ ] Antes de começar uma entrega, combinar quem assume. Quem não fez a PR revisa e testa antes do merge; Caio e Gabriel decidem juntos as regras, o balanceamento e a monetização.
-- [ ] Registrar as entregas em issues, se os dois escolherem usar esse fluxo.
-- [ ] Manter no repositório os scripts sincronizados pelo Rojo; combinar como revisar mudanças feitas diretamente no Studio para que não sejam sobrescritas.
-- [ ] Usar uma cópia local do place para testes individuais e combinar apenas uma conexão Rojo por vez no place compartilhado.
-- [ ] Definir uma rotina de salvar, publicar versões privadas e recuperar o mapa. Os arquivos `.rbxl` e `.rbxlx` estão ignorados pelo Git; garantir uma cópia segura antes de depender apenas do arquivo local.
-- [ ] Anotar novas ideias ao final de cada fase sem bloquear a entrega em andamento.
+**O que já existe:** lobby com salas, sorteio de papéis, bots, o Colégio com quatro aulas (Sala, Ginásio, Laboratório e Refeitório), tarefas com minigames, habilidades, esconderijos, bilhete, eventos, moedas, loja de cosméticos e tutorial. Faltam acabamento, variedade, publicação privada e teste com pessoas.
 
-Caio e Gabriel devem confirmar a divisão do trabalho antes de criar as issues e manter a revisão cruzada.
+### Escopo proposto (Caio e Gabriel confirmam)
 
-## Fase 0 — Preparação
+| Assunto | No MVP | Fica para depois |
+| --- | --- | --- |
+| Mapas | Três, com votação: Colégio, Escola grande e Refeitório refeito | Laboratório separado (o Colégio já tem um) e mapas novos |
+| Minigames | De 2 para 6 tipos | Outros tipos, conforme o retorno |
+| Bots | Memória, perseguição, esconderijo e três dificuldades | Jogador real assumindo a vaga de um bot |
+| Itens | De 7 para cerca de 20, só visuais | Itens com habilidade, caixas, classes e missões |
+| Passe de temporada | Só o conceito: tema, recompensas e desenho da tela | XP, trilha funcionando e venda |
+| Jogadores | Até 6 no total, com o professor; bots completam as vagas | Outros tamanhos |
+| Partidas | Uma por vez em cada servidor; quem chega depois espera no lobby | Salas simultâneas |
+| Troca de aula no Colégio | Como hoje: quando a turma bate a meta da aula | Circulação livre entre salas |
+| Saída do professor | Como hoje: a partida termina sem vencedor | Substituição por bot ou jogador |
+| Aparelho | Computador | Celular e console |
 
-**Objetivo:** ter ambiente, mapa e colaboração preparados para desenvolver e testar com segurança.
-- [ ] **0.2 — Experiência:** decidir a titularidade conjunta, criar ou escolher o grupo do Roblox, combinar por escrito responsáveis e divisão de receita e publicar o place de forma privada. Verificar permissões e opções atuais do Roblox antes de configurar.
-- [ ] **0.3 — Colaboração:** dar acesso ao repositório e à experiência, configurar colaboração no Studio e confirmar que os dois conseguem abrir e testar cópias do projeto.
-- [ ] **0.4 — Estrutura no Studio:** preparar `Workspace/Lobby`, um ponto de nascimento no lobby, `ServerStorage/Maps` e `ReplicatedStorage/Assets`. Manter os nomes e a responsabilidade de cada pasta documentados.
-- [ ] **0.5 — Fluxo de trabalho:** combinar criação de issues e PRs, revisão cruzada, testes, backups do mapa e publicação de versões privadas.
-- [ ] Definir ambiente seguro para testar dados persistentes e habilitar acesso aos serviços de API no Studio somente quando necessário, evitando afetar dados reais.
+- [ ] **M0 — Confirmar o escopo acima** e dividir as etapas entre Caio e Gabriel.
 
-**Pronto quando:** os dois conseguem colaborar, existe uma versão privada recuperável e a base de rodadas está testada ou sua implementação está claramente planejada.
+### Ordem de trabalho
 
-## Fase 1 — Protótipo: primeira partida completa
+1. **Base:** M1, seguida de um teste curto (M1.8) com o jogo como está.
+2. **Padrão de qualidade:** deixar a Sala de aula do Colégio totalmente pronta, com HUD, modelos, animações e sons. Ela vira a referência do resto.
+3. **Produção:** M2 a M8. Interface, arte e código podem andar em paralelo.
+4. **Fechamento:** M9 a M11.
 
-**Objetivo:** jogar uma rodada do começo ao fim com professor e alunos.
+**Se precisar cortar,** cortar nesta ordem: itens além dos 12 primeiros, terceiro mapa, sexto e quinto minigames. Não cortar interface, animações, bots nem o teste com amigos.
 
-- [ ] Jogar pelo menos cinco partidas com amigos, anotar dúvidas e problemas e ajustar tempos, meta e advertências.
+### M1 — Publicação privada e base estável
 
-Os cenários automatizados ficam em `tests/` e foram executados no Studio, incluindo cinco rodadas simuladas consecutivas. A aprovação da fase ainda depende das cinco partidas com amigos; testes simulados não substituem esse retorno.
+Vem primeiro porque permissões de assets e salvamento só podem ser conferidos no place publicado.
 
-**Pronto quando:** uma partida completa pode ser iniciada, jogada, encerrada e reiniciada sem intervenção manual.
+- [ ] **M1.1 — Dono da experiência (0.2):** decidir entre a conta de um dos dois e um grupo do Roblox. Trocar depois pode exigir publicar de novo as animações.
+- [ ] **M1.2 — Publicar o place de forma privada (0.2, 0.3):** limitar a 6 jogadores por servidor, dar acesso de edição aos dois e conferir no Creator Dashboard como liberar a entrada só para os amigos convidados.
+- [ ] **M1.3 — Permissão dos assets:** conferir animações, sons e malhas no place publicado, com a conta de quem não é dono. As três animações são do Gabriel e deram erro 403 na conta do Caio (ver `tests/RESULTADOS.md`).
+- [ ] **M1.4 — Cópia recuperável do mapa (0.5):** atualizar `backups/Place1.rbxl`, combinar onde guardar as cópias e como publicar novas versões privadas.
+- [ ] **M1.5 — Salvamento básico (4.1):** ligar o acesso às APIs só onde for necessário, sem afetar dados reais. Confirmar que moedas, vitórias e cosméticos continuam lá depois de sair e voltar.
+- [ ] **M1.6 — Travamento dos bots:** investigar o `Script timeout` do `BotService` visto uma vez no cenário `fases`. A suspeita é o laço de `studentBrain` repetir sem pausa.
+- [ ] **M1.7 — Avisos no Output:** investigar o erro do plugin Combat R15 - R6 e os avisos de assets, caso persistam.
+- [ ] **M1.8 — Teste curto:** jogar duas ou três partidas com um ou dois amigos antes de produzir arte e conteúdo. Serve para descobrir cedo se a ideia central diverte e se as regras são claras.
 
-## Fase 2 — Jogável: clareza, sensação e segurança
+### M2 — Interface
 
-**Objetivo:** tornar a partida compreensível, variada e confortável em diferentes dispositivos.
-- [ ] **2.7 — Celular e console:** completar uma partida em celular e com controle reais e registrar ajustes de interface e entrada.
-- [ ] **2.14b — Passos e sombra do professor** perto dos alunos e avisos curtos de eventos (precisam de sons escolhidos e de teste de percepção com pessoas).
-- [ ] **Acabamento da entrada do professor (2.13):** desenhar a porta, acrescentar o som de abertura e permitir pular a cena com segurança.
-- [ ] Finalizar a arte da sala, substituir ou melhorar modelos e escolher sons; manter pontos, nomes e tags necessários à jogabilidade. Conferir os scripts e permissões de assets de terceiros.
-- [ ] Fazer teste fechado com até seis jogadores, incluindo dispositivos diferentes; registrar dúvidas, erros e sugestões.
-
-Os cenários de teste ficam em `tests/`; rode `node tests/run-studio-tests.cjs` com um único Studio aberto em modo de edição. Os cliques virtuais podem falhar de forma intermitente sob carga; repita o cenário isolado antes de investigar.
-
-**Pronto quando:** seis pessoas conseguem entender e jogar uma partida, entrando pelo lobby e por uma sala escolhida, com interface, sons, animações e controles adequados.
-
-## Fase 3 — Conteúdo: mais variedade
-
-**Objetivo:** ter três mapas e partidas diferentes entre si.
-- [ ] **3.1b — Salas simultâneas** (movida da Fase 2, pois depende de posicionar vários mapas ao mesmo tempo, ver 3.1): rodar várias partidas ao mesmo tempo (instâncias separadas do jogo e mapas em posições diferentes) ou usar servidores reservados; decidir antes, ver Decisões. Exige tirar o estado global de `GameService` e dos atributos de `ReplicatedStorage`. **Teste:** duas salas jogando juntas sem interferência de tarefas, relógio, pontos ou papéis.
-- [ ] **3.9 — Balanceamento:** ajustar tempo, meta e habilidades, incluindo Distração, conforme a quantidade de jogadores. Testar com grupos pequenos e com seis jogadores.
-- [ ] **3.15 — Aulas diferentes e circulação entre salas:** a escola passa a ter salas com aulas distintas (Educação Física, Química, Informática, Biblioteca, Refeitório, entre outras). Os jogadores podem sair de uma sala e ir a outra pelos corredores durante a partida; cada aula muda as **tarefas e minigames** disponíveis e dá ao professor **uma forma própria de pegar os alunos**. **Análise:** (1) é a ideia que dá identidade ao jogo e reaproveita 3.7 e 3.8 (laboratório e refeitório), 3.11 (minigames) e 3.3 (habilidades); (2) o professor precisa de regra clara para “qual aula está valendo” (ele pode estar em qualquer sala? a aula troca por horário? ele escolhe a sala ao entrar?), então proponho **sinal de troca de aula em horários fixos**, com aviso para todos, para evitar que ele esteja em todo lugar; (3) cada sala deve declarar `TipoDeAula` e o servidor carrega as regras dela (tarefas, modo de flagra, limites), em vez de código separado por mapa; (4) risco de a partida ficar espalhada e sem encontros: manter a meta de tarefas global e dar incentivo para circular (tarefas exclusivas valem mais); (5) depende de 3.10 (escola grande), 3.3, 3.11 e da decisão sobre o que o jogo original faz. **Teste:** mudar de sala altera tarefas e regras, o professor só usa o modo de flagra da sala em que está e a vitória é contada de forma consistente.
-- [ ] **3.16 — Ginásio (Educação Física):** criar a cena de entrada pulável com os alunos jogando futebol com a bola de basquete. Adicionar a bola compartilhada com chute a gol, passe, esconderijo e confisco. Validar o balanceamento do flagra por contato e da corrida com jogadores reais.
-- [ ] Refazer `Laboratorio` e `Refeitorio` à mão (hoje são gerados por código, sem arte) com estrutura compatível de spawns, diretoria, quadro ou equivalente e pontos de tarefa.
-- [ ] Testar votação, carregamento, caminhos, interações e retorno ao lobby nos três mapas.
-- [ ] **Acabamento da escola (3.10):** finalizar a arte, os sons por aula e as animações. Medir o desempenho com seis participantes e em aparelho mais fraco.
-- [ ] **Evolução dos minigames (3.11):** avaliar desafios de ritmo e arrastar, calibrar dificuldade por risco e recompensa e testar o minigame de momento certo sob latência.
-- [ ] **Mais esconderijos (3.12):** adicionar ao Laboratório, ao Refeitório e à Sala de aula além das carteiras. Animar entrada e saída e ensinar os alunos-bot a se esconderem.
-- [ ] **Mais mecânicas (3.13):** avaliar inspeção de carteira e sinal antecipado, com playtest e balanceamento para cada adição.
-- [ ] **Alunos do ambiente (3.14):** avaliar NPCs sentados, interações e presença em outros mapas. Medir o impacto no desempenho.
-
-### Visual, interface e bots
-
-- [ ] **Direção de arte para crianças e adolescentes:** deixar o jogo e a interface mais vivos com cores por ambiente e papel, modelos mais expressivos e efeitos pontuais. Usar uma paleta equilibrada e medir a fluidez em aparelhos mais fracos.
-- [ ] **HUD com menos texto:** trocar blocos permanentes por ícones, indicadores de objetivo e mensagens curtas no momento em que forem úteis. Testar se quem joga pela primeira vez entende o que fazer como aluno ou professor.
-- [ ] **Arte da interface:** finalizar ícones e prompts de interação e conferir a legibilidade em aparelhos reais.
-- [ ] **Testar o ForgeGUI (MCP de geração de arte):** experimentar com os créditos grátis em ícones, molduras de HUD/loja ou thumbnail, e decidir se vale manter. Conectar **só o servidor MCP, sem o plugin**: a versão 1.9.7 (revisada em 27/12/2026, commit `292748b`) trata o gasto de créditos como sem limite por padrão. Na revisão parcial não apareceu código malicioso; o servidor não pôde ser auditado.
+- [ ] **M2.1 — HUD com menos texto:** trocar os blocos permanentes por ícones, indicadores de objetivo e mensagens curtas no momento em que forem úteis. Relógio, meta, advertências e papel devem ser entendidos de relance.
+- [ ] **M2.2 — Ícones e prompts:** criar ícones para habilidades, advertências, moedas e tarefas e finalizar os prompts de interação. Hoje a interface não usa imagens.
+- [ ] **M2.3 — Telas com o mesmo visual:** revisar fila do lobby, escolha de mapa, minigames, loja, tutorial, espectador e aviso de eliminação.
+- [ ] **M2.4 — Tela de resultado:** mostrar com destaque quem venceu, os números da partida e as moedas ganhas. Avisar o motivo quando a partida acabar porque o professor saiu.
+- [ ] **M2.5 — Configurações (2.10):** tirar o botão grande do HUD e deixar volume e dicas em um ícone discreto no canto ou em um menu de pausa.
+- [ ] **M2.6 — Tutorial (4.8):** validar na tela a primeira partida como Aluno e como Professor, com o registro da conclusão por papel. Ajustar o texto do Professor para explicar o flagra por contato no Ginásio.
+- [ ] **M2.7 — Tamanhos de tela no computador:** conferir se nada fica cortado ou sobreposto em janela pequena, notebook e monitor grande.
+- [ ] **Opcional — Testar o ForgeGUI (MCP de geração de arte):** experimentar com os créditos grátis em ícones, molduras de HUD/loja ou thumbnail, e decidir se vale manter. Conectar **só o servidor MCP, sem o plugin**: a versão 1.9.7 (revisada em 27/12/2026, commit `292748b`) trata o gasto de créditos como sem limite por padrão. Na revisão parcial não apareceu código malicioso; o servidor não pôde ser auditado.
   - Usar o [forgegui.com](https://forgegui.com) (provavelmente o oficial, não confirmado) e evitar os domínios `.dev`, `.net` e `.si`, que parecem clones.
   - Criar a chave em Profile → MCP API keys, com validade curta; liberar `generation:write` só se for gerar. Não colar a chave no chat nem no repositório.
   - Rodar no próprio terminal: `claude mcp add --transport http forgegui https://azyjlkhpdgafuobyxoax.supabase.co/functions/v1/forgegui-mcp --header "Authorization: Bearer SUA_CHAVE"`
   - Aprovar cada geração manualmente.
-- [ ] **Acesso às configurações (2.10):** avaliar retirar o botão do HUD ou mover volume e dicas para um ícone discreto em um canto ou para um menu de pausa. Manter os controles acessíveis nos dispositivos já previstos.
-- [ ] **Movimento e decisões dos bots (2.15):** melhorar a movimentação dos alunos e, em especial, a patrulha, a investigação e a perseguição do professor. Usar o último lugar onde viu um aluno, rotas pelo mapa, tempos de reação e as regras de cada aula. Comparar com partidas humanas e medir o custo com seis participantes. Decidir se um jogador real pode entrar em uma vaga de bot durante a partida. [Guia de pathfinding do Roblox](https://create.roblox.com/docs/characters/pathfinding), [módulo SimplePath](https://github.com/ahmicy/simplepath), [exemplo de módulo de replay](https://github.com/jakedog17/Replay-Module).
 
-**Pronto quando:** a escola grande, o laboratório e o refeitório funcionam com tarefas, minigames e habilidades equilibrados.
+### M3 — Modelos melhores
 
-## Fase 4 — Lançamento: progresso e conteúdo final
+Vale para o lobby e os três mapas. Preservar os nomes, tags, atributos, colisões e pontos usados pelos scripts, e conferir scripts e permissões de todo modelo de terceiros.
 
-**Objetivo:** preparar retenção, economia, apresentação e acesso público.
+- [ ] **M3.1 — Direção de arte:** escolher paleta e estilo para crianças e adolescentes, com cores por ambiente e papel. Aprovar entre os dois na Sala de aula antes de repetir nas outras.
+- [ ] **M3.2 — Como guardar os modelos:** decidir antes de produzir. Sugestão: salvar cada modelo em `.rbxmx` no repositório, como os cosméticos, e deixar o `MapFactory` posicioná-lo. Assim o Rojo sincroniza tudo e nada depende só do place.
+- [ ] **M3.3 — Personagens:** deixar o professor reconhecível de longe, seja jogador ou bot, e dar roupa e aparência aos alunos-bot, hoje diferenciados só por cor.
+- [ ] **M3.4 — Kit comum:** carteira, cadeira, lousa, mesa do professor, porta, janela, armário, luminária e cartazes, reaproveitados nos três mapas.
+- [ ] **M3.5 — Ginásio:** bola, cesta, cesto de bolas, placar, colchonetes e arquibancada.
+- [ ] **M3.6 — Laboratório de Química do Colégio:** bancadas, microscópio, reagentes e armários.
+- [ ] **M3.7 — Refeitório:** balcão, mesas, comida, bebedouro e pilares, usados no Colégio e no mapa separado.
+- [ ] **M3.8 — Corredor, diretoria e lobby:** completar o que destoar das salas prontas.
+- [ ] **M3.9 — Desempenho:** medir cada mapa com seis participantes no computador mais fraco do grupo.
 
-- [ ] **4.1 — Dados:** validar o DataStore real em um place privado, incluindo reconexão, encerramento do servidor e falhas de salvamento.
+### M4 — Animações e refinamento
+
+Hoje há só três animações próprias (tarefa, escrita e flagra), e todas as tarefas usam a mesma. As novas devem funcionar em avatares R15 de jogadores e bots.
+
+- [ ] **M4.1 — Animações das tarefas:** criar uma por tipo de ação: escrever/colar, arremessar, misturar, chutar, mexer/empurrar e pegar escondido. Ligar cada tarefa à sua em `TaskDefinitions`.
+- [ ] **M4.2 — Animações do aluno:** correr, entrar e sair do esconderijo (3.12), vigiar, distrair, passar o bilhete e ir para a diretoria.
+- [ ] **M4.3 — Animações do professor:** patrulhar, chamar atenção, inspecionar, virar rápido e dar o flagra.
+- [ ] **M4.4 — Fim de partida:** comemoração do lado vencedor e reação cômica do perdedor.
+- [ ] **M4.5 — Resposta às ações:** efeitos, som e movimento curto de câmera para tarefa concluída, flagra, advertência, troca de aula e vitória. Incluir opção de reduzir o movimento de câmera.
+- [ ] **M4.6 — Interface animada:** transições curtas de telas, barra de progresso, contagem, moedas e recarga das habilidades.
+- [ ] **M4.7 — Música e som (3.10):** acrescentar música no lobby, na partida e nos segundos finais, que hoje não existe, e sons próprios por aula. Separar o volume de música do volume de efeitos.
+
+**Teste:** cada ação é reconhecida só de olhar o personagem, e nenhuma animação fica presa quando a ação é cancelada.
+
+### M5 — Mais minigames
+
+Hoje existem dois tipos: Sequência (setas) e Momento certo. Dez das 14 tarefas usam um deles; Bolinha, Roubar merenda, Guerra de comida e Derrubar livros só pedem para segurar o botão. Os quatro tipos novos são propostas:
+
+- [ ] **M5.1 — Mirar e arremessar:** ajustar direção e força. Para Bolinha, Cesta e Guerra de comida.
+- [ ] **M5.2 — Equilibrar:** manter o marcador dentro da faixa enquanto ela se move. Para Roubar merenda e Misturar poção.
+- [ ] **M5.3 — Memória:** ver símbolos por um instante e repetir a ordem. Para Colar na prova.
+- [ ] **M5.4 — Ritmo:** apertar no tempo das batidas. Para Derrubar livros e Entupir a pia.
+- [ ] **M5.5 — Dificuldade e recompensa (3.11):** tarefas que valem mais devem ser mais longas ou difíceis. Conferir se nenhum tipo é sempre a melhor escolha.
+- [ ] **M5.6 — Regras comuns:** o servidor sorteia o desafio e valida resultado e tempo mínimo; errar, ser flagrado, sair de perto ou trocar de aula encerra o minigame sem pontos. Ajustar os bots para levar um tempo parecido com o de uma pessoa.
+
+**Teste:** acerto, erro, cancelamento, resposta adulterada e latência simulada em cada tipo, com um cenário automático por minigame novo.
+
+### M6 — Mapas e escolha de mapas
+
+O carregamento e a votação já funcionam no código, mas só o Colégio está liberado.
+
+- [ ] **M6.1 — Colégio:** quatro aulas em sequência, finalizado com os modelos da M3.
+- [ ] **M6.2 — Escola grande:** Sala, Biblioteca, Banheiro e Pátio, com circulação livre. Finalizar a arte e acrescentar tarefas, porque hoje só há uma exclusiva em cada um dos três últimos.
+- [ ] **M6.3 — Refeitório:** refazer com salão, cozinha e depósito. Criar mais tarefas exclusivas (hoje são duas), esconderijos e rotas de fuga.
+- [ ] **M6.4 — Regras por mapa:** definir meta e duração próprias. Fora do Colégio a meta é de só 6 pontos (`Config.TASK_GOAL`), baixa demais para uma partida de 5 minutos.
+- [ ] **M6.5 — Tela de escolha:** trocar os botões de texto por cartões com imagem, nome, descrição curta, votos e destaque do vencedor. Manter o sorteio em caso de empate ou sem votos.
+- [ ] **M6.6 — Liberar e testar:** incluir os três em `Config.ALLOWED_MAPS` e conferir votação, carregamento, caminhos, interações, câmera, limites do mapa e volta ao lobby.
+
+**Teste:** três partidas seguidas, uma em cada mapa, sem sobras do mapa anterior.
+
+### M7 — Bots mais inteligentes
+
+Hoje os bots já calculam caminhos, investigam barulhos e usam habilidades. O professor-bot, porém, esquece o aluno assim que o perde de vista, e os alunos-bot não usam esconderijos.
+
+- [ ] **M7.1 — Memória do professor:** ir ao último lugar onde viu o aluno, procurar em volta, conferir esconderijos próximos e só então voltar à patrulha.
+- [ ] **M7.2 — Patrulha convincente:** cobrir as salas em uso, variar o trajeto e olhar em volta. Não saber posições que uma pessoa não teria como ver ou ouvir.
+- [ ] **M7.3 — Alunos mais espertos (3.12):** esconder-se quando o professor se aproxima, fugir por rotas livres, dividir tarefas entre si e aproveitar as distrações dos colegas.
+- [ ] **M7.4 — Regras de cada aula e mapa:** usar as linhas do Ginásio, a fumaça, as poças e os minigames novos.
+- [ ] **M7.5 — Dificuldade:** criar Fácil, Normal e Difícil mudando tempo de reação, memória e erros, sem dar visão ou velocidade injustas. Usar Fácil nas primeiras partidas do Treino.
+- [ ] **M7.6 — Naturalidade e custo:** variar hesitações e personalidade e medir o servidor com cinco bots. Referências: [guia de pathfinding do Roblox](https://create.roblox.com/docs/characters/pathfinding) e [módulo SimplePath](https://github.com/ahmicy/simplepath).
+
+**Teste:** em 20 partidas simuladas por mapa, nenhum bot fica preso por mais de 5 segundos e os dois lados vencem algumas. Depois, comparar com partidas com pessoas.
+
+### M8 — Mais itens
+
+Todos são visuais e comprados com moedas do jogo. Não dão vantagem na partida.
+
+- [ ] **M8.1 — Ampliar de 7 para cerca de 20 itens:** primeiro chegar a 12 e só depois completar. Ideias: óculos, fones, bigode falso, máscara de ciências, chapéu de cozinheiro, faixa de atleta, mochila de dinossauro, mochila-aquário e capa de caderno.
+- [ ] **M8.2 — Novos espaços:** acrescentar Rosto e Emote a Chapéu e Mochila. Emotes para o lobby e o fim da partida.
+- [ ] **M8.3 — Itens do professor:** incluir alguns pensados para o papel, como gravata, óculos e régua, sem esconder quem é o professor.
+- [ ] **M8.4 — Raridade visual (4.14):** mostrar cor e nome da raridade na loja. Sem habilidades nem sorteio.
+- [ ] **M8.5 — Loja:** organizar por categoria, com prévia no próprio avatar e estados claros: comprar, equipar, equipado e sem saldo.
+- [ ] **M8.6 — Preços:** conferir se dá para comprar o primeiro item após uma ou duas partidas e se há algo para juntar por mais tempo.
+
+**Teste:** comprar, equipar, trocar e reconectar com cada categoria; conferir o encaixe em avatares de tamanhos diferentes.
+
+### M9 — Conceito do passe de temporada
+
+Serve para mostrar a ideia aos amigos e ouvir opiniões. Não terá compra, XP nem recompensas funcionando. Os números e as regras de venda continuam na 4.17.
+
+**Proposta para a Temporada 1: “Feira de Ciências Desastrosa”.** A escola se prepara para a feira, e todos os experimentos dão errado.
+
+| Parte | Ideia |
+| --- | --- |
+| Visual | Verde-ácido, roxo e amarelo; fumaça, tubos, fitas de isolamento e cartazes de projeto |
+| Moeda da temporada | Medalhas da Feira |
+| Destaque do nível 1 (pago) | Mochila-laboratório, com tubos borbulhando |
+| Destaque final (pago) | Conjunto “Experimento 150”, com brilho e fumaça |
+| Trilha gratuita | Jaleco manchado, óculos de proteção, emote “Deu errado!” e variações de cor |
+| Para o professor | Jaleco de jurado e prancheta de notas |
+| Mudança no jogo | Decoração da feira no lobby e nos mapas, igual para todos |
+
+- [ ] **M9.1 — Aprovar o conceito:** confirmar tema, nomes e destaques entre Caio e Gabriel.
+- [ ] **M9.2 — Desenhar a tela:** uma imagem com as duas trilhas, cerca de 10 níveis de exemplo e o destaque final, no estilo da M2.
+- [ ] **M9.3 — Mostrar aos amigos:** apresentar a imagem depois das partidas e perguntar o que chamou a atenção e o que falta.
+
+### M10 — Partida equilibrada
+
+- [ ] **M10.1 — Tempo e metas (3.9):** conferir se dá para vencer dos dois lados em cada mapa, com grupos pequenos e com seis. No Colégio, a turma precisa de 54 pontos nas quatro aulas (12 + 12 + 14 + 16) em 5 minutos.
+- [ ] **M10.2 — Habilidades:** ajustar recargas e efeitos, incluindo a Distração.
+- [ ] **M10.3 — Ginásio (3.16):** ver se o flagra por contato e a corrida do professor deixam o aluno escapar.
+
+### M11 — Ensaio e teste com amigos
+
+- [ ] **M11.1 — Testes automáticos:** rodar `node tests/run-studio-tests.cjs` completo e registrar o resultado em `tests/RESULTADOS.md`.
+- [ ] **M11.2 — Ensaio dos dois:** Caio e Gabriel jogam no place privado como aluno e professor, nos três mapas. Conferir entrada e saída no meio da partida, saída do professor, espectador, loja, prévia 3D e encaixe dos cosméticos no avatar.
+- [ ] **M11.3 — Jogar pelo menos cinco partidas com amigos**, algumas com seis pessoas e passando pelos três mapas. Não explicar as regras antes e anotar onde cada um trava.
+- [ ] **M11.4 — Recolher o retorno,** com as mesmas perguntas para todos:
+  - Você entendeu o que fazer como aluno? E como professor?
+  - Qual foi o momento mais divertido? E o mais chato ou confuso?
+  - Algum lado pareceu impossível de vencer?
+  - Qual mapa e qual minigame você jogaria de novo? Qual tiraria?
+  - Os bots pareceram espertos, bobos ou injustos?
+  - Deu para perceber os passos, a sombra e o olhar do professor, e os avisos de eventos?
+  - Você jogaria de novo?
+- [ ] **M11.5 — Decidir os próximos passos:** corrigir o que impediu alguém de entender ou terminar a partida e reordenar a Fase 2 com base no retorno.
+
+**Pode convidar os amigos quando:**
+
+- cinco partidas seguidas terminarem sem intervenção manual nem erro novo no Output;
+- o place privado abrir com sons, animações e modelos para quem não é dono;
+- não houver modelo, animação ou tela provisória no lobby, nos três mapas ou no HUD;
+- os dois lados tiverem vencido pelo menos uma partida no ensaio.
+
+**MVP aprovado quando:** as cinco partidas com amigos forem jogadas, quem jogou entender os dois papéis e a maioria quiser jogar de novo.
+
+## Fase 2 — Mais conteúdo
+
+**Objetivo:** ampliar a variedade depois que os amigos confirmarem que a partida é divertida. A ordem abaixo é provisória e deve seguir o retorno do MVP.
+
+- [ ] **3.16 — Ginásio (Educação Física):** criar a cena de entrada pulável com os alunos jogando futebol com a bola de basquete. Adicionar a bola compartilhada com chute a gol, passe, esconderijo e confisco.
+- [ ] **Mais mecânicas (3.13):** avaliar inspeção de carteira e sinal antecipado, com playtest e balanceamento para cada adição.
+- [ ] **Bots e jogadores (2.15):** decidir se um jogador real pode entrar em uma vaga de bot durante a partida. Avaliar gravações de movimento, como o [exemplo de módulo de replay](https://github.com/jakedog17/Replay-Module).
+- [ ] **Alunos do ambiente (3.14):** avaliar NPCs sentados, interações e presença em outros mapas. Medir o impacto no desempenho.
+- [ ] **Mais mapas:** refazer o `Laboratorio` à mão ou trocá-lo por um tema novo, já que o Colégio tem um laboratório. Repetir os testes da M6.6.
+- [ ] **3.15 — Aulas diferentes e circulação entre salas:** o Colégio já troca de aula, tarefas e modo de flagra em sequência. Falta decidir se os jogadores poderão circular livremente entre as salas e se entram outras aulas, como Informática e Biblioteca.
+  - O professor precisa de uma regra clara sobre qual aula está valendo. Proposta: sinal de troca em horários fixos, com aviso para todos.
+  - Cada sala declara `TipoDeAula`, e o servidor carrega dela tarefas, modo de flagra e limites, sem código separado por mapa.
+  - Para a partida não ficar espalhada, manter a meta global e dar mais pontos às tarefas exclusivas.
+  - **Teste:** mudar de sala altera tarefas e regras, o professor só usa o modo de flagra da sala em que está e a vitória é contada de forma consistente.
+- [ ] **3.1b — Salas simultâneas:** rodar várias partidas ao mesmo tempo (instâncias separadas do jogo e mapas em posições diferentes) ou usar servidores reservados; decidir antes, ver Decisões. Exige tirar o estado global de `GameService` e dos atributos de `ReplicatedStorage`. **Teste:** duas salas jogando juntas sem interferência de tarefas, relógio, pontos ou papéis.
+
+**Pronto quando:** cada novidade escolhida foi testada com pessoas e não quebrou o equilíbrio do MVP.
+
+## Fase 3 — Celular e console
+
+Por decisão do dono, só começa depois de a mecânica e o protótipo estarem sólidos no computador.
+
+- [ ] **Celular:** ajustar HUD, faixa de troca de aula, minigames em retrato e paisagem (Device Simulator) e botões de toque.
+- [ ] **2.7 — Aparelhos reais:** completar uma partida em celular e com controle e registrar ajustes de interface e entrada.
+- [ ] Medir a fluidez em aparelhos mais fracos e conferir a legibilidade de ícones e textos.
+- [ ] Fazer um teste fechado com até seis jogadores em dispositivos diferentes; registrar dúvidas, erros e sugestões.
+
+**Pronto quando:** seis pessoas em aparelhos diferentes entendem e terminam uma partida.
+
+## Fase 4 — Lançamento público
+
+### Dados e serviços
+
+- [ ] **4.1 — Dados:** validar encerramento do servidor, reconexão e falhas de salvamento no DataStore real.
 - [ ] **4.4 — Placar global:** conferir no place privado a lista de dez líderes por vitórias, a atualização e o aviso quando o serviço falhar.
-- [ ] **4.7 — Game Pass (opcional):** se os dois aprovarem, definir benefício, criar o passe e verificar compra e concessão conforme o fluxo vigente do Roblox. Proposta detalhada na 4.17 (passe por temporada).
-- [ ] **4.8 — Tutorial:** validar na tela a primeira partida como Aluno e Professor, incluindo registro da conclusão por papel.
 - [ ] **4.9 — Analytics:** conferir no Creator Dashboard o funil de entrada, os eventos de primeira rodada, saída e retorno e os eventos de economia.
 - [ ] **4.10 — Insígnias:** criar as insígnias de primeira vitória, primeiro flagra e 100 tarefas no Creator Dashboard, configurar os IDs em `Config.BADGES` e testar a concessão.
-- [ ] **4.11 — Fidelidade ao original:** comparar as telas, fluxos e mecânicas do jogo que nos inspira com o nosso e ajustar o que falta, usando identidade própria (nome, arte, sons, textos e código nossos) e sem copiar assets ou marca. Ver Decisões.
-- [ ] **Cosméticos no place privado publicado:** confirmar o carregamento das malhas e texturas dos acessórios de cabeça e das mochilas, a prévia 3D da loja e o encaixe no avatar.
-- [ ] Criar ou selecionar cosméticos, animações, sons, ícone e imagens; conferir permissões de uso e publicar os assets necessários.
-- [ ] Preparar nome e descrições em português e inglês, imagens da página, limite de jogadores e classificação etária.
 - [ ] Testar dados, compras com moeda do jogo, cosméticos e insígnias em ambiente apropriado; confirmar que falhas não causam perda ou duplicação de progresso.
 
-Para validar dados, placar, analytics e insígnias, preparar um place privado e configurar o acesso às APIs. Conferir também o tutorial na tela.
+### Apresentação
 
-**Pronto quando:** o conteúdo previsto funciona de ponta a ponta e os dados sobrevivem a novas sessões.
+- [ ] **4.11 — Fidelidade ao original:** comparar as telas, fluxos e mecânicas do jogo que nos inspira com o nosso e ajustar o que falta, usando identidade própria (nome, arte, sons, textos e código nossos) e sem copiar assets ou marca. Ver Decisões.
+- [ ] Criar ou selecionar ícone, imagens da página e novos cosméticos; conferir permissões de uso e publicar os assets necessários.
+- [ ] Preparar nome e descrições em português e inglês, imagens da página, limite de jogadores e classificação etária.
 
-## Proposta — Classes, itens, missões e passe (ideia mutável)
+### Testes finais e publicação
+
+- [ ] Executar testes de regressão para cada papel, vitória, mapa, tarefa, habilidade e fluxo de progresso.
+- [ ] Testar dois a seis jogadores, entrada e saída durante partidas, reconexão, encerramento de servidor, empate de votação e falhas de dados.
+- [ ] Testar interface e controles em computador, celular e console quando disponíveis; corrigir erros novos no Output e problemas de desempenho.
+- [ ] Fazer teste fechado com convidados, recolher feedback e corrigir problemas que impeçam entender ou concluir uma partida.
+- [ ] Conferir na documentação e no Creator Dashboard os requisitos **atuais** de publicação, classificação, idade, privacidade, monetização e permissões. O PDF lista regras específicas, mas elas podem mudar e precisam ser verificadas antes do lançamento.
+- [ ] Revisar juntos titularidade, acesso, nome, conteúdo da página e configuração de público.
+- [ ] Obter a autorização dos dois, publicar a versão aprovada e verificar que novos jogadores conseguem encontrar e entrar na experiência.
+- [ ] Monitorar erros e indicadores nos primeiros dias e corrigir problemas prioritários.
+- [ ] Preparar, testar e publicar a primeira atualização após o lançamento.
+- [ ] Considerar eventos sazonais, novos mapas e modo com dois professores após a primeira versão estar estável.
+
+**Pronto quando:** as fases 1 a 4 estiverem atendidas, os testes finais forem aprovados pelos dois e a experiência estiver pública e acessível.
+
+## Fase 5 — Classes, itens e missões (proposta, ideia mutável)
 
 **Objetivo:** dar aos jogadores motivos para voltar (classes, coleção, missões e temporada) sem estragar o equilíbrio da partida.
 
@@ -237,6 +395,13 @@ O Caio aprovou o ritmo de cerca de 30 horas para um lendário e 100 para um mít
 
 **Teste:** o progresso conta uma vez por ação, persiste após reconexão e as diárias e semanais renovam no horário certo.
 
+## Fase 6 — Monetização (proposta, ideia mutável)
+
+**Objetivo:** gerar receita sem prejudicar o equilíbrio. Nada desta fase bloqueia as anteriores.
+
+- [ ] **Divisão de receita (0.2):** combinar por escrito os responsáveis e a divisão antes de vender qualquer coisa.
+- [ ] **4.7 — Game Pass (opcional):** se os dois aprovarem, definir benefício, criar o passe e verificar compra e concessão conforme o fluxo vigente do Roblox. Proposta detalhada na 4.17 (passe por temporada).
+
 ### 4.17 — Passe por temporada
 
 Detalha a 4.7. Cada temporada dura **no máximo um trimestre** e chega junto com uma atualização de conteúdo do jogo. O passe tem **150 níveis**, com uma versão gratuita e uma paga.
@@ -306,47 +471,36 @@ Quem tem o passe pago recebe também a trilha gratuita.
 
 **Teste:** compra concluída, cancelada e repetida; o item é entregue uma única vez mesmo se o servidor cair no meio.
 
-### Em aberto nesta proposta
+### Em aberto nas propostas das fases 5 e 6
 
 - [ ] Confirmar a proposta com o Gabriel e dividir as entregas.
-- [ ] Decidir se isto entra antes ou depois do lançamento.
+- [ ] Decidir se isto entra antes ou depois do lançamento. Por enquanto está planejado para depois.
 - [ ] *Sugestão:* fazer as cinco partidas com amigos (Fase 1) e o balanceamento (3.9) antes de programar classes e habilidades, porque o equilíbrio ainda não foi testado com pessoas.
 - [ ] *Sugestão:* seguir a ordem 4.12, 4.13, 4.14, 4.15, 4.16, 4.17 e 4.18.
 
-## Fase 5 — Testes finais e publicação
-- [ ] **Última etapa — Celular (por decisão do dono):** só depois de a mecânica e o protótipo estarem sólidos. Foco em HUD, faixa de troca de aula, minigames em retrato e paisagem (Device Simulator), botões de toque e uma partida completa em aparelho real. Até lá, o foco total é mecânica e jogo funcional no computador.
+## Decisões para resolver juntos
 
-- [ ] Executar testes de regressão para cada papel, vitória, mapa, tarefa, habilidade e fluxo de progresso.
-- [ ] Testar dois a seis jogadores, entrada e saída durante partidas, reconexão, encerramento de servidor, empate de votação e falhas de dados.
-- [ ] Testar interface e controles em computador, celular e console quando disponíveis; corrigir erros novos no Output e problemas de desempenho.
-- [ ] Fazer teste fechado com convidados, recolher feedback e corrigir problemas que impeçam entender ou concluir uma partida.
-- [ ] Conferir na documentação e no Creator Dashboard os requisitos **atuais** de publicação, classificação, idade, privacidade, monetização e permissões. O PDF lista regras específicas, mas elas podem mudar e precisam ser verificadas antes do lançamento.
-- [ ] Revisar juntos titularidade, acesso, divisão de receita, nome, conteúdo da página e configuração de público.
-- [ ] Publicar a versão aprovada e verificar que novos jogadores conseguem encontrar e entrar na experiência.
-- [ ] Monitorar erros e indicadores nos primeiros dias e corrigir problemas prioritários.
-- [ ] Preparar, testar e publicar a primeira atualização após o lançamento.
+As decisões do MVP estão em “Escopo proposto”, na Fase 1. Estas podem esperar:
 
-**Projeto concluído para lançamento quando:** todos os marcos das fases 0 a 4 estiverem atendidos, os testes finais forem aprovados pelos dois e a experiência estiver pública e acessível.
+- [ ] Definir números finais de duração, meta de tarefas, advertências, recompensas e recargas, com base nas partidas com amigos.
+- [ ] Definir se a diretoria, o espectador, as saídas no meio da rodada e a desconexão do professor mudam depois do MVP.
+- [ ] Listar quais mecânicas, mapas, tarefas e telas do jogo original queremos igualar e quais teremos de forma própria. O `README.md` cita *Worst Class Ever* como inspiração; confirmar se é essa a referência.
+- [ ] Decidir como as salas simultâneas funcionam (3.1b): várias partidas no mesmo servidor ou servidores reservados por teleporte; tamanhos de sala, mínimo para iniciar e tempo da fila.
+- [ ] Definir como bots e alunos do ambiente aparecem para os jogadores (nome, visual e se contam para a meta).
+- [ ] Decidir a regra de troca de aula (3.15) para depois do MVP: por meta, por horário, por escolha do professor ou por sala.
+- [ ] Escolher quais mecânicas de 3.13 entram na primeira versão pública e o equilíbrio entre esconder, vigiar e flagrar.
 
-## Decisões e dúvidas para resolver juntos
+## Como vamos trabalhar
 
-- [ ] Confirmar a distribuição das pendências entre Caio e Gabriel.
-- [ ] Confirmar se o limite será de seis jogadores no total ou seis alunos mais um professor; alinhar spawns, testes e configuração do servidor.
-- [ ] Definir números finais de duração, meta de tarefas, advertências, recompensas e recargas após testes.
-- [ ] Definir o funcionamento da diretoria, do modo espectador, de jogadores que saem no meio da rodada e de desconexão do professor.
-- [ ] Decidir se haverá Game Pass, qual benefício terá e como evitar prejudicar o equilíbrio. Há uma proposta do Caio nas entregas 4.12 a 4.18, a confirmar com o Gabriel.
-- [ ] Listar quais mecânicas, mapas, tarefas e telas do jogo original queremos igualar e quais teremos de forma própria. Dizer qual é o jogo, para eu usar como referência (não sei qual é pelo repositório e não vou supor as regras dele).
-- [ ] Decidir como as salas funcionam (2.12): várias partidas no mesmo servidor ou servidores reservados por teleporte; tamanhos de sala, mínimo para iniciar e tempo da fila.
-- [ ] Definir como bots e alunos do ambiente aparecem para os jogadores (nome, visual, se contam para a meta) e a dificuldade padrão dos bots.
-- [ ] Decidir a regra de troca de aula (3.15): por horário, por escolha do professor ou por sala, e quantas aulas entram na primeira versão.
-- [ ] Escolher quais mecânicas de 3.12 e 3.13 entram na primeira versão e o equilíbrio entre esconder, vigiar e flagrar.
-- [ ] Definir onde guardar cópias recuperáveis dos mapas, já que os arquivos de place estão fora do Git.
-
-## Ideias para depois do lançamento
-
-- [ ] Considerar eventos sazonais, novos mapas e modo com dois professores após a primeira versão estar estável.
+- Entregas pequenas, com descrição e modo de teste, feitas na `main`. Rodar os cenários relevantes antes de cada push, conforme o `AGENTS.md`.
+- Combinar quem assume antes de começar. Quem não fez a entrega revisa e testa; Caio e Gabriel decidem juntos regras, balanceamento e monetização.
+- Registrar as entregas em issues, se os dois escolherem usar esse fluxo.
+- Ideias novas vão para a Fase 2 ou depois e não aumentam o MVP em andamento.
+- Os cenários ficam em `tests/`. Rode `node tests/run-studio-tests.cjs` com um único Studio aberto em modo de edição. Os cliques virtuais podem falhar de forma intermitente sob carga; repita o cenário isolado antes de investigar. Testes simulados não substituem partidas com pessoas.
 
 ## Segurança do trabalho (Rojo e place)
 
-- O Rojo sincroniza `src/`. A sala feita no Studio está em `Place1.rbxl`, com uma versão gerada por código como alternativa se o mapa estiver ausente. Os IDs de animação ficam em `ASSETS.md` e `Config`. Atualize a cópia versionada `backups/Place1.rbxl` depois de editar mapas no Studio.
+- O Rojo sincroniza `src/`. A sala feita no Studio está em `Place1.rbxl`, com uma versão gerada por código como alternativa se o mapa estiver ausente. O Colégio é gerado pelo `MapFactory`, a menos que exista um modelo `Colegio` em `ServerStorage/Maps`. Os IDs de animação ficam em `ASSETS.md` e `Config`.
+- Os arquivos `.rbxl` e `.rbxlx` estão fora do Git, com exceção de `backups/Place1.rbxl`. Atualize essa cópia depois de editar mapas no Studio.
+- Usar uma cópia local do place para testes individuais e apenas uma conexão Rojo por vez no place compartilhado. Combinar como revisar scripts alterados direto no Studio, para que não sejam sobrescritos.
 - Se o plugin Rojo mostrar “Synced há horas” e o Studio estiver com código antigo, clique em Disconnect e Connect de novo e aceite a revisão.
