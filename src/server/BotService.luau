@@ -13,6 +13,12 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local BotService = {}
 local TAG = "BotParticipante"
 local bots = {}
+local level = Config.BOT_LEVELS[Config.BOT_DIFFICULTY]
+local claims = {} -- [peça da tarefa] = aluno-bot indo para ela (dividem as tarefas)
+
+function BotService.setLevel(name)
+	level = Config.BOT_LEVELS[name] or Config.BOT_LEVELS[Config.BOT_DIFFICULTY]
+end
 local counter = 0
 local folder
 
@@ -163,6 +169,7 @@ function BotService.remove(bot)
 end
 
 function BotService.clear()
+	table.clear(claims)
 	for index = #bots, 1, -1 do
 		BotService.remove(bots[index])
 	end
@@ -294,10 +301,51 @@ local function positionOf(player)
 	return root and root.Position or nil
 end
 
+-- Esconderijo livre mais próximo que não fique ainda mais perto do professor.
+local function findHideSpot(root, api, reach)
+	local teacher = api.teacherPosition()
+	local best, bestDistance = nil, reach
+	for _, part in api.hideSpots() do
+		local distance = flat(part.Position - root.Position).Magnitude
+		if
+			distance < bestDistance
+			and not api.spotTaken(part)
+			and (not teacher or (part.Position - teacher).Magnitude > 6)
+		then
+			best, bestDistance = part, distance
+		end
+	end
+	return best
+end
+
+-- Vai até o esconderijo e espera o professor se afastar.
+local function tryHide(bot, api, random)
+	local root = rootOf(bot)
+	local spot = root and findHideSpot(root, api, 24)
+	if not spot then
+		return false
+	end
+	if not moveTo(bot, spot.Position, 4, math.max(spot.Size.X, spot.Size.Z) / 2 + 3) or not api.hide(bot, spot) then
+		return false
+	end
+	local leaveAt = os.clock() + random:NextNumber(3, Config.HIDE_MAX - 0.5)
+	while bot.running and api.active() and bot:GetAttribute("Escondido") and os.clock() < leaveAt do
+		task.wait(0.4)
+		local position, teacher = positionOf(bot), api.teacherPosition()
+		if position and teacher and (position - teacher).Magnitude > 24 then
+			break
+		end
+	end
+	api.unhide(bot)
+	return true
+end
+
 -- Aluno-bot: escolhe a tarefa pelo custo-benefício (perto, longe do professor, professor de costas),
 -- foge quando o professor se aproxima olhando para ele e vai à diretoria... só se for pego.
 local function studentBrain(bot, api)
 	local random = Random.new()
+	-- Cada bot tem o seu jeito: uns são afoitos, outros esperam mais.
+	local boldness = random:NextNumber(0.6, 1.4)
 	task.wait(random:NextNumber(1, 3))
 	local function teacherThreat()
 		local position, look = api.teacherPosition(), api.teacherLook()
@@ -318,7 +366,8 @@ local function studentBrain(bot, api)
 		local distance, facing = teacherThreat()
 		if root and distance and distance < 12 and (api.contactClass() or facing > 0.3) then
 			local away = flat(root.Position - api.teacherPosition())
-			if away.Magnitude > 0.1 then
+			local hid = random:NextNumber() < level.hide and tryHide(bot, api, random)
+			if not hid and away.Magnitude > 0.1 then
 				if distance < 8 then
 					api.useAbility(bot, "Corrida")
 				end
@@ -328,7 +377,8 @@ local function studentBrain(bot, api)
 		-- Pontua cada tarefa livre; sorteio ponderado para os bots não andarem em fila.
 		local options, total = {}, 0
 		for _, point in api.taskPoints() do
-			if not api.occupied(point) and root then
+			local claimer = claims[point.part]
+			if not api.occupied(point) and root and (not claimer or claimer == bot or not claimer.running) then
 				local score = 40 - (point.part.Position - root.Position).Magnitude * 0.6 + point.definition.Points * 2
 				local teacherPosition = api.teacherPosition()
 				if teacherPosition then
@@ -356,10 +406,16 @@ local function studentBrain(bot, api)
 		local part = point.part
 		local side = if root and root.Position.X < part.Position.X then -1 else 1
 		local target = Vector3.new(part.Position.X + side * (part.Size.X / 2 + 2.5), 3, part.Position.Z)
+		for claimed, claimer in claims do
+			if claimer == bot then
+				claims[claimed] = nil
+			end
+		end
+		claims[part] = bot
 		moveTo(bot, target, 18)
 		-- Espera o professor parar de olhar, com um limite de paciência.
 		local waited = 0
-		while bot.running and api.active() and api.isWatching(bot) and waited < Config.BOT_PATIENCE do
+		while bot.running and api.active() and api.isWatching(bot) and waited < Config.BOT_PATIENCE * boldness do
 			waited += 0.25
 			task.wait(0.25)
 		end
@@ -374,7 +430,10 @@ local function studentBrain(bot, api)
 		faceTowards(bot, part.Position)
 		point.begin(bot)
 		local startedAt = os.clock()
-		local reaction = random:NextNumber(Config.BOT_REACTION_MIN, Config.BOT_REACTION_MAX)
+		local reaction = random:NextNumber(Config.BOT_REACTION_MIN, Config.BOT_REACTION_MAX) * level.reaction
+		if random:NextNumber() < level.mistake then
+			reaction *= 3 -- vacilou: demorou a perceber
+		end
 		local watchedSince = nil
 		while
 			bot.running
@@ -416,6 +475,7 @@ local function teacherBrain(bot, api)
 	local visited = {}
 	local handledNoise = 0
 	local chasing = nil -- aluno visto fazendo bagunça (posição atualizada)
+	local lastSeen = nil -- { position, at }: onde viu alguém pela última vez
 	task.spawn(function()
 		local seen = {}
 		while bot.running and api.active() do
@@ -431,6 +491,8 @@ local function teacherBrain(bot, api)
 					if api.canSee(bot, student) then
 						visible += 1
 						chasing = chasing or student
+						local position = positionOf(student)
+						lastSeen = position and { position = position, at = os.clock() } or lastSeen
 					else
 						-- Ouve movimento por perto e se vira para olhar (não enxerga através de paredes).
 						local position = positionOf(student)
@@ -474,10 +536,12 @@ local function teacherBrain(bot, api)
 				if (student:GetAttribute("FazendoTarefa") or student:GetAttribute("Bilhete")) and api.canSee(bot, student) then
 					seen[student] = seen[student] or os.clock()
 					if
-						os.clock() - seen[student] >= Config.BOT_CATCH_DELAY
+						os.clock() - seen[student] >= Config.BOT_CATCH_DELAY * level.catchDelay
 						and os.clock() - lastCatch >= 1.5
 					then
-						api.tryCatch(bot, student)
+						if random:NextNumber() >= level.mistake then
+							api.tryCatch(bot, student)
+						end
 						lastCatch = os.clock()
 						seen[student] = nil
 					end
@@ -487,6 +551,35 @@ local function teacherBrain(bot, api)
 			end
 		end
 	end)
+	-- Perdeu de vista: vai ao último lugar, olha em volta e confere os esconderijos por perto.
+	local function search()
+		local trail = lastSeen
+		lastSeen = nil
+		moveTo(bot, Vector3.new(trail.position.X, 3, trail.position.Z), 8, 4)
+		for _ = 1, 3 do
+			local root = rootOf(bot)
+			if chasing or not root or bot:GetAttribute("DeCostas") then
+				return
+			end
+			root.CFrame *= CFrame.Angles(0, math.rad(120), 0)
+			task.wait(0.45)
+		end
+		for _, part in api.hideSpots() do
+			if not (bot.running and api.active()) or chasing then
+				return
+			end
+			if (part.Position - trail.position).Magnitude < 16 and random:NextNumber() >= level.mistake then
+				local reach = math.max(part.Size.X, part.Size.Z) / 2 + 4
+				if moveTo(bot, Vector3.new(part.Position.X, 3, part.Position.Z), 5, reach) then
+					faceTowards(bot, part.Position)
+					task.wait(0.8)
+					api.searchSpot(bot, part)
+				end
+				return
+			end
+		end
+	end
+
 	task.wait(random:NextNumber(2, 4))
 	while bot.running and api.active() do
 		local root = rootOf(bot)
@@ -494,6 +587,8 @@ local function teacherBrain(bot, api)
 		local board = api.board()
 		if bot:GetAttribute("DeCostas") then
 			task.wait(0.3)
+		elseif lastSeen and not chasing and os.clock() - lastSeen.at < level.memory and not api.contactClass() then
+			search()
 		elseif noise and noise.at > handledNoise and os.clock() - noise.at < 7 and root then
 			-- Ouviu barulho: vai até lá e olha em volta.
 			handledNoise = noise.at

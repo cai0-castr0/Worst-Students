@@ -1277,6 +1277,8 @@ function spawnNote(delaySeconds)
 	end)
 end
 
+local hideSpots = {} -- peças do mapa em que dá para se esconder
+
 local function hide(player, spot)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -1303,6 +1305,7 @@ local function hide(player, spot)
 	local record = {
 		saved = { WalkSpeed = humanoid.WalkSpeed, JumpPower = humanoid.JumpPower, JumpHeight = humanoid.JumpHeight },
 		original = {},
+		spot = spot,
 	}
 	for _, instance in character:GetDescendants() do
 		if (instance:IsA("BasePart") and instance.Name ~= "HumanoidRootPart") or instance:IsA("Decal") then
@@ -1328,6 +1331,26 @@ local function hide(player, spot)
 			unhide(player)
 		end
 	end)
+	return true
+end
+
+-- O professor procura no esconderijo: quem está ali é puxado para fora (sem advertência por si só).
+local function searchSpot(player, spot)
+	if not eligible(player, "Professor") or entering() or not near(player, spot, 12) or not allowRequest(player, "procurar") then
+		return false
+	end
+	local found = false
+	for student, record in hidden do
+		if record.spot == spot then
+			found = true
+			unhide(student)
+			notify(student, "Caught")
+		end
+	end
+	if found then
+		notify(player, "Success")
+	end
+	return found
 end
 
 local function setupHide(part, text)
@@ -1350,6 +1373,20 @@ local function setupHide(part, text)
 			hide(player, part)
 		end
 	end)
+	local search = Instance.new("ProximityPrompt")
+	search.Name = "ProcurarEsconderijo"
+	search.ActionText = "Procurar aqui"
+	search.ObjectText = ""
+	search.HoldDuration = 0.8
+	search.MaxActivationDistance = 8
+	search.RequiresLineOfSight = false
+	search.UIOffset = Vector2.new(0, 70)
+	search:SetAttribute("RequiredRole", "Professor")
+	search.Parent = part
+	connect(search.Triggered, function(player)
+		searchSpot(player, part)
+	end)
+	table.insert(hideSpots, part)
 end
 
 hideExit.OnServerEvent:Connect(function(player)
@@ -1422,6 +1459,30 @@ local botApi = {
 	end,
 	tryCatch = handleCatch,
 	canSee = canSee,
+	hideSpots = function()
+		if not stage then
+			return hideSpots
+		end
+		local list = {}
+		for _, part in hideSpots do
+			local partStage = stageOf(part)
+			if partStage == nil or partStage == stage then
+				table.insert(list, part)
+			end
+		end
+		return list
+	end,
+	spotTaken = function(part)
+		for _, record in hidden do
+			if record.spot == part then
+				return true
+			end
+		end
+		return false
+	end,
+	hide = hide,
+	unhide = unhide,
+	searchSpot = searchSpot,
 	contactClass = contactClass,
 	useAbility = useAbility,
 	occupied = function(point)
@@ -1522,6 +1583,7 @@ function GameService.start(players, mapName)
 	taskPoints = {}
 	hidden = {}
 	hideReady = {}
+	table.clear(hideSpots)
 	boardPoint = nil
 	attentionUntil = {}
 	noteSafeUntil = {}

@@ -10,6 +10,7 @@ local GameService = require(script.Parent.GameService)
 local RoomQueue = require(script.Parent.RoomQueue)
 local BotService = require(script.Parent.BotService)
 local ProgressService = require(script.Parent.ProgressService)
+local DataService = require(script.Parent.DataService)
 
 local RoundManager = {}
 local running = false
@@ -144,7 +145,7 @@ local function fillWithBots(participants, missing: number)
 	end
 end
 
-local function play(players, mapName): string
+local function play(players, mapName, solo): string
 	local present = {}
 	for _, player in players do
 		if player.Parent == Players and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
@@ -154,6 +155,17 @@ local function play(players, mapName): string
 	if #present < RoomQueue.minPlayers() then
 		return "None"
 	end
+	-- Primeiras partidas no Treino: bots no Fácil.
+	local difficulty = Config.BOT_DIFFICULTY
+	if solo then
+		for _, player in present do
+			local profile = player.Parent == Players and DataService.get(player)
+			if profile and profile.Games < Config.BOT_EASY_GAMES then
+				difficulty = "Facil"
+			end
+		end
+	end
+	BotService.setLevel(difficulty)
 	GameService.start(present, mapName)
 	ProgressService.roundStarted(GameService.roster(), mapName)
 	BotService.startSchool(MapService.active(), GameService.teacherPosition)
@@ -207,7 +219,7 @@ function RoundManager.start()
 				if Config.BOTS_ENABLED then
 					fillWithBots(participants, room.size - #players)
 				end
-				local ok, winner = pcall(play, participants, mapName)
+				local ok, winner = pcall(play, participants, mapName, room.solo)
 				if not ok then
 					warn(`[Rodada] Erro na partida: {winner}`)
 					winner = "None"

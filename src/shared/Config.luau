@@ -19,6 +19,16 @@ local Config = {
 	BOT_REACTION_MAX = 1.6,
 	BOT_CATCH_DELAY = 0.9, -- professor-bot espera esse tempo vendo a bagunça antes de flagrar
 	BOT_PATIENCE = 8, -- segundos que o aluno-bot espera o professor parar de olhar
+	-- Dificuldade dos bots. reaction e catchDelay multiplicam os tempos acima (maior = mais lento);
+	-- memory = segundos que o professor lembra onde viu um aluno; mistake = chance de vacilar;
+	-- hide = chance de o aluno-bot se esconder quando ameaçado. Ninguém ganha visão nem velocidade extra.
+	BOT_DIFFICULTY = "Normal",
+	BOT_EASY_GAMES = 3, -- nas primeiras partidas do Treino os bots jogam no Fácil
+	BOT_LEVELS = {
+		Facil = { reaction = 1.5, catchDelay = 1.8, memory = 3, mistake = 0.3, hide = 0.25 },
+		Normal = { reaction = 1, catchDelay = 1, memory = 7, mistake = 0.12, hide = 0.6 },
+		Dificil = { reaction = 0.7, catchDelay = 0.7, memory = 11, mistake = 0.04, hide = 0.85 },
+	},
 	TEACHER_PREFERENCE = nil, -- só para testes: "bot" ou "human" força o tipo do professor
 	QUEUE_WAIT = 15, -- segundos até uma sala incompleta começar
 	-- Quadrados do lobby. Solo começa logo após a contagem (com bots completando as vagas).
