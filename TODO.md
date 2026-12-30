@@ -38,15 +38,15 @@ Use `[ ]` para pendências. Depois de testar uma entrega concluída, retire-a de
 
 ### Situação em 30/12/2026
 
-Há código pronto para estas etapas, **ainda não testado no Studio** (só compilação e os testes das regras dos minigames). Os itens continuam na lista até o teste.
+Os 46 cenários automáticos passaram no Studio em 30/12, junto com os testes das regras dos minigames. **Ainda falta conferir em jogo** o visual, as animações e o equilíbrio; os itens continuam na lista até essa conferência.
 
 | Etapa | Implementado | Falta |
 | --- | --- | --- |
-| M1 | Correção do laço dos bots (M1.6) | Testar no Studio; M1.1 a M1.5 e M1.7 dependem de vocês e do place publicado |
-| M2 | HUD compacto, ícones em emoji, tela de resultado, configurações no canto, texto do tutorial | Conferir na tela em vários tamanhos; ícones próprios e revisão visual |
+| M1 | Correção do laço dos bots (M1.6) | M1.1 a M1.5 e M1.7 dependem de vocês e do place publicado |
+| M2 | Visual "caderno escolar": HUD em peças, botões com relevo, janelas em papel, "Ajustes" à esquerda | Revisar minigames, resultado e visão do professor; celular e vários tamanhos; ícones próprios |
 | M3 | Refeitório refeito, uniforme do professor e aparência dos alunos-bot | Direção de arte e modelos detalhados das salas |
 | M4 | Animações por código, comemoração, clarão, tremor de câmera, confete, sistema de música | Ver as animações em jogo; escolher faixas (`Config.MUSIC`) e sons por aula |
-| M5 | Os quatro minigames novos | Rodar os cenários `minigame*` e calibrar a dificuldade |
+| M5 | Os quatro minigames novos | Calibrar a dificuldade com pessoas |
 | M6 | Três mapas liberados, metas por mapa e cartões de votação | Testar os três mapas; arte da Escola grande |
 | M7 | Memória, busca em esconderijos, fuga escondida e três dificuldades | Partidas simuladas e comparação com pessoas |
 | M8 | 24 itens, raridade, categorias, experimentar e emotes | Conferir o encaixe das peças no avatar |

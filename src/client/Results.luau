@@ -24,7 +24,7 @@ function Results.init(gui)
 		return text
 	end
 	local icon = line("Icone", 12, 52, 42, UITheme.Fonts.Title)
-	local headline = line("Titulo", 66, 36, 28, UITheme.Fonts.Title, Colors.Accent)
+	local headline = line("Titulo", 66, 36, 28, UITheme.Fonts.Title, Colors.Title)
 	local summary = line("Resumo", 106, 44, 16, UITheme.Fonts.Strong)
 	local coins = line("Moedas", 156, 40, 22, UITheme.Fonts.Title, Colors.GoodText)
 
@@ -45,7 +45,7 @@ function Results.init(gui)
 			icon.Text = "🚪"
 			headline.Text = "Partida cancelada"
 		end
-		headline.TextColor3 = if won then Colors.Accent else Colors.BadText
+		headline.TextColor3 = if won then Colors.Title else Colors.BadText
 		local catches = ReplicatedStorage:GetAttribute("Catches") or 0
 		local reached = ReplicatedStorage:GetAttribute("StageReached")
 		local progress = if reached
@@ -55,7 +55,7 @@ function Results.init(gui)
 			then `Você era {role}\n📝 {progress}   ·   🚨 Flagras: {catches}`
 			else "O professor saiu ou algo deu errado.\nNinguém perdeu nada."
 		local earned = player:GetAttribute("MoedasRodada") or 0
-		coins.Text = if earned > 0 then `+{earned} moedas 🪙` else ""
+		coins.Text = if earned > 0 then `+{earned} moedas` else ""
 		card.Visible = true
 		if not shown then
 			shown = true

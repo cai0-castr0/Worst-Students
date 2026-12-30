@@ -25,8 +25,11 @@ end
 -- Saldo e botão da loja (canto superior esquerdo, abaixo da barra do Roblox).
 local wallet = UITheme.card(gui, "Carteira", UDim2.fromOffset(150, 44))
 wallet.Position = UDim2.fromOffset(12, 64)
-local coinsText = UITheme.text(wallet, "Saldo", "🪙 0", 22, UITheme.Fonts.Title, UITheme.Colors.Accent)
-coinsText.Size = UDim2.fromScale(1, 1)
+local walletCoin = UITheme.coin(wallet, 28)
+walletCoin.Position = UDim2.fromOffset(14, 8)
+local coinsText = UITheme.text(wallet, "Saldo", "0", 24, UITheme.Fonts.Title)
+coinsText.Position = UDim2.fromOffset(48, 0)
+coinsText.Size = UDim2.new(1, -56, 1, 0)
 local shopButton = UITheme.button(gui, "AbrirLoja", "🛒 Loja", UITheme.Colors.Good)
 shopButton.Position = UDim2.fromOffset(12, 114)
 shopButton.Size = UDim2.fromOffset(150, 40)
@@ -55,7 +58,7 @@ shop.Visible = false
 local scale = Instance.new("UIScale")
 scale.Parent = shop
 local shopTitle =
-	UITheme.text(shop, "Titulo", "Cosméticos", 26, UITheme.Fonts.Title, UITheme.Colors.Accent)
+	UITheme.text(shop, "Titulo", "Cosméticos", 26, UITheme.Fonts.Title, UITheme.Colors.Title)
 shopTitle.Position = UDim2.fromOffset(16, 12)
 shopTitle.Size = UDim2.new(1, -216, 0, 36)
 shopTitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -150,7 +153,7 @@ local function preview(item)
 	model.Parent = character
 	tryOn = model
 	status.Text = `Experimentando: {item.Name}`
-	status.TextColor3 = UITheme.Colors.Chalk
+	status.TextColor3 = UITheme.Colors.Ink
 	task.delay(8, function()
 		if tryOn == model then
 			model:Destroy()
@@ -165,7 +168,7 @@ end
 
 local function refreshShop()
 	local coins = player:GetAttribute("Moedas") or 0
-	coinsText.Text = `🪙 {coins}`
+	coinsText.Text = tostring(coins)
 	shopBalance.Text = `{coins} moedas`
 	for id, row in rows do
 		local item = CosmeticDefinitions.ById[id]
@@ -180,7 +183,7 @@ local function refreshShop()
 			row.action.Text = if coins >= item.Price then `Comprar · {item.Price}` else `Sem saldo · {item.Price}`
 			UITheme.setColor(
 				row.action,
-				if coins >= item.Price then UITheme.Colors.Good else Color3.fromRGB(80, 90, 96)
+				if coins >= item.Price then UITheme.Colors.Good else UITheme.Colors.Off
 			)
 		end
 	end
@@ -210,7 +213,7 @@ for index, item in CosmeticDefinitions.Items do
 	local row = Instance.new("Frame")
 	row.Name = item.Id
 	row.LayoutOrder = index
-	row.BackgroundColor3 = UITheme.Colors.BoardLight
+	row.BackgroundColor3 = UITheme.Colors.PaperDim
 	row.BorderSizePixel = 0
 	UITheme.corner(row, 10)
 	row.Parent = list
@@ -236,7 +239,8 @@ for index, item in CosmeticDefinitions.Items do
 		try.Font = UITheme.Fonts.Body
 		try.TextSize = 11
 		try.TextColor3 = UITheme.Colors.Chalk
-		try.TextXAlignment = Enum.TextXAlignment.Right
+		try.TextStrokeTransparency = 0.3
+		try.TextXAlignment = Enum.TextXAlignment.Center
 		try.TextYAlignment = Enum.TextYAlignment.Bottom
 		try.Position, try.Size = viewport.Position, viewport.Size
 		try.ZIndex = 2
@@ -251,9 +255,13 @@ for index, item in CosmeticDefinitions.Items do
 	local name = UITheme.text(row, "Nome", item.Name, 15, UITheme.Fonts.Strong)
 	name.Position = UDim2.fromOffset(8, 109)
 	name.Size = UDim2.new(1, -16, 0, 21)
-	local tier = UITheme.text(row, "Nivel", rarity, 12, UITheme.Fonts.Body, CosmeticDefinitions.Rarities[rarity])
-	tier.Position = UDim2.fromOffset(8, 130)
-	tier.Size = UDim2.new(1, -16, 0, 16)
+	local tier = UITheme.text(row, "Nivel", rarity, 12, UITheme.Fonts.Title)
+	tier.AnchorPoint = Vector2.new(0.5, 0)
+	tier.Position = UDim2.new(0.5, 0, 0, 130)
+	tier.Size = UDim2.fromOffset(90, 17)
+	tier.BackgroundTransparency = 0
+	tier.BackgroundColor3 = CosmeticDefinitions.Rarities[rarity]
+	UITheme.corner(tier, 8)
 	local action = UITheme.button(row, "Acao", "", UITheme.Colors.Good)
 	action.Position = UDim2.fromOffset(8, 150)
 	action.Size = UDim2.new(1, -16, 0, 32)
@@ -371,15 +379,14 @@ local STEPS = {
 	},
 }
 local tutorial = UITheme.card(gui, "Tutorial", UDim2.fromOffset(280, 150))
-tutorial.AnchorPoint = Vector2.new(0, 0.5)
-tutorial.Position = UDim2.new(0, 12, 0.5, 0)
+tutorial.Position = UDim2.fromOffset(12, 218) -- abaixo da coluna carteira/ajustes
 tutorial.Visible = false
 local tutorialTitle =
-	UITheme.text(tutorial, "Titulo", "Como jogar", 18, UITheme.Fonts.Title, UITheme.Colors.Accent)
+	UITheme.text(tutorial, "Titulo", "Como jogar", 18, UITheme.Fonts.Title, UITheme.Colors.Title)
 tutorialTitle.Position = UDim2.fromOffset(12, 8)
 tutorialTitle.Size = UDim2.new(1, -24, 0, 22)
 tutorialTitle.TextXAlignment = Enum.TextXAlignment.Left
-local tutorialText = UITheme.text(tutorial, "Texto", "", 15, UITheme.Fonts.Body)
+local tutorialText = UITheme.text(tutorial, "Texto", "", 16, UITheme.Fonts.Body)
 tutorialText.Position = UDim2.fromOffset(12, 32)
 tutorialText.Size = UDim2.new(1, -24, 0, 70)
 tutorialText.TextXAlignment = Enum.TextXAlignment.Left
@@ -441,7 +448,7 @@ end
 -- Resultado: moedas ganhas na partida.
 local earned = UITheme.text(gui, "MoedasGanhas", "", 26, UITheme.Fonts.Title, UITheme.Colors.Accent)
 earned.AnchorPoint = Vector2.new(0.5, 0)
-earned.Position = UDim2.new(0.5, 0, 0.02, 140)
+earned.Position = UDim2.new(0.5, 0, 0, 150)
 earned.Size = UDim2.fromOffset(320, 34)
 earned.TextStrokeTransparency = 0.4
 earned.Visible = false

@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
 local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
+local StarterGui = game:GetService("StarterGui")
 
 local RoundState = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RoundState"))
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -27,57 +28,95 @@ gui.Name = "WorstStudentsHUD"
 gui.ResetOnSpawn = false
 gui.Parent = playerGui
 
-local panel = UITheme.card(gui, "Painel", UDim2.new(1, -116, 0, 130))
+-- HUD em peças soltas: relógio de parede, lousa com a aula, etiqueta do papel e nota de dica.
+local Colors = UITheme.Colors
+local panel = Instance.new("Frame")
+panel.Name = "Painel"
+panel.BackgroundTransparency = 1
 panel.AnchorPoint = Vector2.new(0.5, 0)
-panel.Position = UDim2.fromScale(0.5, 0.02)
+panel.Position = UDim2.new(0.5, 0, 0, 6)
+panel.Size = UDim2.new(1, -24, 0, 180)
+panel.Parent = gui
 local constraint = Instance.new("UISizeConstraint")
-constraint.MaxSize = Vector2.new(560, 130)
+constraint.MaxSize = Vector2.new(430, 180)
 constraint.Parent = panel
 
-local roleLine = Instance.new("Frame")
-roleLine.Name = "CorDoPapel"
-roleLine.Position = UDim2.fromOffset(16, 13)
-roleLine.Size = UDim2.fromOffset(4, 49)
-roleLine.BackgroundColor3 = UITheme.Colors.Accent
-roleLine.BorderSizePixel = 0
-UITheme.corner(roleLine, 2)
-roleLine.Parent = panel
+local title = UITheme.board(panel, "Estado", UDim2.new(1, -76, 0, 42), "TextLabel")
+title.AnchorPoint = Vector2.new(0.5, 0)
+title.Position = UDim2.new(0.5, 0, 0, 12)
+title.Text = ""
+UITheme.fit(title, 24)
+local titlePadding = Instance.new("UIPadding")
+titlePadding.PaddingLeft, titlePadding.PaddingRight = UDim.new(0, 34), UDim.new(0, 12)
+titlePadding.PaddingTop, titlePadding.PaddingBottom = UDim.new(0, 5), UDim.new(0, 5)
+titlePadding.Parent = title
 
-local function label(name, y, height, maxSize, font, color)
-	local text = UITheme.text(panel, name, "", maxSize, font, color)
-	text.Position = UDim2.fromOffset(28, y)
-	text.Size = UDim2.new(1, -44, 0, height)
-	text.TextXAlignment = Enum.TextXAlignment.Left
-	text.TextScaled = true
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = maxSize
-	limit.Parent = text
-	return text
-end
-local title = label("Estado", 9, 33, 25, UITheme.Fonts.Title, UITheme.Colors.Chalk)
-local detail = label("Papel", 43, 22, 15, UITheme.Fonts.Strong, UITheme.Colors.Accent)
-local instructions = label("Instrucoes", 72, 35, 14, UITheme.Fonts.Body, UITheme.Colors.Muted)
-local clock = UITheme.text(panel, "Relogio", "", 24, UITheme.Fonts.Title, UITheme.Colors.Accent)
-clock.AnchorPoint = Vector2.new(1, 0)
-clock.Position = UDim2.new(1, -16, 0, 14)
-clock.Size = UDim2.fromOffset(76, 42)
-clock.BackgroundColor3 = UITheme.Colors.Board
+local clock = UITheme.text(panel, "Relogio", "", 22, UITheme.Fonts.Title)
+clock.Position = UDim2.fromOffset(4, 0)
+clock.Size = UDim2.fromOffset(68, 68)
+clock.BackgroundColor3 = Colors.Paper
 clock.BackgroundTransparency = 0
-UITheme.corner(clock, 10)
-UITheme.stroke(clock, UITheme.Colors.Accent, 1, 0.55)
+clock.ZIndex = 3
+UITheme.corner(clock, UDim.new(0.5, 0))
+local clockRing = UITheme.stroke(clock, Colors.Ink, 6)
+
+local detail = UITheme.text(panel, "Papel", "", 17, UITheme.Fonts.Title)
+detail.AnchorPoint = Vector2.new(0.5, 0)
+detail.Position = UDim2.new(0.5, 0, 0, 64)
+detail.Size = UDim2.fromOffset(170, 32)
+detail.BackgroundTransparency = 0
+detail.BackgroundColor3 = Colors.Paper
+detail.Rotation = -1.5
+UITheme.fit(detail, 17)
+UITheme.corner(detail, 8)
+UITheme.stroke(detail, Colors.Ink, 3)
+
+-- Advertências como carimbos: cada flagra marca um X vermelho.
+local stamps = Instance.new("Frame")
+stamps.Name = "Advertencias"
+stamps.BackgroundTransparency = 1
+stamps.Position = UDim2.new(0.5, 26, 0, 63)
+stamps.Size = UDim2.fromOffset(Config.MAX_STRIKES * 36, 34)
+stamps.Visible = false
+stamps.Parent = panel
+local stampList = {}
+for index = 1, Config.MAX_STRIKES do
+	local stamp = UITheme.text(stamps, "Carimbo" .. index, "", 22, UITheme.Fonts.Title, Colors.Paper)
+	stamp.Position = UDim2.fromOffset((index - 1) * 36, 1)
+	stamp.Size = UDim2.fromOffset(32, 32)
+	stamp.BackgroundTransparency = 0
+	UITheme.corner(stamp, UDim.new(0.5, 0))
+	UITheme.stroke(stamp, Colors.Ink, 3)
+	stampList[index] = stamp
+end
+
+local instructions = UITheme.text(panel, "Instrucoes", "", 15, UITheme.Fonts.Body)
+instructions.AnchorPoint = Vector2.new(0.5, 0)
+instructions.Position = UDim2.new(0.5, 0, 0, 104)
+instructions.Size = UDim2.new(1, -30, 0, 46)
+instructions.BackgroundTransparency = 0.04
+instructions.BackgroundColor3 = Colors.PaperDim
+UITheme.fit(instructions, 15)
+UITheme.corner(instructions, 8)
+UITheme.stroke(instructions, Colors.Ink, 2)
+local hintPadding = Instance.new("UIPadding")
+hintPadding.PaddingLeft, hintPadding.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
+hintPadding.PaddingTop, hintPadding.PaddingBottom = UDim.new(0, 4), UDim.new(0, 4)
+hintPadding.Parent = instructions
 
 local function button(name, text, anchor, position, size)
-	local result = UITheme.button(gui, name, text, Color3.fromRGB(42, 94, 112))
+	local result = UITheme.button(gui, name, text, Colors.Info)
 	result.AnchorPoint = anchor
 	result.Position = position
 	result.Size = size
 	return result
 end
 
--- Configurações num ícone discreto no canto; o menu abre logo abaixo dele.
-local settingsButton = button("Configuracoes", "⚙", Vector2.new(1, 0), UDim2.new(1, -10, 0, 8), UDim2.fromOffset(40, 40))
+local settingsButton = button("Configuracoes", "⚙ Ajustes", Vector2.zero, UDim2.fromOffset(12, 164), UDim2.fromOffset(150, 40))
 local function menuButton(name, text, row)
-	return button(name, text, Vector2.new(1, 0), UDim2.new(1, -10, 0, 54 + row * 42), UDim2.fromOffset(176, 36))
+	local result = button(name, text, Vector2.zero, UDim2.fromOffset(172, 164 + row * 44), UDim2.fromOffset(186, 40))
+	result.ZIndex = 10
+	return result
 end
 local volumeButton = menuButton("Volume", "Volume: 100%", 0)
 local musicButton = menuButton("Musica", "Música: 100%", 3)
@@ -117,8 +156,8 @@ end)
 local alert = Instance.new("TextLabel")
 alert.Name = "AlertaProfessor"
 alert.AnchorPoint = Vector2.new(0.5, 0)
-alert.Position = UDim2.new(0.5, 0, 0.02, 137)
-alert.Size = UDim2.fromOffset(250, 34)
+alert.Position = UDim2.new(0.5, 0, 0, 188)
+alert.Size = UDim2.fromOffset(270, 40)
 alert.BackgroundColor3 = UITheme.Colors.Bad
 alert.TextColor3 = Color3.new(1, 1, 1)
 alert.Text = "👀 PROFESSOR OLHANDO!"
@@ -126,7 +165,8 @@ alert.Font = UITheme.Fonts.Title
 alert.TextScaled = true
 alert.Visible = false
 UITheme.corner(alert, 10)
-UITheme.stroke(alert, Color3.new(1, 1, 1), 2, 0.5)
+UITheme.stroke(alert, UITheme.Colors.Ink, 4)
+alert.Rotation = -2
 alert.Parent = gui
 
 -- Jogadores e bots (modelos com a tag BotParticipante) têm os mesmos atributos de papel.
@@ -150,24 +190,42 @@ local function professor()
 	return nil
 end
 
--- Barra de progresso das tarefas da turma.
+-- Meta da turma: um lápis que vai sendo pintado.
 local progress = Instance.new("Frame")
 progress.Name = "Progresso"
-progress.AnchorPoint = Vector2.new(0.5, 1)
-progress.Position = UDim2.new(0.5, 0, 1, -10)
-progress.Size = UDim2.new(1, -32, 0, 7)
-progress.BackgroundColor3 = Color3.fromRGB(13, 26, 27)
+progress.AnchorPoint = Vector2.new(0.5, 0)
+progress.Position = UDim2.new(0.5, 0, 0, 104)
+progress.Size = UDim2.new(1, -90, 0, 24)
+progress.BackgroundColor3 = Colors.PaperDim
 progress.BorderSizePixel = 0
 progress.Visible = false
-UITheme.corner(progress, 3)
+UITheme.corner(progress, 5)
+UITheme.stroke(progress, Colors.Ink, 3)
 progress.Parent = panel
 local progressFill = Instance.new("Frame")
 progressFill.Name = "Preenchimento"
 progressFill.Size = UDim2.fromScale(0, 1)
-progressFill.BackgroundColor3 = UITheme.Colors.Accent
+progressFill.BackgroundColor3 = Colors.Accent
 progressFill.BorderSizePixel = 0
-UITheme.corner(progressFill, 3)
+UITheme.corner(progressFill, 5)
 progressFill.Parent = progress
+local function pencilEnd(name, x, anchor, width, color)
+	local piece = Instance.new("Frame")
+	piece.Name = name
+	piece.AnchorPoint = Vector2.new(anchor, 0.5)
+	piece.Position = UDim2.new(x, 0, 0.5, 0)
+	piece.Size = UDim2.fromOffset(width, 24)
+	piece.BackgroundColor3 = color
+	piece.BorderSizePixel = 0
+	UITheme.corner(piece, 6)
+	UITheme.stroke(piece, Colors.Ink, 3)
+	piece.Parent = progress
+end
+pencilEnd("Borracha", 0, 1, 18, Color3.fromRGB(240, 140, 160))
+pencilEnd("Ponta", 1, 0, 16, Color3.fromRGB(222, 180, 130))
+local progressText = UITheme.text(progress, "Contagem", "", 16, UITheme.Fonts.Title)
+progressText.Size = UDim2.fromScale(1, 1)
+progressText.ZIndex = 2
 local progressRatio = 0
 local progressTween = nil
 
@@ -188,35 +246,20 @@ local function updateProgress(ratio)
 	progressRatio = ratio
 end
 
--- Fundo com gradiente atrás do texto (o gradiente direto no rótulo escurece as letras).
-local function backdrop(label, radius, thickness, transparency)
-	label.BackgroundTransparency = 1
-	local back = Instance.new("Frame")
-	back.Name = "Fundo"
-	back.Size = UDim2.fromScale(1, 1)
-	back.BackgroundColor3 = Color3.new(1, 1, 1)
-	back.BorderSizePixel = 0
-	back.ZIndex = 0
-	UITheme.gradient(back, UITheme.Colors.BoardLight, UITheme.Colors.Board)
-	UITheme.corner(back, radius)
-	UITheme.stroke(back, UITheme.Colors.Chalk, thickness, transparency)
-	back.Parent = label
-end
-
 -- Cena de entrada do professor: câmera lateral enquanto ele caminha até o quadro.
 local banner = Instance.new("TextLabel")
 banner.Name = "Cena"
 banner.AnchorPoint = Vector2.new(0.5, 1)
 banner.Position = UDim2.new(0.5, 0, 1, -72)
 banner.Size = UDim2.fromOffset(380, 56)
-banner.BackgroundColor3 = Color3.new(1, 1, 1)
-banner.BackgroundTransparency = 0.05
-banner.TextColor3 = UITheme.Colors.Accent
+banner.BackgroundColor3 = UITheme.Colors.Board
+banner.TextColor3 = UITheme.Colors.Chalk
 banner.Font = UITheme.Fonts.Title
 banner.TextScaled = true
 banner.Text = "O professor chegou!"
 banner.Visible = false
-backdrop(banner, 14, 2, 0.6)
+UITheme.corner(banner, 10)
+UITheme.stroke(banner, UITheme.Colors.Wood, 5)
 local bannerFit = Instance.new("UISizeConstraint")
 bannerFit.MaxSize = Vector2.new(380, 56)
 bannerFit.Parent = banner
@@ -230,12 +273,13 @@ stageBanner.Name = "FaseNova"
 stageBanner.AnchorPoint = Vector2.new(0.5, 0.5)
 stageBanner.Position = UDim2.fromScale(0.5, 0.38)
 stageBanner.Size = UDim2.new(0.9, 0, 0, 84)
-stageBanner.BackgroundColor3 = Color3.new(1, 1, 1)
+stageBanner.BackgroundColor3 = UITheme.Colors.Board
 stageBanner.TextColor3 = UITheme.Colors.Accent
 stageBanner.Font = UITheme.Fonts.Title
 stageBanner.TextScaled = true
 stageBanner.Visible = false
-backdrop(stageBanner, 18, 3, 0.4)
+UITheme.corner(stageBanner, 12)
+UITheme.stroke(stageBanner, UITheme.Colors.Wood, 8)
 local stageFit = Instance.new("UISizeConstraint")
 stageFit.MaxSize = Vector2.new(560, 84)
 stageFit.Parent = stageBanner
@@ -254,6 +298,7 @@ local function showStage()
 	lastStage = number
 	stageBanner.Text = `🔔 Aula {number}: {ReplicatedStorage:GetAttribute("StageName")}`
 	stageBanner.Visible = true
+	UITheme.pop(stageBanner, 0.4)
 	local token = os.clock()
 	stageBanner:SetAttribute("Token", token)
 	task.delay(Config.STAGE_TRANSITION, function()
@@ -409,9 +454,12 @@ for slot = 1, 3 do
 		"Habilidade" .. slot,
 		"",
 		Vector2.new(1, 1),
-		UDim2.new(0.98, 0, 1, -122 - (slot - 1) * 52),
-		UDim2.fromOffset(185, 44)
+		UDim2.new(1, -16 - (slot - 1) * 100, 1, -124),
+		UDim2.fromOffset(90, 90)
 	)
+	result:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
+	result:FindFirstChildOfClass("UITextSizeConstraint").MaxTextSize = 17
+	result.TextWrapped = true
 	result.Visible = false
 	abilityButtons[slot] = result
 end
@@ -458,9 +506,9 @@ RunService.Heartbeat:Connect(function(dt)
 			local key = if slot == 1 then "Q" elseif slot == 2 then "R" else "F"
 			local icon = ABILITY_ICONS[id] or "✨"
 			abilityButton.Text = if left > 0
-				then `{icon} {definition.Name} ({math.ceil(left)}s)`
-				else `{icon} {definition.Name} [{key}]`
-			UITheme.setColor(abilityButton, if left > 0 then Color3.fromRGB(80, 90, 96) else UITheme.Colors.Info)
+				then `{icon}\n{definition.Name} ({math.ceil(left)}s)`
+				else `{icon}\n{definition.Name} [{key}]`
+			UITheme.setColor(abilityButton, if left > 0 then UITheme.Colors.Off else UITheme.Colors.Info)
 		end
 	end
 end)
@@ -469,7 +517,7 @@ end)
 local voteFrame = Instance.new("Frame")
 voteFrame.Name = "Votacao"
 voteFrame.AnchorPoint = Vector2.new(0.5, 0)
-voteFrame.Position = UDim2.new(0.5, 0, 0.02, 180)
+voteFrame.Position = UDim2.new(0.5, 0, 0, 196)
 voteFrame.Size = UDim2.new(0.94, 0, 0, 196)
 voteFrame.BackgroundTransparency = 1
 local voteFit = Instance.new("UISizeConstraint")
@@ -505,6 +553,7 @@ local function refreshVotes()
 			choice.Size = UDim2.new(1 / #options, -8, 1, 0)
 			choice.LayoutOrder = index
 			choice.TextScaled = false
+			choice.TextStrokeTransparency = 1
 			-- Cartão: planta do mapa, nome, descrição e votos.
 			local card = Config.MAP_CARDS[name]
 			local plan = Instance.new("Frame")
@@ -530,7 +579,7 @@ local function refreshVotes()
 			local about = UITheme.text(choice, "Descricao", card and card.Text or "", 12, UITheme.Fonts.Body)
 			about.Position = UDim2.new(0, 8, 0, 114)
 			about.Size = UDim2.new(1, -16, 0, 56)
-			local tally = UITheme.text(choice, "Votos", "", 14, UITheme.Fonts.Strong, UITheme.Colors.Accent)
+			local tally = UITheme.text(choice, "Votos", "", 15, UITheme.Fonts.Strong, UITheme.Colors.Title)
 			tally.Position = UDim2.new(0, 6, 1, -24)
 			tally.Size = UDim2.new(1, -12, 0, 18)
 			choice.Activated:Connect(function()
@@ -548,7 +597,7 @@ local function refreshVotes()
 		local count = ReplicatedStorage:GetAttribute("Votos_" .. name) or 0
 		choice.Nome.Text = Config.MAP_NAMES[name] or name
 		choice.Votos.Text = if best > 0 and count == best then `★ na frente · {count}` else `{count} voto{if count == 1 then "" else "s"}`
-		local color = if player:GetAttribute("Voto") == name then UITheme.Colors.Good else UITheme.Colors.Info
+		local color = if player:GetAttribute("Voto") == name then Color3.fromRGB(178, 232, 178) else UITheme.Colors.Paper
 		if choice:GetAttribute("Base") ~= color then
 			UITheme.setColor(choice, color)
 		end
@@ -563,8 +612,9 @@ player:GetAttributeChangedSignal("Voto"):Connect(refreshVotes)
 player:GetAttributeChangedSignal("FilaTexto"):Connect(refreshVotes)
 
 local catchButton =
-	button("Flagrar", "FLAGRAR", Vector2.new(0, 1), UDim2.new(0, 160, 1, -24), UDim2.fromOffset(118, 48))
+	button("Flagrar", "FLAGRAR", Vector2.new(0, 1), UDim2.new(0, 160, 1, -20), UDim2.fromOffset(104, 104))
 UITheme.setColor(catchButton, UITheme.Colors.Bad)
+catchButton:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
 catchButton.Visible = false
 catchButton.Activated:Connect(function()
 	if ReplicatedStorage:GetAttribute("FlagraPorContato") then
@@ -598,7 +648,7 @@ local hideCard = UITheme.card(gui, "Escondido", UDim2.fromOffset(250, 78))
 hideCard.AnchorPoint = Vector2.new(0.5, 1)
 hideCard.Position = UDim2.new(0.5, 0, 1, -92)
 hideCard.Visible = false
-local hideTitle = UITheme.text(hideCard, "Titulo", "Você está escondido", 18, UITheme.Fonts.Title, UITheme.Colors.Accent)
+local hideTitle = UITheme.text(hideCard, "Titulo", "Você está escondido", 18, UITheme.Fonts.Title, UITheme.Colors.Title)
 hideTitle.Position = UDim2.new(0, 10, 0, 6)
 hideTitle.Size = UDim2.new(1, -20, 0, 22)
 local hideBack = Instance.new("Frame")
@@ -657,7 +707,7 @@ end)
 local eventBanner = Instance.new("TextLabel")
 eventBanner.Name = "Evento"
 eventBanner.AnchorPoint = Vector2.new(0.5, 0)
-eventBanner.Position = UDim2.new(0.5, 0, 0.02, 178)
+eventBanner.Position = UDim2.new(0.5, 0, 0, 232)
 eventBanner.Size = UDim2.new(0.86, 0, 0, 36)
 local eventFit = Instance.new("UISizeConstraint")
 eventFit.MaxSize = Vector2.new(290, 36)
@@ -668,7 +718,7 @@ eventBanner.Font = UITheme.Fonts.Title
 eventBanner.TextScaled = true
 eventBanner.Visible = false
 UITheme.corner(eventBanner, 10)
-UITheme.stroke(eventBanner, Color3.new(1, 1, 1), 2, 0.5)
+UITheme.stroke(eventBanner, UITheme.Colors.Ink, 4)
 eventBanner.Parent = gui
 local Lighting = game:GetService("Lighting")
 local lightingBase, lastWarning, darkBefore
@@ -685,7 +735,7 @@ local function updateEvent()
 		eventBanner.Text = if current then "Chamada · Vigia todos os lados" else "⚠ Chamada surpresa"
 	end
 	eventBanner.BackgroundColor3 = if current then UITheme.Colors.Bad else UITheme.Colors.Board
-	eventBanner.TextColor3 = if current then UITheme.Colors.Chalk else UITheme.Colors.Accent
+	eventBanner.TextColor3 = if current then Color3.new(1, 1, 1) else UITheme.Colors.Accent
 	eventBanner.Visible = kind == "Apagao" or kind == "Chamada"
 	if inRound and warning and warning ~= lastWarning then
 		SoundPlayer.play("EventWarning")
@@ -793,8 +843,7 @@ local function showHint(timed, queue)
 		end)
 	end
 	instructions.Visible = showTips and text ~= "" and os.clock() < hintUntil
-	local height = if instructions.Visible then 130 elseif not timed and not queue then 76 else 84
-	panel.Size = UDim2.new(1, -116, 0, height)
+	instructions.Position = UDim2.new(0.5, 0, 0, if progress.Visible then 138 else 106)
 end
 
 local function update()
@@ -815,18 +864,35 @@ local function update()
 	clock.Visible = state == RoundState.Playing or state == RoundState.Intermission or state == RoundState.Ending
 	clock.Text = string.format("%d:%02d", math.floor(timeLeft / 60), timeLeft % 60)
 	local urgent = state == RoundState.Playing and timeLeft <= 10
-	clock.TextColor3 = if urgent then UITheme.Colors.Chalk else UITheme.Colors.Accent
-	clock.BackgroundColor3 = if urgent then UITheme.Colors.Bad else UITheme.Colors.Board
-	local headerInset = if clock.Visible then 132 else 44
-	title.Size = UDim2.new(1, -headerInset, 0, 33)
-	detail.Size = UDim2.new(1, -headerInset, 0, 22)
+	clock.TextColor3 = if urgent then Color3.new(1, 1, 1) else UITheme.Colors.Ink
+	clock.BackgroundColor3 = if urgent then UITheme.Colors.Bad else UITheme.Colors.Paper
+	clockRing.Color = if urgent then UITheme.Colors.BadText else UITheme.Colors.Ink
+	-- Em telas estreitas (e durante a aula) a lista do Roblox cobriria o HUD.
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, state ~= RoundState.Playing and gui.AbsoluteSize.X >= 1200)
+	progressText.Text = `{done}/{goal} tarefas`
 	local queue = player:GetAttribute("FilaTexto")
 
-	local roleColor = if state == RoundState.Playing and role == "Professor" then UITheme.Colors.BadText
-		elseif state == RoundState.Playing and role == "Aluno" then UITheme.Colors.GoodText
-		else UITheme.Colors.Accent
-	roleLine.BackgroundColor3 = roleColor
-	detail.TextColor3 = roleColor
+	-- Etiqueta: curta e colorida pelo papel durante a aula; larga com a explicação fora dela.
+	local playingRole = state == RoundState.Playing and (role == "Aluno" or role == "Professor")
+	local showStrikes = playingRole and role == "Aluno" and not player:GetAttribute("Eliminado")
+	stamps.Visible = showStrikes
+	detail.Position = UDim2.new(0.5, if showStrikes then -62 else 0, 0, 64)
+	detail.Size = if showStrikes then UDim2.fromOffset(150, 32) elseif playingRole then UDim2.fromOffset(280, 32) else UDim2.new(1, -20, 0, 32)
+	local roleColor = if playingRole and role == "Professor" then UITheme.Colors.Bad
+		elseif playingRole then UITheme.Colors.Good
+		else UITheme.Colors.Paper
+	detail.BackgroundColor3 = roleColor
+	detail.TextColor3 = if playingRole then Color3.new(1, 1, 1) else UITheme.Colors.Ink
+	detail.TextStrokeTransparency = if playingRole then 0.4 else 1
+	local strikes = player:GetAttribute("Advertencias") or 0
+	for index, stamp in stampList do
+		local hit = index <= strikes
+		if hit and stamp.Text == "" then
+			UITheme.pop(stamp, 2)
+		end
+		stamp.Text = if hit then "✕" else ""
+		stamp.BackgroundColor3 = if hit then UITheme.Colors.Bad else UITheme.Colors.PaperDim
+	end
 	if state == RoundState.Playing then
 		local stageNumber = ReplicatedStorage:GetAttribute("Stage")
 		title.Text = if stageNumber
@@ -836,7 +902,7 @@ local function update()
 			detail.Text = "Você foi para a diretoria!"
 			instructions.Text = "Aguarde o fim da rodada."
 		elseif role == "Professor" then
-			detail.Text = `🍎 Professor   👥 {ReplicatedStorage:GetAttribute("StudentsRemaining") or 0} na aula`
+			detail.Text = `🍎 Professor · {ReplicatedStorage:GetAttribute("StudentsRemaining") or 0} na aula`
 			local input = UserInputService.PreferredInput
 			if contactClass then
 				instructions.Text = "Encoste nos alunos dentro das linhas da quadra. Use Correr na quadra para arrancar."
@@ -850,8 +916,7 @@ local function update()
 					"Clique em um aluno fazendo bagunça para flagrar. Segure E no quadro para escrever."
 			end
 		elseif role == "Aluno" then
-			local strikes = player:GetAttribute("Advertencias") or 0
-			detail.Text = `🎓 Aluno   📝 {done}/{goal}   ⚠ {string.rep("●", strikes)}{string.rep("○", math.max(Config.MAX_STRIKES - strikes, 0))}`
+			detail.Text = "🎓 Aluno"
 			instructions.Text = ReplicatedStorage:GetAttribute("StageHint") or "Faça as tarefas nas carteiras e na mesa, mas cuidado com o professor!"
 		else
 			detail.Text = "Você está no lobby"
@@ -876,8 +941,8 @@ local function update()
 	elseif state == RoundState.Intermission then
 		title.Text = "Preparando a aula"
 		if queue then
-			detail.Text = "Sua sala vai começar. O professor será sorteado!"
-			instructions.Text = "Fique no quadrado até a contagem terminar."
+			detail.Text = "Sua sala vai começar!"
+			instructions.Text = "Fique no quadrado até a contagem terminar. O professor será sorteado."
 		else
 			detail.Text = "Outra sala está começando"
 			instructions.Text = "Pise em um quadrado para entrar na fila da próxima."
@@ -888,7 +953,7 @@ local function update()
 			detail.Text = string.gsub(queue, "\n", " • ")
 			instructions.Text = "Fique no quadrado. O professor será sorteado entre os jogadores da sala."
 		else
-			detail.Text = "Pise em um quadrado para entrar na fila."
+			detail.Text = "Pise em um quadrado para jogar"
 			instructions.Text = ""
 		end
 	end

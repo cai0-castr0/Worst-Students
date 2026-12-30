@@ -45,7 +45,7 @@ function Minigame.init(gui)
 	fit.MaxSize = Vector2.new(420, 260)
 	fit.Parent = card
 
-	local title = UITheme.text(card, "Titulo", "", 24, UITheme.Fonts.Title, Colors.Accent)
+	local title = UITheme.text(card, "Titulo", "", 24, UITheme.Fonts.Title, Colors.Title)
 	title.Position = UDim2.new(0, 16, 0, 10)
 	title.Size = UDim2.new(1, -64, 0, 30)
 	title.TextXAlignment = Enum.TextXAlignment.Left
@@ -262,7 +262,8 @@ function Minigame.init(gui)
 		UITheme.corner(marker, 4)
 		marker.Parent = track
 		local go = UITheme.button(area, "Agora", "AGORA!", Colors.Accent)
-		go.TextColor3 = Colors.Board
+		go.TextColor3 = Colors.Ink
+		go.TextStrokeTransparency = 1
 		go.AnchorPoint = Vector2.new(0.5, 1)
 		go.Position = UDim2.fromScale(0.5, 1)
 		go.Size = UDim2.fromOffset(180, 54)
@@ -303,7 +304,8 @@ function Minigame.init(gui)
 
 	local function actionButton(text)
 		local button = UITheme.button(area, "Agora", text, Colors.Accent)
-		button.TextColor3 = Colors.Board
+		button.TextColor3 = Colors.Ink
+		button.TextStrokeTransparency = 1
 		button.AnchorPoint = Vector2.new(0.5, 1)
 		button.Position = UDim2.fromScale(0.5, 1)
 		button.Size = UDim2.fromOffset(180, 54)
@@ -372,7 +374,7 @@ function Minigame.init(gui)
 
 	local function startMemory(session, data)
 		hint.Text = "Decore a cola antes que ela suma!"
-		local shown = UITheme.text(area, "Cola", "", 40, UITheme.Fonts.Strong, Colors.Chalk)
+		local shown = UITheme.text(area, "Cola", "", 40, UITheme.Fonts.Strong, Colors.Ink)
 		shown.Size = UDim2.new(1, 0, 0, 52)
 		local symbols = {}
 		for index, id in data.Sequence do
