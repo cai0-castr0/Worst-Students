@@ -100,6 +100,8 @@ local Config = {
 		Caught = "rbxassetid://102620463063613",
 		Walk = "rbxassetid://507777826", -- animação padrão de caminhada R15 da Roblox
 	},
+	-- Música em loop por momento ("" = silêncio). Preencha com áudios que a experiência possa usar.
+	MUSIC = { Lobby = "", Partida = "", Final = "" },
 	SOUNDS = {
 		-- Creator Store: school bell (AleksiakPolice), paper (ProSoundEffects),
 		-- success (0FFZ3TI) e alert (BunnyNabbit). Confira as permissões ao publicar.

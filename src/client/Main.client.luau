@@ -17,6 +17,8 @@ local Minigame = require(script.Parent:WaitForChild("Minigame"))
 require(script.Parent:WaitForChild("ProceduralAnimator")).start()
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local Results = require(script.Parent:WaitForChild("Results"))
+local Music = require(script.Parent:WaitForChild("Music"))
+Music.start()
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
@@ -78,6 +80,8 @@ local function menuButton(name, text, row)
 	return button(name, text, Vector2.new(1, 0), UDim2.new(1, -10, 0, 54 + row * 42), UDim2.fromOffset(176, 36))
 end
 local volumeButton = menuButton("Volume", "Volume: 100%", 0)
+local musicButton = menuButton("Musica", "Música: 100%", 3)
+musicButton.Visible = false
 local tipsButton = menuButton("Dicas", "Dicas: ligadas", 1)
 local motionButton = menuButton("Movimento", "Câmera: tremer", 2)
 volumeButton.Visible, tipsButton.Visible, motionButton.Visible = false, false, false
@@ -86,6 +90,13 @@ local settingsOpen, showTips, volume = false, true, 1
 settingsButton.Activated:Connect(function()
 	settingsOpen = not settingsOpen
 	volumeButton.Visible, tipsButton.Visible, motionButton.Visible = settingsOpen, settingsOpen, settingsOpen
+	musicButton.Visible = settingsOpen
+end)
+local musicVolume = 1
+musicButton.Activated:Connect(function()
+	musicVolume = if musicVolume == 1 then 0.5 elseif musicVolume == 0.5 then 0 else 1
+	musicButton.Text = `Música: {math.floor(musicVolume * 100)}%`
+	Music.setVolume(musicVolume)
 end)
 motionButton.Activated:Connect(function()
 	reducedMotion = not reducedMotion
