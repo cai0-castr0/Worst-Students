@@ -167,6 +167,11 @@ local function notify(player, name)
 	end
 end
 
+-- Gesto curto: o cliente anima (ProceduralAnimator); a hora evita repetir o mesmo gesto como igual.
+local function gesture(player, name)
+	player:SetAttribute("Gesto", `{name}|{os.clock()}`)
+end
+
 -- Limita pedidos por jogador sem interferir em quem tenta interagir normalmente.
 local function allowRequest(player, action)
 	local now = os.clock()
@@ -270,6 +275,8 @@ local function resetPlayer(player)
 	player:SetAttribute("Suspeito", nil)
 	player:SetAttribute("Bilhete", nil)
 	player:SetAttribute("JaTeveBilhete", nil)
+	player:SetAttribute("Gesto", nil)
+	player:SetAttribute("PapelFinal", nil)
 	lookouts[player] = nil
 	for id in AbilityDefinitions.Defs do
 		player:SetAttribute("Cd_" .. id, nil)
@@ -332,6 +339,8 @@ local function giveStrike(catcher, target)
 	started[target] = nil
 	stopAnimation(target, "Task")
 	playAnimation(target, "Caught", false)
+	gesture(catcher, "Flagrar")
+	gesture(target, "Pego")
 	local strikes = (target:GetAttribute("Advertencias") or 0) + 1
 	target:SetAttribute("Advertencias", strikes)
 	catches += 1
@@ -1126,6 +1135,9 @@ local function giveNote(player, passes)
 		note.part:Destroy()
 		note.part = nil
 	end
+	if note.holder and passes > 0 then
+		gesture(note.holder, "Passar")
+	end
 	dropHolder()
 	note.holder, note.passes = player, passes
 	note.seen[player] = true
@@ -1409,6 +1421,10 @@ local function useAbility(player, id): boolean
 	local from = root(player)
 	if not from or not effects[id](player, definition, from) then
 		return false
+	end
+	local motion = ({ VirarRapido = "Virar", ChamarAtencao = "Chamar", Inspecionar = "Inspecionar", Distracao = "Distrair" })[id]
+	if motion then
+		gesture(player, motion)
 	end
 	abilityReady[player][id] = os.clock() + definition.Cooldown
 	player:SetAttribute("Cd_" .. id, workspace:GetServerTimeNow() + definition.Cooldown)

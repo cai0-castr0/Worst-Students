@@ -190,6 +190,11 @@ local function ending(winner: string)
 	ProgressService.roundEnded(roster, winner)
 	setState(RoundState.Ending, Config.ENDING_DURATION)
 	GameService.stop()
+	for _, entry in roster do
+		if not entry.bot then
+			entry.player:SetAttribute("PapelFinal", entry.role)
+		end
+	end
 	BotService.stopSchool()
 	BotService.clear()
 	for timeLeft = Config.ENDING_DURATION, 1, -1 do

@@ -362,12 +362,12 @@ local STEPS = {
 	Aluno = {
 		"Você é ALUNO. Faça as tarefas com contorno amarelo: segure E ou complete o minigame.",
 		"Só faça bagunça quando o professor estiver de costas. O aviso vermelho mostra quando ele olha para você.",
-		"Três flagras e você vai para a diretoria. Use as habilidades (Q, R, F) e esconda-se nas carteiras.",
+		"Três flagras e você vai para a diretoria. Use as habilidades (Q, R, F) e esconda-se: F nos esconderijos.",
 	},
 	Professor = {
 		"Você é o PROFESSOR. Segure E no quadro para escrever, mas de costas você não vê a turma.",
-		"Vire e clique no aluno que estiver fazendo bagunça para dar uma advertência.",
-		"Use as habilidades (Q, R, F) e mande todos para a diretoria antes de a turma bater a meta.",
+		"Vire e clique no aluno que estiver fazendo bagunça. No ginásio, o flagra é por contato: encoste nele.",
+		"Use as habilidades (Q, R, F), procure nos esconderijos e mande todos para a diretoria antes da meta.",
 	},
 }
 local tutorial = UITheme.card(gui, "Tutorial", UDim2.fromOffset(280, 150))

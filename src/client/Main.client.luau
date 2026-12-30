@@ -14,6 +14,9 @@ local SoundPlayer = require(script.Parent:WaitForChild("SoundPlayer"))
 local TeacherPresence = require(script.Parent:WaitForChild("TeacherPresence"))
 local UITheme = require(script.Parent:WaitForChild("UITheme"))
 local Minigame = require(script.Parent:WaitForChild("Minigame"))
+require(script.Parent:WaitForChild("ProceduralAnimator")).start()
+local Effects = require(script.Parent:WaitForChild("Effects"))
+local Results = require(script.Parent:WaitForChild("Results"))
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
@@ -22,7 +25,7 @@ gui.Name = "WorstStudentsHUD"
 gui.ResetOnSpawn = false
 gui.Parent = playerGui
 
-local panel = UITheme.card(gui, "Painel", UDim2.new(0.9, 0, 0, 130))
+local panel = UITheme.card(gui, "Painel", UDim2.new(1, -116, 0, 130))
 panel.AnchorPoint = Vector2.new(0.5, 0)
 panel.Position = UDim2.fromScale(0.5, 0.02)
 local constraint = Instance.new("UISizeConstraint")
@@ -69,32 +72,25 @@ local function button(name, text, anchor, position, size)
 	return result
 end
 
-local settingsButton = button(
-	"Configuracoes",
-	"Configurações",
-	Vector2.new(0.5, 1),
-	UDim2.new(0.5, 0, 0.95, 0),
-	UDim2.fromOffset(150, 42)
-)
-local volumeButton = button(
-	"Volume",
-	"Volume: 100%",
-	Vector2.new(0.5, 1),
-	UDim2.new(0.5, 0, 0.95, -92),
-	UDim2.fromOffset(150, 38)
-)
-local tipsButton = button(
-	"Dicas",
-	"Dicas: ligadas",
-	Vector2.new(0.5, 1),
-	UDim2.new(0.5, 0, 0.95, -48),
-	UDim2.fromOffset(150, 38)
-)
-volumeButton.Visible, tipsButton.Visible = false, false
+-- Configurações num ícone discreto no canto; o menu abre logo abaixo dele.
+local settingsButton = button("Configuracoes", "⚙", Vector2.new(1, 0), UDim2.new(1, -10, 0, 8), UDim2.fromOffset(40, 40))
+local function menuButton(name, text, row)
+	return button(name, text, Vector2.new(1, 0), UDim2.new(1, -10, 0, 54 + row * 42), UDim2.fromOffset(176, 36))
+end
+local volumeButton = menuButton("Volume", "Volume: 100%", 0)
+local tipsButton = menuButton("Dicas", "Dicas: ligadas", 1)
+local motionButton = menuButton("Movimento", "Câmera: tremer", 2)
+volumeButton.Visible, tipsButton.Visible, motionButton.Visible = false, false, false
+local reducedMotion = false
 local settingsOpen, showTips, volume = false, true, 1
 settingsButton.Activated:Connect(function()
 	settingsOpen = not settingsOpen
-	volumeButton.Visible, tipsButton.Visible = settingsOpen, settingsOpen
+	volumeButton.Visible, tipsButton.Visible, motionButton.Visible = settingsOpen, settingsOpen, settingsOpen
+end)
+motionButton.Activated:Connect(function()
+	reducedMotion = not reducedMotion
+	motionButton.Text = if reducedMotion then "Câmera: parada" else "Câmera: tremer"
+	Effects.setReducedMotion(reducedMotion)
 end)
 volumeButton.Activated:Connect(function()
 	volume = if volume == 1 then 0.5 elseif volume == 0.5 then 0 else 1
@@ -388,6 +384,15 @@ end)
 
 -- Habilidades: botões (toque e mouse) e InputContext (teclado e controle).
 local abilityButtons = {}
+local ABILITY_ICONS = {
+	VirarRapido = "🔄",
+	ChamarAtencao = "📣",
+	Inspecionar = "🎒",
+	CorridaGinasio = "👟",
+	Distracao = "💥",
+	Corrida = "🏃",
+	Vigiar = "👀",
+}
 for slot = 1, 3 do
 	local result = button(
 		"Habilidade" .. slot,
@@ -440,9 +445,10 @@ RunService.Heartbeat:Connect(function(dt)
 			local definition = AbilityDefinitions.Defs[id]
 			local left = (player:GetAttribute("Cd_" .. id) or 0) - Workspace:GetServerTimeNow()
 			local key = if slot == 1 then "Q" elseif slot == 2 then "R" else "F"
+			local icon = ABILITY_ICONS[id] or "✨"
 			abilityButton.Text = if left > 0
-				then `{definition.Name} ({math.ceil(left)}s)`
-				else `{definition.Name} [{key}]`
+				then `{icon} {definition.Name} ({math.ceil(left)}s)`
+				else `{icon} {definition.Name} [{key}]`
 			UITheme.setColor(abilityButton, if left > 0 then Color3.fromRGB(80, 90, 96) else UITheme.Colors.Info)
 		end
 	end
@@ -760,6 +766,26 @@ local function refreshPrompts()
 	end
 end
 
+-- A dica aparece quando muda e some sozinha: o HUD fica só com papel, meta, advertências e relógio.
+local HINT_SECONDS = 9
+local lastHint, hintUntil, hintToken = "", 0, 0
+local function showHint(timed, queue)
+	local text = instructions.Text
+	if text ~= lastHint then
+		lastHint, hintUntil = text, os.clock() + HINT_SECONDS
+		hintToken += 1
+		local token = hintToken
+		task.delay(HINT_SECONDS + 0.1, function()
+			if token == hintToken then
+				showHint(clock.Visible, player:GetAttribute("FilaTexto"))
+			end
+		end)
+	end
+	instructions.Visible = showTips and text ~= "" and os.clock() < hintUntil
+	local height = if instructions.Visible then 130 elseif not timed and not queue then 76 else 84
+	panel.Size = UDim2.new(1, -116, 0, height)
+end
+
 local function update()
 	local state = ReplicatedStorage:GetAttribute(RoundState.ATTR_STATE)
 	local timeLeft = ReplicatedStorage:GetAttribute(RoundState.ATTR_TIME_LEFT) or 0
@@ -784,8 +810,7 @@ local function update()
 	title.Size = UDim2.new(1, -headerInset, 0, 33)
 	detail.Size = UDim2.new(1, -headerInset, 0, 22)
 	local queue = player:GetAttribute("FilaTexto")
-	local compact = not clock.Visible and not queue
-	panel.Size = UDim2.new(0.9, 0, 0, if compact then 76 else 130)
+
 	local roleColor = if state == RoundState.Playing and role == "Professor" then UITheme.Colors.BadText
 		elseif state == RoundState.Playing and role == "Aluno" then UITheme.Colors.GoodText
 		else UITheme.Colors.Accent
@@ -800,8 +825,7 @@ local function update()
 			detail.Text = "Você foi para a diretoria!"
 			instructions.Text = "Aguarde o fim da rodada."
 		elseif role == "Professor" then
-			detail.Text =
-				`Professor • Alunos restantes: {ReplicatedStorage:GetAttribute("StudentsRemaining") or 0}`
+			detail.Text = `🍎 Professor   👥 {ReplicatedStorage:GetAttribute("StudentsRemaining") or 0} na aula`
 			local input = UserInputService.PreferredInput
 			if contactClass then
 				instructions.Text = "Encoste nos alunos dentro das linhas da quadra. Use Correr na quadra para arrancar."
@@ -815,9 +839,8 @@ local function update()
 					"Clique em um aluno fazendo bagunça para flagrar. Segure E no quadro para escrever."
 			end
 		elseif role == "Aluno" then
-			detail.Text = `Aluno • Tarefas: {done}/{goal} • Advertências: {player:GetAttribute(
-				"Advertencias"
-			) or 0}`
+			local strikes = player:GetAttribute("Advertencias") or 0
+			detail.Text = `🎓 Aluno   📝 {done}/{goal}   ⚠ {string.rep("●", strikes)}{string.rep("○", math.max(Config.MAX_STRIKES - strikes, 0))}`
 			instructions.Text = ReplicatedStorage:GetAttribute("StageHint") or "Faça as tarefas nas carteiras e na mesa, mas cuidado com o professor!"
 		else
 			detail.Text = "Você está no lobby"
@@ -858,6 +881,7 @@ local function update()
 			instructions.Text = ""
 		end
 	end
+	showHint(clock.Visible, queue)
 end
 
 for _, name in
@@ -876,6 +900,18 @@ for _, name in
 do
 	ReplicatedStorage:GetAttributeChangedSignal(name):Connect(update)
 end
+Effects.init(gui)
+Results.init(gui)
+ReplicatedStorage:WaitForChild("GameFeedback").OnClientEvent:Connect(function(name)
+	if name == "Caught" then
+		Effects.flash(UITheme.Colors.BadText)
+		Effects.shake(0.7, 0.35)
+	elseif name == "Success" then
+		Effects.flash(UITheme.Colors.GoodText)
+	elseif name == "Bell" and ReplicatedStorage:GetAttribute(RoundState.ATTR_STATE) == RoundState.Playing then
+		Effects.flash(UITheme.Colors.Accent)
+	end
+end)
 for _, name in { "Role", "Advertencias", "Eliminado", "FilaTexto", "Atencao", "Distraido", "JaTeveBilhete" } do
 	player:GetAttributeChangedSignal(name):Connect(function()
 		update()
