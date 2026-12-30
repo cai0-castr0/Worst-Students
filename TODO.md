@@ -36,6 +36,23 @@ Use `[ ]` para pendências. Depois de testar uma entrega concluída, retire-a de
 
 - [ ] **M0 — Confirmar o escopo acima** e dividir as etapas entre Caio e Gabriel.
 
+### Situação em 30/12/2026
+
+Há código pronto para estas etapas, **ainda não testado no Studio** (só compilação e os testes das regras dos minigames). Os itens continuam na lista até o teste.
+
+| Etapa | Implementado | Falta |
+| --- | --- | --- |
+| M1 | Correção do laço dos bots (M1.6) | Testar no Studio; M1.1 a M1.5 e M1.7 dependem de vocês e do place publicado |
+| M2 | HUD compacto, ícones em emoji, tela de resultado, configurações no canto, texto do tutorial | Conferir na tela em vários tamanhos; ícones próprios e revisão visual |
+| M3 | Refeitório refeito, uniforme do professor e aparência dos alunos-bot | Direção de arte e modelos detalhados das salas |
+| M4 | Animações por código, comemoração, clarão, tremor de câmera, confete, sistema de música | Ver as animações em jogo; escolher faixas (`Config.MUSIC`) e sons por aula |
+| M5 | Os quatro minigames novos | Rodar os cenários `minigame*` e calibrar a dificuldade |
+| M6 | Três mapas liberados, metas por mapa e cartões de votação | Testar os três mapas; arte da Escola grande |
+| M7 | Memória, busca em esconderijos, fuga escondida e três dificuldades | Partidas simuladas e comparação com pessoas |
+| M8 | 24 itens, raridade, categorias, experimentar e emotes | Conferir o encaixe das peças no avatar |
+| M9 | [Conceito e desenho da tela](docs/passe-temporada.md) | Aprovação dos dois e opinião dos amigos |
+| M10 e M11 | Nada | Partidas de verdade |
+
 ### Ordem de trabalho
 
 1. **Base:** M1, seguida de um teste curto (M1.8) com o jogo como está.
