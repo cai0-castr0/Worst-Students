@@ -463,6 +463,26 @@ for slot = 1, 3 do
 	result.Visible = false
 	abilityButtons[slot] = result
 end
+-- Telas baixas (celular deitado): HUD menor e botões ao lado do pulo, sem cobrir o topo.
+local panelScale = Instance.new("UIScale")
+panelScale.Parent = panel
+local function compact()
+	return gui.AbsoluteSize.Y < 500
+end
+local function layoutForScreen()
+	local small = compact()
+	panelScale.Scale = if small then 0.76 else 1
+	for slot, abilityButton in abilityButtons do
+		local size = if small then 68 else 90
+		abilityButton.Size = UDim2.fromOffset(size, size)
+		abilityButton.Position = if small
+			then UDim2.new(1, -112 - (slot - 1) * 74, 1, -14)
+			else UDim2.new(1, -16 - (slot - 1) * 100, 1, -124)
+		abilityButton:FindFirstChildOfClass("UITextSizeConstraint").MaxTextSize = if small then 13 else 17
+	end
+end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutForScreen)
+layoutForScreen()
 local function abilityOf(slot)
 	return AbilityDefinitions.forSlot(
 		player:GetAttribute("Role"),
@@ -505,9 +525,10 @@ RunService.Heartbeat:Connect(function(dt)
 			local left = (player:GetAttribute("Cd_" .. id) or 0) - Workspace:GetServerTimeNow()
 			local key = if slot == 1 then "Q" elseif slot == 2 then "R" else "F"
 			local icon = ABILITY_ICONS[id] or "✨"
+			local hint = if UserInputService.PreferredInput == Enum.PreferredInput.Touch then "" else ` [{key}]`
 			abilityButton.Text = if left > 0
 				then `{icon}\n{definition.Name} ({math.ceil(left)}s)`
-				else `{icon}\n{definition.Name} [{key}]`
+				else `{icon}\n{definition.Name}{hint}`
 			UITheme.setColor(abilityButton, if left > 0 then UITheme.Colors.Off else UITheme.Colors.Info)
 		end
 	end

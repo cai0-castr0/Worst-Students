@@ -100,8 +100,12 @@ local Config = {
 		Caught = "rbxassetid://102620463063613",
 		Walk = "rbxassetid://507777826", -- animação padrão de caminhada R15 da Roblox
 	},
-	-- Música em loop por momento ("" = silêncio). Preencha com áudios que a experiência possa usar.
-	MUSIC = { Lobby = "", Partida = "", Final = "" },
+	-- Música em loop por momento ("" = silêncio). Faixas da APM, do Creator Store.
+	MUSIC = {
+		Lobby = "rbxassetid://1839578771", -- Charming View Ukulele
+		Partida = "rbxassetid://1839630999", -- Comic Situation
+		Final = "rbxassetid://1848294293", -- Runaway Carousel (vai acelerando)
+	},
 	SOUNDS = {
 		-- Creator Store: school bell (AleksiakPolice), paper (ProSoundEffects),
 		-- success (0FFZ3TI) e alert (BunnyNabbit). Confira as permissões ao publicar.

@@ -397,6 +397,18 @@ nextButton.Position = UDim2.new(1, -12, 1, -10)
 nextButton.Size = UDim2.fromOffset(110, 34)
 local tutorialRole, tutorialStep = nil, 1
 
+-- Em telas baixas o tutorial vai para o canto superior direito, menor.
+local tutorialScale = Instance.new("UIScale")
+tutorialScale.Parent = tutorial
+local function layoutTutorial()
+	local small = gui.AbsoluteSize.Y < 500
+	tutorialScale.Scale = if small then 0.72 else 1
+	tutorial.AnchorPoint = Vector2.new(if small then 1 else 0, 0)
+	tutorial.Position = if small then UDim2.new(1, -8, 0, 8) else UDim2.fromOffset(12, 218)
+end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutTutorial)
+layoutTutorial()
+
 local function showStep()
 	local steps = STEPS[tutorialRole]
 	tutorialTitle.Text = `Como jogar ({tutorialStep}/{#steps})`
