@@ -156,7 +156,7 @@ end)
 local alert = Instance.new("TextLabel")
 alert.Name = "AlertaProfessor"
 alert.AnchorPoint = Vector2.new(0.5, 0)
-alert.Position = UDim2.new(0.5, 0, 0, 188)
+alert.Position = UDim2.new(0.5, 0, 0, 196)
 alert.Size = UDim2.fromOffset(270, 40)
 alert.BackgroundColor3 = UITheme.Colors.Bad
 alert.TextColor3 = Color3.new(1, 1, 1)
@@ -471,17 +471,35 @@ local function compact()
 end
 local function layoutForScreen()
 	local small = compact()
+	-- Em retrato o HUD ocupa a largura toda: a coluna da esquerda desce.
+	-- Só no lobby há carteira e loja acima; na aula o botão sobe para longe das habilidades.
+	local role = player:GetAttribute("Role")
+	local lobby = role ~= "Aluno" and role ~= "Professor"
+	local column = if lobby and gui.AbsoluteSize.X < gui.AbsoluteSize.Y then 500 else 164
+	settingsButton.Position = UDim2.fromOffset(12, column)
+	for row, menu in { volumeButton, tipsButton, motionButton, musicButton } do
+		menu.Position = UDim2.fromOffset(172, column + (row - 1) * 44)
+	end
 	panelScale.Scale = if small then 0.76 else 1
+	-- No tablet o direcional e o pulo são grandes: os botões ficam acima e ao lado deles.
+	local tablet = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		and math.min(gui.AbsoluteSize.X, gui.AbsoluteSize.Y) > 500
+	local catch = gui:FindFirstChild("Flagrar")
+	if catch then
+		catch.Position = if tablet then UDim2.new(0, 260, 1, -30) else UDim2.new(0, 160, 1, -20)
+	end
 	for slot, abilityButton in abilityButtons do
 		local size = if small then 68 else 90
 		abilityButton.Size = UDim2.fromOffset(size, size)
 		abilityButton.Position = if small
 			then UDim2.new(1, -112 - (slot - 1) * 74, 1, -14)
-			else UDim2.new(1, -16 - (slot - 1) * 100, 1, -124)
+			else UDim2.new(1, -16 - (slot - 1) * 100, 1, if tablet then -240 else -124)
 		abilityButton:FindFirstChildOfClass("UITextSizeConstraint").MaxTextSize = if small then 13 else 17
 	end
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutForScreen)
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(layoutForScreen)
+player:GetAttributeChangedSignal("Role"):Connect(layoutForScreen)
 layoutForScreen()
 local function abilityOf(slot)
 	return AbilityDefinitions.forSlot(
@@ -538,7 +556,7 @@ end)
 local voteFrame = Instance.new("Frame")
 voteFrame.Name = "Votacao"
 voteFrame.AnchorPoint = Vector2.new(0.5, 0)
-voteFrame.Position = UDim2.new(0.5, 0, 0, 196)
+voteFrame.Position = UDim2.new(0.5, 0, 0, 200)
 voteFrame.Size = UDim2.new(0.94, 0, 0, 196)
 voteFrame.BackgroundTransparency = 1
 local voteFit = Instance.new("UISizeConstraint")
@@ -600,6 +618,7 @@ local function refreshVotes()
 			local about = UITheme.text(choice, "Descricao", card and card.Text or "", 12, UITheme.Fonts.Body)
 			about.Position = UDim2.new(0, 8, 0, 114)
 			about.Size = UDim2.new(1, -16, 0, 56)
+			about.Visible = gui.AbsoluteSize.X >= 560 -- cartões estreitos: só a planta, o nome e os votos
 			local tally = UITheme.text(choice, "Votos", "", 15, UITheme.Fonts.Strong, UITheme.Colors.Title)
 			tally.Position = UDim2.new(0, 6, 1, -24)
 			tally.Size = UDim2.new(1, -12, 0, 18)
@@ -637,6 +656,7 @@ local catchButton =
 UITheme.setColor(catchButton, UITheme.Colors.Bad)
 catchButton:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
 catchButton.Visible = false
+layoutForScreen() -- o botão foi criado agora: aplica a posição da tela atual
 catchButton.Activated:Connect(function()
 	if ReplicatedStorage:GetAttribute("FlagraPorContato") then
 		return
@@ -728,7 +748,7 @@ end)
 local eventBanner = Instance.new("TextLabel")
 eventBanner.Name = "Evento"
 eventBanner.AnchorPoint = Vector2.new(0.5, 0)
-eventBanner.Position = UDim2.new(0.5, 0, 0, 232)
+eventBanner.Position = UDim2.new(0.5, 0, 0, 242)
 eventBanner.Size = UDim2.new(0.86, 0, 0, 36)
 local eventFit = Instance.new("UISizeConstraint")
 eventFit.MaxSize = Vector2.new(290, 36)
@@ -979,6 +999,12 @@ local function update()
 		end
 	end
 	showHint(clock.Visible, queue)
+	-- No resultado o cartão já mostra tudo: ficam só o relógio e o cabeçalho.
+	local summary = state == RoundState.Ending and player:GetAttribute("PapelFinal") ~= nil
+	detail.Visible = not summary
+	if summary then
+		instructions.Visible = false
+	end
 end
 
 for _, name in
@@ -1011,7 +1037,7 @@ ReplicatedStorage:WaitForChild("GameFeedback").OnClientEvent:Connect(function(na
 		Effects.flash(UITheme.Colors.Accent)
 	end
 end)
-for _, name in { "Role", "Advertencias", "Eliminado", "FilaTexto", "Atencao", "Distraido", "JaTeveBilhete" } do
+for _, name in { "Role", "Advertencias", "Eliminado", "FilaTexto", "Atencao", "Distraido", "JaTeveBilhete", "PapelFinal" } do
 	player:GetAttributeChangedSignal(name):Connect(function()
 		update()
 		if name ~= "Advertencias" then

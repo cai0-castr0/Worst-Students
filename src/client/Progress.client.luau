@@ -303,10 +303,19 @@ local function fitShop()
 	scale.Scale = math.clamp(math.min(size.X / shopSize.X, size.Y / shopSize.Y), 0.35, 1)
 end
 
+local function layoutColumn()
+	local top = if gui.AbsoluteSize.X < gui.AbsoluteSize.Y then 400 else 64
+	wallet.Position = UDim2.fromOffset(12, top)
+	shopButton.Position = UDim2.fromOffset(12, top + 50)
+	warning.Position = UDim2.fromOffset(12, top + 146)
+end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutColumn)
+layoutColumn()
+
 local function setShop(open)
 	shop.Visible = open and inLobby()
 	shopBackdrop.Visible = shop.Visible
-	wallet.Visible = not shop.Visible
+	wallet.Visible = inLobby() and not shop.Visible
 	if shop.Visible then
 		fitShop()
 		buildPreviews()
@@ -468,11 +477,13 @@ earned.Visible = false
 local function update()
 	local state = ReplicatedStorage:GetAttribute("RoundState")
 	shopButton.Visible = inLobby()
+	wallet.Visible = inLobby() and not shop.Visible
 	if not inLobby() then
 		setShop(false)
 	end
 	local gained = player:GetAttribute("MoedasRodada")
-	earned.Visible = state == "Ending" and gained ~= nil
+	-- O cartão de resultado já mostra as moedas; este aviso é para quem não o recebe.
+	earned.Visible = state == "Ending" and gained ~= nil and player:GetAttribute("PapelFinal") == nil
 	earned.Text = `+{gained or 0} moedas nesta partida`
 	local loaded = player:GetAttribute("DadosCarregados")
 	warning.Visible = loaded == true and player:GetAttribute("DadosSalvos") == false
@@ -489,6 +500,7 @@ for _, name in
 		"Equipado_Chapeu",
 		"Equipado_Mochila",
 		"MoedasRodada",
+		"PapelFinal",
 		"DadosCarregados",
 		"DadosSalvos",
 		"Tutorial_Aluno",

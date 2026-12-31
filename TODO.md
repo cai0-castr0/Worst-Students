@@ -43,7 +43,7 @@ Os 46 cenários automáticos passaram no Studio em 30/12, junto com os testes da
 | Etapa | Implementado | Falta |
 | --- | --- | --- |
 | M1 | Correção do laço dos bots (M1.6) | M1.1 a M1.5 e M1.7 dependem de vocês e do place publicado |
-| M2 | Visual "caderno escolar": HUD em peças, botões com relevo, janelas em papel, "Ajustes" à esquerda | Revisar resultado e os minigames de ritmo, equilíbrio e momento; tablet e retrato; ícones próprios |
+| M2 | Visual "caderno escolar": HUD em peças, botões com relevo, janelas em papel, "Ajustes" à esquerda | Ícones próprios; testar em celular e tablet reais (no simulador o layout está revisado) |
 | M3 | Refeitório refeito, uniforme do professor e aparência dos alunos-bot | Direção de arte e modelos detalhados das salas |
 | M4 | Animações por código, comemoração, clarão, tremor de câmera, confete, sistema de música | Ver as animações em jogo; ouvir e aprovar as três faixas de `Config.MUSIC`; sons por aula |
 | M5 | Os quatro minigames novos | Calibrar a dificuldade com pessoas |
